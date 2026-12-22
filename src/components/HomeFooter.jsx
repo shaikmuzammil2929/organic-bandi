@@ -60,7 +60,7 @@ export default function HomeFooter({
             <li><button type="button" onClick={() => onNavigate('shop')}>Shop</button></li>
             <li><button type="button" onClick={onOpenCatering}>Our Services</button></li>
             <li><button type="button" onClick={onScrollToFaq}>FAQs</button></li>
-            <li><button type="button" onClick={() => onOpenPolicy('support')}>Contact Us</button></li>
+            <li><button type="button" onClick={() => onNavigate('contact')}>Contact Us</button></li>
           </ul>
         </div>
 
@@ -132,6 +132,7 @@ export default function HomeFooter({
           <span>&bull;</span>
           <button type="button" onClick={() => onOpenPolicy('refund')}>Refund &amp; Return Policy</button>
         </div>
+        <div className="hf-powered">Powered by Codtech IT Solutions</div>
       </div>
     </footer>
   );

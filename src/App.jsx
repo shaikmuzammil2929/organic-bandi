@@ -1,5 +1,24 @@
 import { useEffect, useState } from 'react';
-import { X, Check, Trash2, MapPin, ChevronDown, Bell, Heart, Tag, Coins, Headphones, FileText, ShieldCheck, LogOut, ShoppingCart } from 'lucide-react';
+import {
+  X,
+  Check,
+  Trash2,
+  MapPin,
+  ChevronDown,
+  Bell,
+  Tag,
+  Coins,
+  Headphones,
+  FileText,
+  ShieldCheck,
+  LogOut,
+  ShoppingCart,
+  Home,
+  ShoppingBag,
+  Info,
+  PhoneCall,
+  ChevronRight,
+} from 'lucide-react';
 import SplashScreen from './components/SplashScreen';
 import GlobalHeader from './components/GlobalHeader';
 import BottomNav from './components/BottomNav';
@@ -11,6 +30,7 @@ import AccountView from './components/AccountView';
 import ProductDetailView from './components/ProductDetailView';
 import CheckoutView from './components/CheckoutView';
 import AboutView from './components/AboutView';
+import ContactView from './components/ContactView';
 import {
   AVAILABLE_COUPONS,
   DELIVERY_LOCATIONS,
@@ -285,8 +305,12 @@ export default function App() {
             {activeTab === 'about' && (
               <AboutView
                 onNavigateShop={() => handleNavigate('shop')}
-                onContactUs={() => setModal('support')}
+                onContactUs={() => handleNavigate('contact')}
               />
+            )}
+
+            {activeTab === 'contact' && (
+              <ContactView onShowToast={showToast} />
             )}
 
             {activeTab === 'categories' && (
@@ -555,36 +579,53 @@ export default function App() {
             )}
 
             {modal === 'menu' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {[
-                  { id: 'home', label: 'Home' },
-                  { id: 'shop', label: 'Shop' },
-                  { id: 'about', label: 'About Us' },
-                  { id: 'support', label: 'Contact Us', isModal: true },
-                ].map((nav) => (
-                  <button
-                    key={nav.id}
-                    onClick={() => {
-                      if (nav.isModal) {
-                        setModal('support');
-                      } else {
-                        handleNavigate(nav.id);
-                        setModal(null);
-                      }
+              <div className="grand-menu-wrap">
+                <div className="grand-menu-brand">
+                  <img
+                    src="/images/logo-clean.png"
+                    onError={(e) => {
+                      e.currentTarget.src = '/images/logo.png';
                     }}
-                    style={{
-                      padding: '11px 12px',
-                      borderRadius: 10,
-                      background: activeTab === nav.id ? '#ebf5e1' : '#f9f7f0',
-                      color: activeTab === nav.id ? '#2a5c14' : '#231f20',
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      textAlign: 'left',
-                    }}
-                  >
-                    {nav.label}
-                  </button>
-                ))}
+                    alt="Organic Bandi"
+                    className="grand-menu-logo"
+                  />
+                  <div>
+                    <div className="grand-menu-title">Organic Bandi</div>
+                    <div className="grand-menu-sub">Purity First. Quality Always.</div>
+                  </div>
+                </div>
+
+                <div className="grand-menu-list">
+                  {[
+                    { id: 'home', label: 'Home', desc: 'Explore fresh organic collections', icon: Home },
+                    { id: 'shop', label: 'Shop', desc: 'Browse all 60+ organic products', icon: ShoppingBag },
+                    { id: 'about', label: 'About Us', desc: 'The Journey of Organic Bandi', icon: Info },
+                    { id: 'contact', label: 'Contact Us', desc: 'Reach our support & store team', icon: PhoneCall },
+                  ].map((nav) => {
+                    const Icon = nav.icon;
+                    const isActive = activeTab === nav.id;
+                    return (
+                      <button
+                        key={nav.id}
+                        type="button"
+                        className={`grand-menu-item ${isActive ? 'active' : ''}`}
+                        onClick={() => {
+                          handleNavigate(nav.id);
+                          setModal(null);
+                        }}
+                      >
+                        <div className="grand-menu-icon">
+                          <Icon size={18} />
+                        </div>
+                        <div className="grand-menu-text">
+                          <div className="grand-menu-item-title">{nav.label}</div>
+                          <div className="grand-menu-item-desc">{nav.desc}</div>
+                        </div>
+                        <ChevronRight size={17} color="#6d563c" />
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
