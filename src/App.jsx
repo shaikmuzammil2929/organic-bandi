@@ -130,7 +130,7 @@ export default function App() {
       name,
       rating,
       comment,
-      status: 'pending',
+      status: 'approved',
     };
     setReviews((prev) => {
       const updated = [newReview, ...prev];
@@ -141,20 +141,7 @@ export default function App() {
       }
       return updated;
     });
-    showToast('Review submitted! Approve it in Admin to publish.');
-  };
-
-  const handleModerateReview = (id, status) => {
-    setReviews((prev) => {
-      const updated = prev.map((r) => (r.id === id ? { ...r, status } : r));
-      try {
-        localStorage.setItem('organic_bandi_reviews', JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
-      return updated;
-    });
-    showToast(`Review ${status}`);
+    showToast('Thank you! Your review has been published.');
   };
 
   const handleAddToCart = (product, qty = 1) => {
@@ -291,7 +278,6 @@ export default function App() {
                 wishlist={wishlist}
                 reviews={reviews}
                 onSubmitReview={handleSubmitReview}
-                onModerateReview={handleModerateReview}
                 onToggleWishlist={handleToggleWishlist}
                 onAddToCart={handleAddToCart}
                 onSelectProduct={handleOpenProduct}

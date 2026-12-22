@@ -9,7 +9,6 @@ import {
   Star,
   ChevronDown,
   ChevronUp,
-  SlidersHorizontal,
 } from 'lucide-react';
 import {
   BOTTLE_PRODUCT_IDS,
@@ -24,7 +23,6 @@ export default function HomeView({
   wishlist,
   reviews,
   onSubmitReview,
-  onModerateReview,
   onToggleWishlist,
   onAddToCart,
   onSelectProduct,
@@ -36,14 +34,12 @@ export default function HomeView({
   const faqRef = useRef(null);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [showReviewForm, setShowReviewForm] = useState(false);
-  const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [reviewerName, setReviewerName] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState('');
 
   const featuredProducts = PRODUCTS.filter((p) => p.featured);
   const bottleProducts = PRODUCTS.filter((p) => BOTTLE_PRODUCT_IDS.includes(p.id));
-  const approvedReviews = reviews.filter((r) => r.status === 'approved');
 
   const handleReviewSubmit = (e) => {
     e.preventDefault();
@@ -249,23 +245,13 @@ export default function HomeView({
       <section className="section-block">
         <div className="section-header">
           <h2 className="section-title">Customer Reviews</h2>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button
-              type="button"
-              className="rev-admin-toggle"
-              onClick={() => setShowAdminPanel((v) => !v)}
-              title="Admin review moderation"
-            >
-              <SlidersHorizontal size={13} /> Admin ({reviews.filter((r) => r.status === 'pending').length})
-            </button>
-            <button
-              type="button"
-              className="rev-write-btn"
-              onClick={() => setShowReviewForm((v) => !v)}
-            >
-              + Write Review
-            </button>
-          </div>
+          <button
+            type="button"
+            className="rev-write-btn"
+            onClick={() => setShowReviewForm((v) => !v)}
+          >
+            + Write Review
+          </button>
         </div>
 
         {showReviewForm && (
@@ -303,45 +289,18 @@ export default function HomeView({
               className="rev-input"
             />
             <button type="submit" className="add-cart-btn">
-              Submit Review for Approval
+              Submit Review
             </button>
           </form>
         )}
 
-        {showAdminPanel && (
-          <div className="rev-admin-box">
-            <div className="rev-admin-title">Admin Review Moderation</div>
-            {reviews.length === 0 ? (
-              <div className="rev-empty">No customer reviews submitted yet.</div>
-            ) : (
-              reviews.map((r) => (
-                <div key={r.id} className="rev-admin-row">
-                  <div>
-                    <strong>{r.name}</strong> ({r.rating}&#9733;) &bull;{' '}
-                    <span className={`rev-status-tag ${r.status}`}>{r.status}</span>
-                    <div className="rev-admin-comment">{r.comment}</div>
-                  </div>
-                  <div className="rev-admin-actions">
-                    <button type="button" onClick={() => onModerateReview(r.id, 'approved')}>
-                      Approve
-                    </button>
-                    <button type="button" className="reject" onClick={() => onModerateReview(r.id, 'rejected')}>
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {approvedReviews.length === 0 ? (
+        {reviews.length === 0 ? (
           <div className="rev-empty-card">
-            No approved customer reviews yet. Submit a review above and approve it in Admin to display it here!
+            No customer reviews yet. Be the first to share your experience!
           </div>
         ) : (
           <div className="rev-list">
-            {approvedReviews.map((rev) => (
+            {reviews.map((rev) => (
               <div key={rev.id} className="rev-card">
                 <div className="rev-card-top">
                   <span className="rev-author">{rev.name}</span>
