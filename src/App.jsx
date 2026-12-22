@@ -92,28 +92,20 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
   const [splashState, setSplashState] = useState('visible');
-  const [showPromoPopup, setShowPromoPopup] = useState(false);
 
   useEffect(() => {
     const fadeTimer = setTimeout(() => setSplashState('fading'), 1550);
     const hideTimer = setTimeout(() => setSplashState('hidden'), 1950);
-    const promoTimer = setTimeout(() => {
-      if (!sessionStorage.getItem('ob_promo_seen')) {
-        setShowPromoPopup(true);
-        sessionStorage.setItem('ob_promo_seen', '1');
-      }
-    }, 2400);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
-      clearTimeout(promoTimer);
     };
   }, []);
 
   useEffect(() => {
     const container = document.querySelector('.main-content');
     const targets = document.querySelectorAll(
-      '.section-block, .catering-banner, .purity-section, .about-card, .contact-info-card, .contact-form-card, .order-card, .category-card'
+      '.section-block, .product-card, .pd-rel-card, .quick-cat-card, .trust-item, .catering-banner, .purity-section, .about-card, .contact-info-card, .contact-form-card, .order-card, .category-card, .rev-card, .faq-item'
     );
     if (!targets.length) return undefined;
 
@@ -126,16 +118,18 @@ export default function App() {
           }
         });
       },
-      { root: container || null, threshold: 0.08 }
+      { root: container || null, threshold: 0.06 }
     );
 
-    targets.forEach((el) => {
+    targets.forEach((el, idx) => {
+      el.classList.remove('is-visible');
       el.classList.add('reveal-on-scroll');
+      el.style.setProperty('--reveal-delay', `${(idx % 6) * 55}ms`);
       observer.observe(el);
     });
 
     return () => observer.disconnect();
-  }, [activeTab, selectedProduct, checkoutItems]);
+  }, [activeTab, selectedCategory, selectedProduct, checkoutItems]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
   const hasUnreadNotifications = notifications.some((n) => n.unread);
@@ -938,42 +932,6 @@ export default function App() {
                 </button>
               </form>
             )}
-          </div>
-        </div>
-      )}
-
-      {showPromoPopup && (
-        <div className="promo-backdrop" onClick={() => setShowPromoPopup(false)}>
-          <div className="promo-popup" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              className="promo-close"
-              onClick={() => setShowPromoPopup(false)}
-              aria-label="Close offer"
-            >
-              <X size={18} />
-            </button>
-            <div className="promo-badge">100% Organic &bull; Fresh Harvest</div>
-            <h3 className="promo-title">Welcome to Organic Bandi!</h3>
-            <p className="promo-desc">
-              Enjoy pure farm-fresh groceries, wood-pressed oils &amp; A2 ghee. Use code{' '}
-              <strong>ORGANIC20</strong> for ₹20 OFF on your order.
-            </p>
-            <div className="promo-actions">
-              <button
-                type="button"
-                className="add-cart-btn"
-                style={{ padding: '10px 14px', fontSize: 13 }}
-                onClick={() => {
-                  navigator.clipboard?.writeText('ORGANIC20');
-                  setShowPromoPopup(false);
-                  handleNavigate('shop');
-                  showToast('Coupon ORGANIC20 copied! Happy shopping.');
-                }}
-              >
-                Copy ORGANIC20 &amp; Shop Now
-              </button>
-            </div>
           </div>
         </div>
       )}
