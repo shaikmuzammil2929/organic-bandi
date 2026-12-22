@@ -169,24 +169,6 @@ export default function ProductDetailView({
         )}
       </div>
 
-      {/* From Farm to Your Plate */}
-      <div className="pd-farm-section">
-        <div className="pd-sub-heading">
-          <Leaf size={16} fill="#3b7a1e" color="#3b7a1e" />
-          <span>From Farm to Your Plate</span>
-        </div>
-        <div className="pd-farm-card">
-          <div className="pd-farm-imgs">
-            <img src="/images/banner-green.png" alt="Organic Farm" className="pd-farm-img-left" />
-            <img src={product.image} alt={product.name} className="pd-farm-img-right" />
-          </div>
-          <p className="pd-farm-caption">
-            Sustainably cultivated on organic farms and carefully packed to bring you pure,
-            wholesome nutrition from farm to your plate.
-          </p>
-        </div>
-      </div>
-
       {/* You May Also Like */}
       <div className="pd-related-section">
         <div className="section-header" style={{ marginBottom: 8 }}>
