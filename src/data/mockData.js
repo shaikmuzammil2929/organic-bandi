@@ -494,6 +494,92 @@ export const PRODUCTS = [
   },
 ];
 
+const EXTRA_CATEGORY_PRODUCTS = [
+  // Groceries (+4 => 6 total)
+  ['sona-masoori-rice', 'Organic Sona Masoori Rice', '5 kg', 460, 540, '15% OFF', 'groceries', 'Rice', '/images/prod-brown-rice.jpg'],
+  ['moong-dal', 'Organic Yellow Moong Dal', '1 kg', 175, 210, '17% OFF', 'groceries', 'Pulses', '/images/prod-toor-dal.jpg'],
+  ['urad-dal', 'Organic Black Urad Dal', '1 kg', 185, 220, '16% OFF', 'groceries', 'Pulses', '/images/cat-groceries.jpg'],
+  ['rajma-red', 'Organic Kashmiri Rajma', '500 g', 140, 170, '18% OFF', 'groceries', 'Pulses', '/images/cat-groceries.jpg'],
+
+  // Snacks (+4 => 6 total)
+  ['ragi-murukku', 'Organic Ragi Ribbon Pakoda', '200 g', 115, 140, '18% OFF', 'snacks', 'Snacks', '/images/cat-snacks.jpg'],
+  ['peanut-chikki', 'Organic Jaggery Peanut Chikki', '250 g', 130, 160, '19% OFF', 'snacks', 'Snacks', '/images/prod-mixed-nuts.jpg'],
+  ['roasted-makhana', 'Himalayan Pink Salt Makhana', '100 g', 165, 199, '17% OFF', 'snacks', 'Snacks', '/images/prod-mixed-nuts.jpg'],
+  ['millet-mixture', 'Organic Navadhanya Mixture', '200 g', 120, 145, '17% OFF', 'snacks', 'Snacks', '/images/cat-snacks.jpg'],
+
+  // Fresh Food (+4 => 6 total)
+  ['organic-curd-rice', 'A2 Curd Rice & Pickle Bowl', '350 g', 145, 175, '17% OFF', 'fresh-food', 'Rice', '/images/cat-fresh-food.jpg'],
+  ['palak-paneer-meal', 'Organic Palak Paneer & Phulka', '1 Meal', 220, 260, '15% OFF', 'fresh-food', 'All', '/images/cat-fresh-food.jpg'],
+  ['sprouts-salad-bowl', 'Organic Sprouts & Quinoa Salad', '250 g', 160, 195, '18% OFF', 'fresh-food', 'Millets', '/images/hero-bg.png'],
+  ['pongal-ghee-bowl', 'Desi Ghee Millet Pongal', '350 g', 165, 195, '15% OFF', 'fresh-food', 'Millets', '/images/cat-fresh-food.jpg'],
+
+  // Catering (+4 => 6 total)
+  ['catering-puja-15', 'Traditional Puja Prasadam (15 Pax)', '15 Meals', 3490, 3990, '13% OFF', 'catering', 'All', '/images/cat-catering.jpg'],
+  ['catering-birthday-30', 'Organic Birthday Feast (30 Pax)', '30 Meals', 6990, 7990, '13% OFF', 'catering', 'All', '/images/catering-bg.png'],
+  ['catering-corp-50', 'Corporate Wellness Buffet (50 Pax)', '50 Meals', 11490, 12990, '12% OFF', 'catering', 'All', '/images/catering-bg.png'],
+  ['catering-wedding-100', 'Grand Wedding Organic Sadhya (100 Pax)', '100 Meals', 24900, 28500, '13% OFF', 'catering', 'All', '/images/cat-catering.jpg'],
+
+  // Dairy & Paneer (+4 => 6 total)
+  ['a2-farm-milk', 'Fresh Organic A2 Cow Milk', '1 L', 95, 110, '14% OFF', 'dairy', 'All', '/images/cat-dairy.png'],
+  ['a2-probiotic-curd', 'Clay-Pot Set A2 Curd', '500 g', 85, 100, '15% OFF', 'dairy', 'All', '/images/cat-dairy.png'],
+  ['farm-white-butter', 'Cultured Organic White Makkhan', '200 g', 190, 225, '16% OFF', 'dairy', 'All', '/images/prod-desi-ghee.jpg'],
+  ['spiced-buttermilk', 'Mint & Jeera Chaas (4 Bottles)', '4 x 200 ml', 140, 165, '15% OFF', 'dairy', 'All', '/images/cat-dairy.png'],
+
+  // Pickles & Chutneys (+4 => 6 total)
+  ['gongura-pickle', 'Andhra Organic Gongura Pickle', '300 g', 170, 205, '17% OFF', 'pickles', 'All', '/images/cat-pickles.jpg'],
+  ['tomato-thokku', 'Sun-Dried Tomato Thokku', '300 g', 160, 190, '16% OFF', 'pickles', 'All', '/images/cat-pickles.jpg'],
+  ['garlic-pickle', 'Cold-Pressed Oil Garlic Pickle', '250 g', 180, 215, '16% OFF', 'pickles', 'All', '/images/cat-pickles.jpg'],
+  ['amla-pickle', 'Homestyle Organic Amla Pickle', '300 g', 165, 195, '15% OFF', 'pickles', 'All', '/images/cat-pickles.jpg'],
+
+  // Spices (+4 => 6 total)
+  ['guntur-chili', 'Organic Guntur Red Chili Powder', '250 g', 135, 160, '16% OFF', 'spices', 'All', '/images/cat-spices.png'],
+  ['cumin-seeds', 'Unpolished Organic Jeera (Cumin)', '200 g', 145, 175, '17% OFF', 'spices', 'All', '/images/cat-spices.png'],
+  ['black-pepper', 'Malabar Tellicherry Black Pepper', '150 g', 195, 230, '15% OFF', 'spices', 'All', '/images/cat-spices.png'],
+  ['sambar-powder', 'Traditional Homemade Sambar Powder', '200 g', 130, 155, '16% OFF', 'spices', 'All', '/images/cat-spices.png'],
+
+  // Flours & Millets (+4 => 6 total)
+  ['ragi-flour', 'Sprouted Organic Ragi Flour', '1 kg', 125, 150, '17% OFF', 'flours', 'Millets', '/images/cat-flours.jpg'],
+  ['jowar-flour', 'Stone-Milled Organic Jowar Atta', '1 kg', 115, 140, '18% OFF', 'flours', 'Millets', '/images/cat-flours.jpg'],
+  ['little-millet', 'Organic Little Millet (Samai)', '1 kg', 155, 185, '16% OFF', 'flours', 'Millets', '/images/cat-flours.jpg'],
+  ['besan-flour', 'Organic Chana Dal Besan', '500 g', 95, 115, '17% OFF', 'flours', 'Pulses', '/images/cat-flours.jpg'],
+
+  // Oils & Ghee (+4 => 6 total)
+  ['sesame-oil', 'Wood-Pressed Gingelly (Sesame) Oil', '500 ml', 285, 330, '14% OFF', 'oils', 'Oils', '/images/cat-oils.jpg'],
+  ['mustard-oil', 'Cold-Pressed Kachi Ghani Mustard Oil', '1 L', 340, 395, '14% OFF', 'oils', 'Oils', '/images/cat-oils.jpg'],
+  ['flaxseed-oil', 'Virgin Cold-Pressed Flaxseed Oil', '250 ml', 275, 320, '14% OFF', 'oils', 'Oils', '/images/cat-oils.jpg'],
+  ['buffalo-ghee', 'Pure Bilona Murrah Buffalo Ghee', '500 ml', 520, 580, '10% OFF', 'oils', 'Oils', '/images/prod-desi-ghee.jpg'],
+
+  // Health Drinks & Mixes (+4 => 6 total)
+  ['abc-malt', 'Organic Apple Beetroot Carrot Mix', '250 g', 245, 290, '16% OFF', 'drinks', 'All', '/images/cat-drinks.jpg'],
+  ['turmeric-latte', 'Golden Ashwagandha Turmeric Latte', '150 g', 225, 265, '15% OFF', 'drinks', 'All', '/images/cat-drinks.jpg'],
+  ['moringa-drink', 'Organic Moringa & Lemon Detox Mix', '150 g', 195, 235, '17% OFF', 'drinks', 'All', '/images/cat-drinks.jpg'],
+  ['badam-saffron-mix', 'Organic Badam & Kashmiri Kesar Mix', '200 g', 280, 330, '15% OFF', 'drinks', 'All', '/images/cat-drinks.jpg'],
+];
+
+EXTRA_CATEGORY_PRODUCTS.forEach(([id, name, weight, price, mrp, discount, category, subFilter, image], idx) => {
+  PRODUCTS.push({
+    id,
+    name,
+    weight,
+    price,
+    mrp,
+    discount,
+    category,
+    subFilter,
+    image,
+    gallery: [image, '/images/cat-groceries.jpg', '/images/cat-fresh-food.jpg', '/images/prod-brown-rice.jpg'],
+    about: `100% certified ${name} sourced directly from partner organic farms and packed hygienically to preserve natural nutrients and authentic taste.`,
+    highlights: [
+      { title: '100% Organic', desc: 'Certified chemical-free harvest', icon: 'sprout' },
+      { title: 'Farm Direct', desc: 'Small-batch fresh sourcing', icon: 'grain' },
+      { title: 'Freshly Packed', desc: 'Hygienic sealed packaging', icon: 'pack' },
+    ],
+    specs: { Weight: weight, Type: name, Storage: 'Cool & dry place' },
+    featured: false,
+    popularRank: 21 + idx,
+  });
+});
+
 export const ORDERS = [
   {
     id: 'OB12456',
