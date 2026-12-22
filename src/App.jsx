@@ -10,6 +10,7 @@ import OrdersView from './components/OrdersView';
 import AccountView from './components/AccountView';
 import ProductDetailView from './components/ProductDetailView';
 import CheckoutView from './components/CheckoutView';
+import AboutView from './components/AboutView';
 import {
   AVAILABLE_COUPONS,
   DELIVERY_LOCATIONS,
@@ -30,6 +31,14 @@ export default function App() {
     { ...PRODUCTS[1], qty: 1 },
   ]);
   const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [reviews, setReviews] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_reviews');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [addresses, setAddresses] = useState(SAVED_ADDRESSES);
   const [profile, setProfile] = useState(() => {
     const savedAvatar = localStorage.getItem('organic_bandi_avatar');
@@ -93,6 +102,39 @@ export default function App() {
     setWishlist((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
+  };
+
+  const handleSubmitReview = ({ name, rating, comment }) => {
+    const newReview = {
+      id: `rev-${Date.now()}`,
+      name,
+      rating,
+      comment,
+      status: 'pending',
+    };
+    setReviews((prev) => {
+      const updated = [newReview, ...prev];
+      try {
+        localStorage.setItem('organic_bandi_reviews', JSON.stringify(updated));
+      } catch {
+        // Ignore storage errors
+      }
+      return updated;
+    });
+    showToast('Review submitted! Approve it in Admin to publish.');
+  };
+
+  const handleModerateReview = (id, status) => {
+    setReviews((prev) => {
+      const updated = prev.map((r) => (r.id === id ? { ...r, status } : r));
+      try {
+        localStorage.setItem('organic_bandi_reviews', JSON.stringify(updated));
+      } catch {
+        // Ignore storage errors
+      }
+      return updated;
+    });
+    showToast(`Review ${status}`);
   };
 
   const handleAddToCart = (product, qty = 1) => {
@@ -227,12 +269,23 @@ export default function App() {
             {activeTab === 'home' && (
               <HomeView
                 wishlist={wishlist}
+                reviews={reviews}
+                onSubmitReview={handleSubmitReview}
+                onModerateReview={handleModerateReview}
                 onToggleWishlist={handleToggleWishlist}
                 onAddToCart={handleAddToCart}
                 onSelectProduct={handleOpenProduct}
                 onNavigate={handleNavigate}
                 onSelectCategory={handleSelectCategory}
                 onOpenCatering={() => setModal('catering')}
+                onOpenPolicy={(policyId) => setModal(policyId)}
+              />
+            )}
+
+            {activeTab === 'about' && (
+              <AboutView
+                onNavigateShop={() => handleNavigate('shop')}
+                onContactUs={() => setModal('support')}
               />
             )}
 
@@ -296,6 +349,7 @@ export default function App() {
                 {modal === 'support' && 'Help & Support'}
                 {modal === 'terms' && 'Terms & Conditions'}
                 {modal === 'privacy' && 'Privacy Policy'}
+                {modal === 'refund' && 'Refund & Return Policy'}
                 {modal === 'logout' && 'Logout'}
                 {modal === 'orderDetail' && `Order #${activeOrderModal?.id}`}
               </div>
@@ -504,16 +558,19 @@ export default function App() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                 {[
                   { id: 'home', label: 'Home' },
-                  { id: 'categories', label: 'All Categories' },
-                  { id: 'shop', label: 'Shop Organic Groceries' },
-                  { id: 'orders', label: 'My Orders' },
-                  { id: 'account', label: 'My Account' },
+                  { id: 'shop', label: 'Shop' },
+                  { id: 'about', label: 'About Us' },
+                  { id: 'support', label: 'Contact Us', isModal: true },
                 ].map((nav) => (
                   <button
                     key={nav.id}
                     onClick={() => {
-                      handleNavigate(nav.id);
-                      setModal(null);
+                      if (nav.isModal) {
+                        setModal('support');
+                      } else {
+                        handleNavigate(nav.id);
+                        setModal(null);
+                      }
                     }}
                     style={{
                       padding: '11px 12px',
@@ -713,6 +770,16 @@ export default function App() {
                 </div>
                 <p>We only collect your delivery address and phone number to fulfill fresh organic deliveries and order updates.</p>
                 <p>Your payment details are encrypted and never stored on our servers.</p>
+              </div>
+            )}
+
+            {modal === 'refund' && (
+              <div style={{ fontSize: 12.5, color: '#4f4a42', lineHeight: 1.55, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#231f20' }}>
+                  <ShieldCheck size={16} color="#3b7a1e" /> Refund &amp; Return Policy
+                </div>
+                <p>If any organic item arrives damaged or below quality standards, contact us within 24 hours of delivery for an instant replacement or full refund.</p>
+                <p>Refunds are processed within 3–5 business days to your original payment method.</p>
               </div>
             )}
 

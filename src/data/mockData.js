@@ -650,3 +650,65 @@ export const ACCOUNT_MENU = [
   { id: 'privacy', title: 'Privacy Policy', subtitle: '', icon: 'shield', danger: false },
   { id: 'logout', title: 'Logout', subtitle: '', icon: 'logout', danger: true },
 ];
+
+export const BUSINESS_INFO = {
+  name: 'Organic Bandi',
+  tagline: 'Purity First, Quality Always.',
+  address: 'Tellapur, Hyderabad – 502032, Telangana',
+  phone: '+91 8179993229',
+  email: 'support@organicbandi.in',
+  hours: 'Mon – Sun: 8:00 AM – 9:00 PM',
+  socials: {
+    instagram: 'https://www.instagram.com/',
+    facebook: 'https://www.facebook.com/',
+    youtube: 'https://www.youtube.com/',
+    whatsapp: 'https://wa.me/918179993229',
+  },
+};
+
+export const BOTTLE_PRODUCT_IDS = [
+  'cold-pressed-oil',
+  'groundnut-oil',
+  'sesame-oil',
+  'mustard-oil',
+  'flaxseed-oil',
+  'amla-tulsi-drink',
+  'a2-farm-milk',
+  'desi-ghee',
+  'buffalo-ghee',
+];
+
+export const HOME_FAQS = [
+  {
+    q: 'What is Organic Bandi?',
+    a: 'Organic Bandi is a farm-to-home organic food and grocery brand dedicated to delivering pure, chemical-free, and traditionally sourced kitchen essentials directly to your doorstep.',
+  },
+  {
+    q: 'What types of products do you offer?',
+    a: 'We offer organic groceries, unpolished dals & rice, cold-pressed oils, A2 dairy & bilona ghee, millets & stone-ground flours, traditional snacks, homemade pickles, spices, health mixes, fresh meals, and organic catering services.',
+  },
+  {
+    q: 'How do you maintain product quality?',
+    a: 'We partner directly with certified organic farms, process in small batches without synthetic preservatives or artificial colours, and pack in hygienic, airtight food-grade containers.',
+  },
+  {
+    q: 'How can I place an order?',
+    a: 'Browse any category or tap Shop, add your favourite organic items to your cart (or tap Buy Now on any product), select your delivery slot and address at Checkout, and place your order.',
+  },
+  {
+    q: 'What payment methods are available?',
+    a: 'You can pay seamlessly via UPI (Google Pay, PhonePe, Paytm), Debit/Credit Cards, or Cash on Delivery (COD).',
+  },
+  {
+    q: 'Do you provide delivery across India?',
+    a: 'We provide fast same-day and next-day delivery across Hyderabad (Tellapur, Gachibowli, Kondapur, Nallagandla, Madhapur) and ship pantry staples, oils, and pickles across India.',
+  },
+  {
+    q: 'How can I track my order?',
+    a: 'Open the My Orders tab from the bottom navigation bar to see real-time order statuses (Processing, Shipped, Delivered) and tap Track Order or Order Details.',
+  },
+  {
+    q: 'How can I contact customer support?',
+    a: 'You can call or WhatsApp us at +91 8179993229 or email support@organicbandi.in between 8:00 AM and 9:00 PM any day of the week.',
+  },
+];
