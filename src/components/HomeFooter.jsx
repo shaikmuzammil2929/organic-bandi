@@ -132,7 +132,17 @@ export default function HomeFooter({
           <span>&bull;</span>
           <button type="button" onClick={() => onOpenPolicy('refund')}>Refund &amp; Return Policy</button>
         </div>
-        <div className="hf-powered">Powered by Codtech IT Solutions</div>
+        <div className="hf-powered">
+          Powered by{' '}
+          <a
+            href="https://www.codtechitsolutions.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hf-powered-link"
+          >
+            Codtech IT Solutions
+          </a>
+        </div>
       </div>
     </footer>
   );

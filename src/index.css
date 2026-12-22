@@ -2856,6 +2856,12 @@ img {
   letter-spacing: 0.3px;
 }
 
+.hf-powered-link {
+  color: #ffffff;
+  text-decoration: underline;
+  font-weight: 800;
+}
+
 /* Grand Menu Drawer */
 .grand-menu-wrap {
   display: flex;
