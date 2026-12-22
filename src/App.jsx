@@ -92,15 +92,50 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
   const [splashState, setSplashState] = useState('visible');
+  const [showPromoPopup, setShowPromoPopup] = useState(false);
 
   useEffect(() => {
     const fadeTimer = setTimeout(() => setSplashState('fading'), 1550);
     const hideTimer = setTimeout(() => setSplashState('hidden'), 1950);
+    const promoTimer = setTimeout(() => {
+      if (!sessionStorage.getItem('ob_promo_seen')) {
+        setShowPromoPopup(true);
+        sessionStorage.setItem('ob_promo_seen', '1');
+      }
+    }, 2400);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
+      clearTimeout(promoTimer);
     };
   }, []);
+
+  useEffect(() => {
+    const container = document.querySelector('.main-content');
+    const targets = document.querySelectorAll(
+      '.section-block, .catering-banner, .purity-section, .about-card, .contact-info-card, .contact-form-card, .order-card, .category-card'
+    );
+    if (!targets.length) return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { root: container || null, threshold: 0.08 }
+    );
+
+    targets.forEach((el) => {
+      el.classList.add('reveal-on-scroll');
+      observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [activeTab, selectedProduct, checkoutItems]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
   const hasUnreadNotifications = notifications.some((n) => n.unread);
@@ -903,6 +938,42 @@ export default function App() {
                 </button>
               </form>
             )}
+          </div>
+        </div>
+      )}
+
+      {showPromoPopup && (
+        <div className="promo-backdrop" onClick={() => setShowPromoPopup(false)}>
+          <div className="promo-popup" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="promo-close"
+              onClick={() => setShowPromoPopup(false)}
+              aria-label="Close offer"
+            >
+              <X size={18} />
+            </button>
+            <div className="promo-badge">100% Organic &bull; Fresh Harvest</div>
+            <h3 className="promo-title">Welcome to Organic Bandi!</h3>
+            <p className="promo-desc">
+              Enjoy pure farm-fresh groceries, wood-pressed oils &amp; A2 ghee. Use code{' '}
+              <strong>ORGANIC20</strong> for ₹20 OFF on your order.
+            </p>
+            <div className="promo-actions">
+              <button
+                type="button"
+                className="add-cart-btn"
+                style={{ padding: '10px 14px', fontSize: 13 }}
+                onClick={() => {
+                  navigator.clipboard?.writeText('ORGANIC20');
+                  setShowPromoPopup(false);
+                  handleNavigate('shop');
+                  showToast('Coupon ORGANIC20 copied! Happy shopping.');
+                }}
+              >
+                Copy ORGANIC20 &amp; Shop Now
+              </button>
+            </div>
           </div>
         </div>
       )}
