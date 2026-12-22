@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, Check, Trash2 } from 'lucide-react';
+import SplashScreen from './components/SplashScreen';
 import Header from './components/Header';
 import BottomNav from './components/BottomNav';
 import HomeView from './components/HomeView';
@@ -30,6 +31,16 @@ export default function App() {
   const [modal, setModal] = useState(null); // 'location' | 'cart' | 'search' | 'menu' | 'catering' | 'editProfile'
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
+  const [splashState, setSplashState] = useState('visible'); // 'visible' | 'fading' | 'hidden'
+
+  useEffect(() => {
+    const fadeTimer = setTimeout(() => setSplashState('fading'), 1550);
+    const hideTimer = setTimeout(() => setSplashState('hidden'), 1950);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
+  }, []);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
@@ -83,6 +94,9 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {splashState !== 'hidden' && (
+        <SplashScreen fadingOut={splashState === 'fading'} />
+      )}
       <Header
         location={location}
         cartCount={cartCount}
