@@ -73,8 +73,11 @@ export default function OrdersView({ onShowToast }) {
 
   return (
     <div>
-      {/* Green Header Banner */}
-      <div className="orders-banner">
+      {/* Grand Header Banner with image copy 6.png */}
+      <div
+        className="orders-banner"
+        style={{ backgroundImage: "url('/images/hero-bg.png')" }}
+      >
         <div className="orders-banner-left">
           <div className="orders-bag-circle">
             <ShoppingBag size={22} color="#ffffff" />
@@ -86,7 +89,6 @@ export default function OrdersView({ onShowToast }) {
             </div>
           </div>
         </div>
-        <img src="/images/hero-bg.png" alt="Organic Basket" className="orders-banner-img" />
       </div>
 
       {/* Status Filter Tabs */}

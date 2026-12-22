@@ -93,13 +93,13 @@ export default function HomeView({
       </section>
 
       {/* Organic Catering Services Banner */}
-      <section className="catering-banner">
+      <section
+        className="catering-banner"
+        style={{ backgroundImage: "url('/images/catering-bg.png')" }}
+      >
         <div className="catering-title">
-          Organic<br />Catering<br />Services
-        </div>
-
-        <div className="catering-img-wrap">
-          <img src="/images/cat-catering.jpg" alt="Organic Catering Services" className="catering-img" />
+          Organic<br />Catering<br />
+          <span className="catering-title-yellow">Services</span>
         </div>
 
         <div className="catering-right">

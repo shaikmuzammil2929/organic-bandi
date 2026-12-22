@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   Camera,
   Edit3,
@@ -57,23 +58,60 @@ function MenuIcon({ icon }) {
 export default function AccountView({
   profile,
   onEditProfile,
+  onChangeAvatar,
   onNavigate,
   onShowToast,
 }) {
+  const fileInputRef = useRef(null);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        onChangeAvatar(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
   return (
     <div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={handleFileChange}
+      />
+
       {/* Profile Banner */}
       <div
         className="profile-banner"
         style={{ backgroundImage: "url('/images/banner-green.png')" }}
       >
         <div className="profile-left">
-          <div className="profile-avatar-wrap">
-            <img src="/images/avatar-priya.jpg" alt={profile.name} className="profile-avatar" />
+          <div
+            className="profile-avatar-wrap"
+            style={{ cursor: 'pointer' }}
+            onClick={() => fileInputRef.current?.click()}
+            title="Click to change profile picture"
+          >
+            <img
+              src={profile.avatar || '/images/avatar-priya.jpg'}
+              alt={profile.name}
+              className="profile-avatar"
+            />
             <button
+              type="button"
               className="avatar-cam-badge"
-              onClick={() => onShowToast('Profile photo up to date')}
-              aria-label="Update photo"
+              onClick={(e) => {
+                e.stopPropagation();
+                fileInputRef.current?.click();
+              }}
+              aria-label="Change profile photo"
             >
               <Camera size={12} />
             </button>

@@ -18,10 +18,14 @@ export default function App() {
     { ...PRODUCTS[0], qty: 2 },
     { ...PRODUCTS[1], qty: 1 },
   ]);
-  const [profile, setProfile] = useState({
-    name: 'Priya',
-    email: 'priya@gmail.com',
-    phone: '+91 8179993229',
+  const [profile, setProfile] = useState(() => {
+    const savedAvatar = localStorage.getItem('organic_bandi_avatar');
+    return {
+      name: 'Priya',
+      email: 'priya@gmail.com',
+      phone: '+91 8179993229',
+      avatar: savedAvatar || '/images/avatar-priya.jpg',
+    };
   });
   const [modal, setModal] = useState(null); // 'location' | 'cart' | 'search' | 'menu' | 'catering' | 'editProfile'
   const [searchQuery, setSearchQuery] = useState('');
@@ -34,6 +38,15 @@ export default function App() {
     setTimeout(() => setToast(''), 2400);
   };
 
+  const handleChangeAvatar = (dataUrl) => {
+    setProfile((prev) => ({ ...prev, avatar: dataUrl }));
+    try {
+      localStorage.setItem('organic_bandi_avatar', dataUrl);
+    } catch {
+      // Ignore storage quota errors
+    }
+    showToast('Profile picture updated!');
+  };
   const handleToggleWishlist = (id) => {
     setWishlist((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -116,6 +129,7 @@ export default function App() {
           <AccountView
             profile={profile}
             onEditProfile={() => setModal('editProfile')}
+            onChangeAvatar={handleChangeAvatar}
             onNavigate={handleNavigate}
             onShowToast={showToast}
           />
