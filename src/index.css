@@ -59,102 +59,112 @@ img {
 
 .main-content {
   flex: 1;
-  padding-bottom: 84px;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Header */
-.app-header {
+/* Global Header (matches approved reference design) */
+.global-header {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: linear-gradient(180deg, #fff6c3 0%, #fffbe3 70%, #ffffff 100%);
-  border-bottom: 1px solid #f0ead5;
+  background-color: #fff5bf;
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
-.header-top {
+.global-header-inner {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 14px 4px;
-  position: relative;
+  padding: 6px 12px 2px;
+  gap: 8px;
 }
 
-.header-menu-btn {
-  width: 36px;
-  height: 36px;
+.global-header-left {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: #2b2620;
-  border-radius: 50%;
+  gap: 8px;
+  min-width: 0;
 }
 
-.header-menu-btn:active {
-  background: rgba(0, 0, 0, 0.06);
-}
-
-.header-logo-wrap {
+.gh-logo-btn {
   display: flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  justify-content: flex-start;
+  padding: 0;
+  border-radius: 8px;
 }
 
-.header-logo {
+.gh-logo-img {
   height: 62px;
   width: auto;
+  max-width: 175px;
   object-fit: contain;
   mix-blend-mode: multiply;
 }
 
-.header-actions {
+.global-header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
-.icon-btn {
+.gh-icon-btn {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #2b2620;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
-.icon-btn:active {
-  background: rgba(0, 0, 0, 0.06);
+.gh-icon-btn:active {
+  background: rgba(50, 25, 0, 0.08);
 }
 
-.notif-dot {
+.gh-notif-dot {
   position: absolute;
-  top: 5px;
-  right: 6px;
+  top: 7px;
+  right: 7px;
   width: 8px;
   height: 8px;
-  background: #e52521;
+  background: #ef1515;
   border-radius: 50%;
-  border: 1.5px solid #fffbe3;
+  border: 1.5px solid #fff5bf;
 }
 
-.cart-badge {
+.gh-cart-badge {
   position: absolute;
-  top: 0;
-  right: 0;
-  min-width: 17px;
-  height: 17px;
+  top: 2px;
+  right: 1px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--green-primary);
-  color: #fff;
+  background: #458b00;
+  color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #fffbe3;
+  border: 1.5px solid #fff5bf;
+}
+
+.gh-wave-wrap {
+  width: 100%;
+  height: 18px;
+  line-height: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.gh-wave-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 /* Delivery Location Bar */
@@ -162,9 +172,8 @@ img {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px 8px;
-  background: #ffffff;
-  border-top: 1px solid #f5eed8;
+  padding: 4px 14px 8px;
+  background: var(--bg-page);
   font-size: 12.5px;
   font-weight: 500;
   color: #2f2a24;
@@ -1247,7 +1256,7 @@ img {
   color: var(--text-muted);
 }
 
-/* Bottom Navigation Bar */
+/* Bottom Navigation Bar (matches approved reference design) */
 .bottom-nav-wrap {
   position: fixed;
   bottom: 0;
@@ -1256,10 +1265,26 @@ img {
   width: 100%;
   max-width: 480px;
   z-index: 60;
-  background: #ffffff;
-  border-top: 1px solid #ebe5d3;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
-  padding: 6px 6px 8px;
+  background: #fffceb;
+  border-radius: 0 0 22px 22px;
+  box-shadow: 0 -6px 20px rgba(78, 38, 9, 0.08);
+  padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.bn-wave-bg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -22px;
+  height: 24px;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bn-wave-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .bottom-nav {
@@ -1267,6 +1292,7 @@ img {
   grid-template-columns: repeat(5, 1fr);
   align-items: end;
   position: relative;
+  z-index: 2;
 }
 
 .nav-item {
@@ -1275,14 +1301,15 @@ img {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  color: #3d3830;
+  color: #4e2609;
   font-size: 11px;
   font-weight: 600;
   padding: 2px 0;
 }
 
 .nav-item.active {
-  color: var(--green-primary);
+  color: #2e7d12;
+  font-weight: 700;
 }
 
 .nav-shop-btn {
@@ -1290,26 +1317,68 @@ img {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  margin-top: -22px;
+  margin-top: -28px;
+}
+
+.nav-shop-ring {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: #a8dc66;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  box-shadow: 0 5px 14px rgba(40, 102, 12, 0.28);
 }
 
 .nav-shop-circle {
-  width: 48px;
-  height: 48px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: linear-gradient(180deg, #4b8f24 0%, #2f6915 100%);
+  background: radial-gradient(circle at 35% 30%, #3b8814 0%, #1c5804 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 4px solid #ffffff;
-  box-shadow: 0 4px 12px rgba(47, 105, 21, 0.35);
 }
 
 .nav-shop-label {
   font-size: 11px;
   font-weight: 700;
-  color: #2e6614;
+  color: #4e2609;
+}
+
+.nav-shop-btn.active .nav-shop-label {
+  color: #2e7d12;
+}
+
+@media (max-width: 350px) {
+  .gh-logo-img {
+    height: 52px;
+    max-width: 140px;
+  }
+
+  .gh-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .nav-item,
+  .nav-shop-label {
+    font-size: 10px;
+  }
+
+  .nav-shop-ring {
+    width: 52px;
+    height: 52px;
+  }
+}
+
+@media (min-width: 600px) {
+  .app-shell {
+    max-width: 480px;
+  }
 }
 
 /* Modals / Drawers / Toasts */

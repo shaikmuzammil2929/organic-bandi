@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { X, Check, Trash2 } from 'lucide-react';
+import { X, Check, Trash2, MapPin, ChevronDown, Bell } from 'lucide-react';
 import SplashScreen from './components/SplashScreen';
-import Header from './components/Header';
+import GlobalHeader from './components/GlobalHeader';
 import BottomNav from './components/BottomNav';
 import HomeView from './components/HomeView';
 import CategoriesView from './components/CategoriesView';
@@ -28,7 +28,23 @@ export default function App() {
       avatar: savedAvatar || '/images/avatar-priya.jpg',
     };
   });
-  const [modal, setModal] = useState(null); // 'location' | 'cart' | 'search' | 'menu' | 'catering' | 'editProfile'
+  const [modal, setModal] = useState(null); // 'location' | 'cart' | 'search' | 'menu' | 'catering' | 'editProfile' | 'notifications'
+  const [notifications, setNotifications] = useState([
+    {
+      id: 'n1',
+      title: 'Fresh Harvest Arrived!',
+      body: 'Organic Brown Rice & Cold-Pressed Oils are back in stock.',
+      time: '10m ago',
+      unread: true,
+    },
+    {
+      id: 'n2',
+      title: 'Order #OB12455 Shipped',
+      body: 'Your Organic Snacks order is out for delivery in Tellapur.',
+      time: '2h ago',
+      unread: true,
+    },
+  ]);
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
   const [splashState, setSplashState] = useState('visible'); // 'visible' | 'fading' | 'hidden'
@@ -43,6 +59,7 @@ export default function App() {
   }, []);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
+  const hasUnreadNotifications = notifications.some((n) => n.unread);
 
   const showToast = (msg) => {
     setToast(msg);
@@ -97,16 +114,21 @@ export default function App() {
       {splashState !== 'hidden' && (
         <SplashScreen fadingOut={splashState === 'fading'} />
       )}
-      <Header
-        location={location}
+      <GlobalHeader
         cartCount={cartCount}
+        hasUnreadNotifications={hasUnreadNotifications}
         onOpenMenu={() => setModal('menu')}
         onOpenSearch={() => setModal('search')}
-        onOpenNotifications={() => showToast('You have 2 new organic offers!')}
+        onOpenNotifications={() => setModal('notifications')}
         onOpenCart={() => setModal('cart')}
-        onOpenLocation={() => setModal('location')}
         onLogoClick={() => handleNavigate('home')}
       />
+
+      <button className="location-bar" onClick={() => setModal('location')}>
+        <MapPin size={15} color="#3b7a1e" fill="#3b7a1e" stroke="#ffffff" strokeWidth={1.6} />
+        <span>Deliver to {location}</span>
+        <ChevronDown size={14} color="#3d3830" />
+      </button>
 
       <main className="main-content">
         {activeTab === 'home' && (
@@ -164,11 +186,77 @@ export default function App() {
                 {modal === 'menu' && 'Organic Bandi Menu'}
                 {modal === 'catering' && 'Organic Catering Enquiry'}
                 {modal === 'editProfile' && 'Edit Profile'}
+                {modal === 'notifications' && 'Notifications'}
               </div>
               <button onClick={() => setModal(null)} aria-label="Close">
                 <X size={20} />
               </button>
             </div>
+
+            {modal === 'notifications' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
+                    }
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: '#3b7a1e',
+                    }}
+                  >
+                    Mark all as read
+                  </button>
+                </div>
+                {notifications.map((n) => (
+                  <div
+                    key={n.id}
+                    onClick={() =>
+                      setNotifications((prev) =>
+                        prev.map((item) =>
+                          item.id === n.id ? { ...item, unread: false } : item
+                        )
+                      )
+                    }
+                    style={{
+                      display: 'flex',
+                      gap: 10,
+                      padding: 10,
+                      borderRadius: 12,
+                      border: '1px solid #ece6d5',
+                      background: n.unread ? '#fffbe6' : '#ffffff',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 34,
+                        height: 34,
+                        borderRadius: '50%',
+                        background: '#ebf5e1',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Bell size={16} color="#3b7a1e" />
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: '#231f20' }}>
+                          {n.title}
+                        </span>
+                        <span style={{ fontSize: 10.5, color: '#66635c' }}>{n.time}</span>
+                      </div>
+                      <p style={{ fontSize: 11.5, color: '#5b564e', marginTop: 2 }}>{n.body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
 
             {modal === 'location' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
