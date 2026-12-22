@@ -1,0 +1,133 @@
+import {
+  Camera,
+  Edit3,
+  Package,
+  Heart,
+  BadgePercent,
+  Coins,
+  MapPin,
+  Headphones,
+  FileText,
+  ShieldCheck,
+  LogOut,
+  ChevronRight,
+} from 'lucide-react';
+import { ACCOUNT_MENU, ACCOUNT_STATS } from '../data/mockData';
+
+function StatIcon({ icon, color }) {
+  switch (icon) {
+    case 'box':
+      return <Package size={20} color={color} />;
+    case 'heart':
+      return <Heart size={20} color={color} />;
+    case 'percent':
+      return <BadgePercent size={20} color={color} />;
+    case 'coin':
+      return <Coins size={20} color={color} />;
+    default:
+      return <Package size={20} color={color} />;
+  }
+}
+
+function MenuIcon({ icon }) {
+  switch (icon) {
+    case 'box':
+      return <Package size={18} />;
+    case 'pin':
+      return <MapPin size={18} />;
+    case 'heart':
+      return <Heart size={18} />;
+    case 'coupon':
+      return <BadgePercent size={18} />;
+    case 'coins':
+      return <Coins size={18} />;
+    case 'headphones':
+      return <Headphones size={18} />;
+    case 'file':
+      return <FileText size={18} />;
+    case 'shield':
+      return <ShieldCheck size={18} />;
+    case 'logout':
+      return <LogOut size={18} />;
+    default:
+      return <Package size={18} />;
+  }
+}
+
+export default function AccountView({
+  profile,
+  onEditProfile,
+  onNavigate,
+  onShowToast,
+}) {
+  return (
+    <div>
+      {/* Profile Banner */}
+      <div
+        className="profile-banner"
+        style={{ backgroundImage: "url('/images/banner-green.png')" }}
+      >
+        <div className="profile-left">
+          <div className="profile-avatar-wrap">
+            <img src="/images/avatar-priya.jpg" alt={profile.name} className="profile-avatar" />
+            <button
+              className="avatar-cam-badge"
+              onClick={() => onShowToast('Profile photo up to date')}
+              aria-label="Update photo"
+            >
+              <Camera size={12} />
+            </button>
+          </div>
+          <div>
+            <div className="profile-name">Hi, {profile.name}</div>
+            <div className="profile-meta">{profile.email}</div>
+            <div className="profile-meta">{profile.phone}</div>
+          </div>
+        </div>
+
+        <button className="edit-profile-btn" onClick={onEditProfile}>
+          <Edit3 size={12} /> Edit Profile
+        </button>
+      </div>
+
+      {/* 4-Column Stats Row */}
+      <div className="stats-grid">
+        {ACCOUNT_STATS.map((stat) => (
+          <div key={stat.id} className="stat-card" style={{ backgroundColor: stat.bg }}>
+            <StatIcon icon={stat.icon} color={stat.iconColor} />
+            <div className="stat-val">{stat.value}</div>
+            <div className="stat-lbl">{stat.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Account Menu Card */}
+      <div className="account-menu-card">
+        {ACCOUNT_MENU.map((item) => (
+          <button
+            key={item.id}
+            className="account-menu-item"
+            onClick={() => {
+              if (item.id === 'orders') {
+                onNavigate('orders');
+              } else {
+                onShowToast(`${item.title} selected`);
+              }
+            }}
+          >
+            <div className={`account-menu-icon ${item.danger ? 'danger' : ''}`}>
+              <MenuIcon icon={item.icon} />
+            </div>
+            <div className="account-menu-text">
+              <div className={`account-menu-title ${item.danger ? 'danger' : ''}`}>
+                {item.title}
+              </div>
+              {item.subtitle && <div className="account-menu-sub">{item.subtitle}</div>}
+            </div>
+            <ChevronRight size={17} color="#7d776d" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
