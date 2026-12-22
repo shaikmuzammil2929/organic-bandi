@@ -2517,16 +2517,27 @@ img {
 
 .rev-list {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.rev-list::-webkit-scrollbar {
+  display: none;
 }
 
 .rev-card {
+  flex: 0 0 215px;
+  scroll-snap-align: start;
   background: #ffffff;
   border: 1px solid var(--border-soft);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 11px 12px;
   box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
 }
 
 .rev-card-top {

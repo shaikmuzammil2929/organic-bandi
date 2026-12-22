@@ -33,6 +33,7 @@ import AboutView from './components/AboutView';
 import ContactView from './components/ContactView';
 import {
   AVAILABLE_COUPONS,
+  DEFAULT_REVIEWS,
   DELIVERY_LOCATIONS,
   ORDERS as INITIAL_ORDERS,
   PRODUCTS,
@@ -54,9 +55,10 @@ export default function App() {
   const [reviews, setReviews] = useState(() => {
     try {
       const saved = localStorage.getItem('organic_bandi_reviews');
-      return saved ? JSON.parse(saved) : [];
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed && parsed.length > 0 ? parsed : DEFAULT_REVIEWS;
     } catch {
-      return [];
+      return DEFAULT_REVIEWS;
     }
   });
   const [addresses, setAddresses] = useState(SAVED_ADDRESSES);

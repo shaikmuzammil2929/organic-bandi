@@ -712,3 +712,34 @@ export const HOME_FAQS = [
     a: 'You can call or WhatsApp us at +91 8179993229 or email support@organicbandi.in between 8:00 AM and 9:00 PM any day of the week.',
   },
 ];
+
+export const DEFAULT_REVIEWS = [
+  {
+    id: 'rev-1',
+    name: 'Ananya Reddy',
+    rating: 5,
+    comment: 'Super fresh organic brown rice and A2 desi ghee! Delivery in Tellapur was right on time.',
+    status: 'approved',
+  },
+  {
+    id: 'rev-2',
+    name: 'Karthik Rao',
+    rating: 5,
+    comment: 'Love the wood-pressed coconut and groundnut oils. Pure aroma just like traditional village oils.',
+    status: 'approved',
+  },
+  {
+    id: 'rev-3',
+    name: 'Sneha Sharma',
+    rating: 5,
+    comment: 'Ordered organic snacks and toor dal—clean packaging and authentic homemade taste.',
+    status: 'approved',
+  },
+  {
+    id: 'rev-4',
+    name: 'Ramesh Naidu',
+    rating: 4,
+    comment: 'Booked Organic Catering for our family function. Every guest appreciated the pure, healthy food!',
+    status: 'approved',
+  },
+];
