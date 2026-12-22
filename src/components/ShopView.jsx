@@ -1,5 +1,17 @@
 import { useState } from 'react';
-import { LayoutGrid, Wheat, Cookie, Soup, Milk, Flame } from 'lucide-react';
+import {
+  LayoutGrid,
+  Wheat,
+  Cookie,
+  Soup,
+  Milk,
+  Flame,
+  Package,
+  Sprout,
+  Droplet,
+  CupSoda,
+  Utensils,
+} from 'lucide-react';
 import { PRODUCTS, SHOP_SUB_FILTERS, SHOP_TOP_CATEGORIES } from '../data/mockData';
 import ProductCard from './ProductCard';
 
@@ -17,6 +29,16 @@ function TopCatIcon({ icon }) {
       return <Milk size={18} />;
     case 'mortar':
       return <Flame size={18} />;
+    case 'jar':
+      return <Package size={18} />;
+    case 'grains':
+      return <Sprout size={18} />;
+    case 'droplet':
+      return <Droplet size={18} />;
+    case 'cup':
+      return <CupSoda size={18} />;
+    case 'utensils':
+      return <Utensils size={18} />;
     default:
       return <LayoutGrid size={18} />;
   }
@@ -28,6 +50,7 @@ export default function ShopView({
   wishlist,
   onToggleWishlist,
   onAddToCart,
+  onSelectProduct,
 }) {
   const [subFilter, setSubFilter] = useState('All');
   const [sortBy, setSortBy] = useState('popular');
@@ -131,6 +154,7 @@ export default function ShopView({
                 isWishlisted={wishlist.includes(product.id)}
                 onToggleWishlist={onToggleWishlist}
                 onAddToCart={onAddToCart}
+                onSelectProduct={onSelectProduct}
               />
             ))}
           </div>

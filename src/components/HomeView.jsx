@@ -6,6 +6,7 @@ export default function HomeView({
   wishlist,
   onToggleWishlist,
   onAddToCart,
+  onSelectProduct,
   onNavigate,
   onSelectCategory,
   onOpenCatering,
@@ -144,6 +145,7 @@ export default function HomeView({
               isWishlisted={wishlist.includes(product.id)}
               onToggleWishlist={onToggleWishlist}
               onAddToCart={onAddToCart}
+              onSelectProduct={onSelectProduct}
             />
           ))}
         </div>

@@ -1,16 +1,31 @@
 import { Heart, Leaf, ShoppingCart } from 'lucide-react';
 
-export default function ProductCard({ product, isWishlisted, onToggleWishlist, onAddToCart }) {
+export default function ProductCard({
+  product,
+  isWishlisted,
+  onToggleWishlist,
+  onAddToCart,
+  onSelectProduct,
+}) {
   return (
-    <div className="product-card">
+    <div
+      className="product-card"
+      onClick={() => onSelectProduct && onSelectProduct(product)}
+      role="button"
+      tabIndex={0}
+    >
       <div className="product-card-top">
         <span className="organic-badge">
           <Leaf size={10} fill="#3b7a1e" color="#3b7a1e" />
           Organic
         </span>
         <button
+          type="button"
           className="wishlist-btn"
-          onClick={() => onToggleWishlist(product.id)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleWishlist(product.id);
+          }}
           aria-label="Toggle wishlist"
         >
           <Heart
@@ -34,7 +49,14 @@ export default function ProductCard({ product, isWishlisted, onToggleWishlist, o
         <span className="discount-pill">{product.discount}</span>
       </div>
 
-      <button className="add-cart-btn" onClick={() => onAddToCart(product)}>
+      <button
+        type="button"
+        className="add-cart-btn"
+        onClick={(e) => {
+          e.stopPropagation();
+          onAddToCart(product);
+        }}
+      >
         <ShoppingCart size={14} />
         Add to Cart
       </button>

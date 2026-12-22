@@ -10,7 +10,6 @@ import {
   MapPin,
   ChevronRight,
 } from 'lucide-react';
-import { ORDERS } from '../data/mockData';
 
 const ORDER_TABS = [
   { id: 'All', label: 'All Orders', icon: Package },
@@ -20,10 +19,10 @@ const ORDER_TABS = [
   { id: 'Cancelled', label: 'Cancelled', icon: XCircle },
 ];
 
-export default function OrdersView({ onShowToast }) {
+export default function OrdersView({ orders, onOrderAction }) {
   const [activeStatus, setActiveStatus] = useState('All');
 
-  const visibleOrders = ORDERS.filter(
+  const visibleOrders = orders.filter(
     (order) => activeStatus === 'All' || order.status === activeStatus
   );
 
@@ -141,7 +140,7 @@ export default function OrdersView({ onShowToast }) {
               <ChevronRight size={16} color="#7d776d" />
               <button
                 className="order-action-btn"
-                onClick={() => onShowToast(`${order.actionLabel} for #${order.id}`)}
+                onClick={() => onOrderAction(order)}
               >
                 {renderActionIcon(order.actionIcon)}
                 {order.actionLabel}

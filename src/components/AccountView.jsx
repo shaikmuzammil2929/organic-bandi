@@ -57,9 +57,12 @@ function MenuIcon({ icon }) {
 
 export default function AccountView({
   profile,
+  ordersCount,
+  wishlistCount,
   onEditProfile,
   onChangeAvatar,
   onNavigate,
+  onOpenSection,
   onShowToast,
 }) {
   const fileInputRef = useRef(null);
@@ -130,13 +133,33 @@ export default function AccountView({
 
       {/* 4-Column Stats Row */}
       <div className="stats-grid">
-        {ACCOUNT_STATS.map((stat) => (
-          <div key={stat.id} className="stat-card" style={{ backgroundColor: stat.bg }}>
-            <StatIcon icon={stat.icon} color={stat.iconColor} />
-            <div className="stat-val">{stat.value}</div>
-            <div className="stat-lbl">{stat.label}</div>
-          </div>
-        ))}
+        {ACCOUNT_STATS.map((stat) => {
+          const val =
+            stat.id === 'orders'
+              ? ordersCount
+              : stat.id === 'wishlist'
+                ? wishlistCount
+                : stat.value;
+          return (
+            <button
+              key={stat.id}
+              type="button"
+              className="stat-card"
+              style={{ backgroundColor: stat.bg }}
+              onClick={() => {
+                if (stat.id === 'orders') {
+                  onNavigate('orders');
+                } else {
+                  onOpenSection(stat.id);
+                }
+              }}
+            >
+              <StatIcon icon={stat.icon} color={stat.iconColor} />
+              <div className="stat-val">{val}</div>
+              <div className="stat-lbl">{stat.label}</div>
+            </button>
+          );
+        })}
       </div>
 
       {/* Account Menu Card */}
@@ -144,12 +167,13 @@ export default function AccountView({
         {ACCOUNT_MENU.map((item) => (
           <button
             key={item.id}
+            type="button"
             className="account-menu-item"
             onClick={() => {
               if (item.id === 'orders') {
                 onNavigate('orders');
               } else {
-                onShowToast(`${item.title} selected`);
+                onOpenSection(item.id);
               }
             }}
           >

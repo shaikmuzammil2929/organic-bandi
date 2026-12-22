@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X, Check, Trash2, MapPin, ChevronDown, Bell } from 'lucide-react';
+import { X, Check, Trash2, MapPin, ChevronDown, Bell, Heart, Tag, Coins, Headphones, FileText, ShieldCheck, LogOut, ShoppingCart } from 'lucide-react';
 import SplashScreen from './components/SplashScreen';
 import GlobalHeader from './components/GlobalHeader';
 import BottomNav from './components/BottomNav';
@@ -8,17 +8,29 @@ import CategoriesView from './components/CategoriesView';
 import ShopView from './components/ShopView';
 import OrdersView from './components/OrdersView';
 import AccountView from './components/AccountView';
-import { DELIVERY_LOCATIONS, PRODUCTS } from './data/mockData';
+import ProductDetailView from './components/ProductDetailView';
+import CheckoutView from './components/CheckoutView';
+import {
+  AVAILABLE_COUPONS,
+  DELIVERY_LOCATIONS,
+  ORDERS as INITIAL_ORDERS,
+  PRODUCTS,
+  SAVED_ADDRESSES,
+} from './data/mockData';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [checkoutItems, setCheckoutItems] = useState(null);
   const [location, setLocation] = useState(DELIVERY_LOCATIONS[0]);
-  const [wishlist, setWishlist] = useState(['brown-rice']);
+  const [wishlist, setWishlist] = useState(['brown-rice', 'mixed-nuts', 'toor-dal', 'desi-ghee']);
   const [cart, setCart] = useState([
     { ...PRODUCTS[0], qty: 2 },
     { ...PRODUCTS[1], qty: 1 },
   ]);
+  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [addresses, setAddresses] = useState(SAVED_ADDRESSES);
   const [profile, setProfile] = useState(() => {
     const savedAvatar = localStorage.getItem('organic_bandi_avatar');
     return {
@@ -28,7 +40,8 @@ export default function App() {
       avatar: savedAvatar || '/images/avatar-priya.jpg',
     };
   });
-  const [modal, setModal] = useState(null); // 'location' | 'cart' | 'search' | 'menu' | 'catering' | 'editProfile' | 'notifications'
+  const [modal, setModal] = useState(null);
+  const [activeOrderModal, setActiveOrderModal] = useState(null);
   const [notifications, setNotifications] = useState([
     {
       id: 'n1',
@@ -47,7 +60,7 @@ export default function App() {
   ]);
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
-  const [splashState, setSplashState] = useState('visible'); // 'visible' | 'fading' | 'hidden'
+  const [splashState, setSplashState] = useState('visible');
 
   useEffect(() => {
     const fadeTimer = setTimeout(() => setSplashState('fading'), 1550);
@@ -75,45 +88,101 @@ export default function App() {
     }
     showToast('Profile picture updated!');
   };
+
   const handleToggleWishlist = (id) => {
     setWishlist((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
 
-  const handleAddToCart = (product) => {
+  const handleAddToCart = (product, qty = 1) => {
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
         return prev.map((item) =>
-          item.id === product.id ? { ...item, qty: item.qty + 1 } : item
+          item.id === product.id ? { ...item, qty: item.qty + qty } : item
         );
       }
-      return [...prev, { ...product, qty: 1 }];
+      return [...prev, { ...product, qty }];
     });
     showToast(`${product.name} added to cart`);
   };
 
+  const handleOpenProduct = (product) => {
+    setCheckoutItems(null);
+    setSelectedProduct(product);
+  };
+
+  const handleBuyNow = (product, qty = 1) => {
+    setSelectedProduct(null);
+    setCheckoutItems([{ ...product, qty }]);
+  };
+
+  const handleProceedToCheckout = () => {
+    if (cart.length === 0) return;
+    setModal(null);
+    setSelectedProduct(null);
+    setCheckoutItems(cart);
+  };
+
+  const handlePlaceOrder = ({ totalPayable }) => {
+    const newOrderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
+    const newOrder = {
+      id: newOrderId,
+      date: 'Just now',
+      status: 'Processing',
+      mainImage: checkoutItems[0]?.image || '/images/prod-brown-rice.jpg',
+      thumbs: checkoutItems.slice(1, 4).map((i) => i.image),
+      extraCount: Math.max(0, checkoutItems.length - 4),
+      total: `₹${totalPayable}`,
+      subtitle: `(${checkoutItems.reduce((s, i) => s + i.qty, 0)} Items)`,
+      actionLabel: 'Order Details',
+      actionIcon: 'clock',
+    };
+    setOrders((prev) => [newOrder, ...prev]);
+    if (checkoutItems === cart) {
+      setCart([]);
+    }
+    setCheckoutItems(null);
+    setActiveTab('orders');
+    showToast(`Order #${newOrderId} placed successfully!`);
+  };
+
   const handleSelectCategory = (catId) => {
+    setSelectedProduct(null);
+    setCheckoutItems(null);
     setSelectedCategory(catId);
     setActiveTab('shop');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigate = (tab) => {
+    setSelectedProduct(null);
+    setCheckoutItems(null);
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOrderAction = (order) => {
+    if (order.actionLabel === 'Buy Again') {
+      handleAddToCart(PRODUCTS[0], 1);
+      setActiveTab('shop');
+    } else {
+      setActiveOrderModal(order);
+      setModal('orderDetail');
+    }
   };
 
   const searchResults = PRODUCTS.filter((p) =>
     p.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
   );
 
+  const wishlistedProducts = PRODUCTS.filter((p) => wishlist.includes(p.id));
+
   return (
     <div className="app-shell">
       {splashState !== 'hidden' && (
         <SplashScreen fadingOut={splashState === 'fading'} />
       )}
+
       <GlobalHeader
         cartCount={cartCount}
         hasUnreadNotifications={hasUnreadNotifications}
@@ -124,51 +193,84 @@ export default function App() {
         onLogoClick={() => handleNavigate('home')}
       />
 
-      <button className="location-bar" onClick={() => setModal('location')}>
-        <MapPin size={15} color="#3b7a1e" fill="#3b7a1e" stroke="#ffffff" strokeWidth={1.6} />
-        <span>Deliver to {location}</span>
-        <ChevronDown size={14} color="#3d3830" />
-      </button>
-
       <main className="main-content">
-        {activeTab === 'home' && (
-          <HomeView
-            wishlist={wishlist}
-            onToggleWishlist={handleToggleWishlist}
-            onAddToCart={handleAddToCart}
-            onNavigate={handleNavigate}
-            onSelectCategory={handleSelectCategory}
-            onOpenCatering={() => setModal('catering')}
-          />
-        )}
-
-        {activeTab === 'categories' && (
-          <CategoriesView
-            onSelectCategory={handleSelectCategory}
-            onOpenCatering={() => setModal('catering')}
-          />
-        )}
-
-        {activeTab === 'shop' && (
-          <ShopView
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-            wishlist={wishlist}
-            onToggleWishlist={handleToggleWishlist}
-            onAddToCart={handleAddToCart}
-          />
-        )}
-
-        {activeTab === 'orders' && <OrdersView onShowToast={showToast} />}
-
-        {activeTab === 'account' && (
-          <AccountView
-            profile={profile}
-            onEditProfile={() => setModal('editProfile')}
-            onChangeAvatar={handleChangeAvatar}
-            onNavigate={handleNavigate}
+        {checkoutItems ? (
+          <CheckoutView
+            items={checkoutItems}
+            location={location}
+            profileName={profile.name}
+            onChangeAddress={() => setModal('location')}
+            onPlaceOrder={handlePlaceOrder}
+            onBack={() => setCheckoutItems(null)}
             onShowToast={showToast}
           />
+        ) : selectedProduct ? (
+          <ProductDetailView
+            product={selectedProduct}
+            isWishlisted={wishlist.includes(selectedProduct.id)}
+            onToggleWishlist={handleToggleWishlist}
+            onAddToCart={handleAddToCart}
+            onBuyNow={handleBuyNow}
+            onSelectProduct={handleOpenProduct}
+            onViewAll={() => handleNavigate('shop')}
+          />
+        ) : (
+          <>
+            {activeTab !== 'account' && (
+              <button className="location-bar" onClick={() => setModal('location')}>
+                <MapPin size={15} color="#3b7a1e" fill="#3b7a1e" stroke="#ffffff" strokeWidth={1.6} />
+                <span>Deliver to {location}</span>
+                <ChevronDown size={14} color="#3d3830" />
+              </button>
+            )}
+
+            {activeTab === 'home' && (
+              <HomeView
+                wishlist={wishlist}
+                onToggleWishlist={handleToggleWishlist}
+                onAddToCart={handleAddToCart}
+                onSelectProduct={handleOpenProduct}
+                onNavigate={handleNavigate}
+                onSelectCategory={handleSelectCategory}
+                onOpenCatering={() => setModal('catering')}
+              />
+            )}
+
+            {activeTab === 'categories' && (
+              <CategoriesView
+                onSelectCategory={handleSelectCategory}
+                onOpenCatering={() => handleSelectCategory('catering')}
+              />
+            )}
+
+            {activeTab === 'shop' && (
+              <ShopView
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                wishlist={wishlist}
+                onToggleWishlist={handleToggleWishlist}
+                onAddToCart={handleAddToCart}
+                onSelectProduct={handleOpenProduct}
+              />
+            )}
+
+            {activeTab === 'orders' && (
+              <OrdersView orders={orders} onOrderAction={handleOrderAction} />
+            )}
+
+            {activeTab === 'account' && (
+              <AccountView
+                profile={profile}
+                ordersCount={orders.length}
+                wishlistCount={wishlist.length}
+                onEditProfile={() => setModal('editProfile')}
+                onChangeAvatar={handleChangeAvatar}
+                onNavigate={handleNavigate}
+                onOpenSection={(sectionId) => setModal(sectionId)}
+                onShowToast={showToast}
+              />
+            )}
+          </>
         )}
       </main>
 
@@ -187,6 +289,15 @@ export default function App() {
                 {modal === 'catering' && 'Organic Catering Enquiry'}
                 {modal === 'editProfile' && 'Edit Profile'}
                 {modal === 'notifications' && 'Notifications'}
+                {modal === 'addresses' && 'Saved Addresses'}
+                {modal === 'wishlist' && `My Wishlist (${wishlistedProducts.length})`}
+                {modal === 'coupons' && 'My Coupons'}
+                {modal === 'rewards' && 'Reward Points'}
+                {modal === 'support' && 'Help & Support'}
+                {modal === 'terms' && 'Terms & Conditions'}
+                {modal === 'privacy' && 'Privacy Policy'}
+                {modal === 'logout' && 'Logout'}
+                {modal === 'orderDetail' && `Order #${activeOrderModal?.id}`}
               </div>
               <button onClick={() => setModal(null)} aria-label="Close">
                 <X size={20} />
@@ -201,11 +312,7 @@ export default function App() {
                     onClick={() =>
                       setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
                     }
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: '#3b7a1e',
-                    }}
+                    style={{ fontSize: 12, fontWeight: 600, color: '#3b7a1e' }}
                   >
                     Mark all as read
                   </button>
@@ -215,9 +322,7 @@ export default function App() {
                     key={n.id}
                     onClick={() =>
                       setNotifications((prev) =>
-                        prev.map((item) =>
-                          item.id === n.id ? { ...item, unread: false } : item
-                        )
+                        prev.map((item) => (item.id === n.id ? { ...item, unread: false } : item))
                       )
                     }
                     style={{
@@ -246,9 +351,7 @@ export default function App() {
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <span style={{ fontSize: 13, fontWeight: 700, color: '#231f20' }}>
-                          {n.title}
-                        </span>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: '#231f20' }}>{n.title}</span>
                         <span style={{ fontSize: 10.5, color: '#66635c' }}>{n.time}</span>
                       </div>
                       <p style={{ fontSize: 11.5, color: '#5b564e', marginTop: 2 }}>{n.body}</p>
@@ -266,7 +369,7 @@ export default function App() {
                     onClick={() => {
                       setLocation(loc);
                       setModal(null);
-                      showToast(`Delivery location updated`);
+                      showToast('Delivery location updated');
                     }}
                     style={{
                       display: 'flex',
@@ -320,9 +423,7 @@ export default function App() {
                           </div>
                         </div>
                         <button
-                          onClick={() =>
-                            setCart((prev) => prev.filter((c) => c.id !== item.id))
-                          }
+                          onClick={() => setCart((prev) => prev.filter((c) => c.id !== item.id))}
                           aria-label="Remove item"
                         >
                           <Trash2 size={16} color="#d62d26" />
@@ -332,13 +433,9 @@ export default function App() {
                     <button
                       className="add-cart-btn"
                       style={{ marginTop: 6, padding: '10px 14px', fontSize: 13.5 }}
-                      onClick={() => {
-                        setModal(null);
-                        showToast('Order placed successfully!');
-                      }}
+                      onClick={handleProceedToCheckout}
                     >
-                      Proceed to Checkout &bull; ₹
-                      {cart.reduce((s, i) => s + i.price * i.qty, 0)}
+                      Proceed to Checkout &bull; ₹{cart.reduce((s, i) => s + i.price * i.qty, 0)}
                     </button>
                   </div>
                 )}
@@ -367,6 +464,10 @@ export default function App() {
                   {searchResults.map((p) => (
                     <div
                       key={p.id}
+                      onClick={() => {
+                        setModal(null);
+                        handleOpenProduct(p);
+                      }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
@@ -374,13 +475,10 @@ export default function App() {
                         padding: 8,
                         border: '1px solid #ece6d5',
                         borderRadius: 10,
+                        cursor: 'pointer',
                       }}
                     >
-                      <img
-                        src={p.image}
-                        alt={p.name}
-                        style={{ width: 46, height: 46, objectFit: 'contain' }}
-                      />
+                      <img src={p.image} alt={p.name} style={{ width: 46, height: 46, objectFit: 'contain' }} />
                       <div style={{ flex: 1 }}>
                         <div style={{ fontSize: 13, fontWeight: 700 }}>{p.name}</div>
                         <div style={{ fontSize: 11.5, color: '#66635c' }}>
@@ -389,7 +487,10 @@ export default function App() {
                       </div>
                       <button
                         className="order-action-btn"
-                        onClick={() => handleAddToCart(p)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCart(p);
+                        }}
                       >
                         Add
                       </button>
@@ -430,6 +531,240 @@ export default function App() {
               </div>
             )}
 
+            {modal === 'addresses' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {addresses.map((addr) => (
+                  <div
+                    key={addr.id}
+                    style={{
+                      padding: 12,
+                      borderRadius: 12,
+                      border: '1px solid #e5e0d0',
+                      background: '#fcfaf2',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: '#4e2609' }}>{addr.label}</div>
+                      <div style={{ fontSize: 12, fontWeight: 600 }}>{addr.name} &bull; {addr.phone}</div>
+                      <div style={{ fontSize: 12, color: '#66635c' }}>{addr.address}</div>
+                    </div>
+                    <button
+                      className="order-action-btn"
+                      onClick={() => {
+                        setLocation(addr.address);
+                        setModal(null);
+                        showToast(`Switched to ${addr.label} address`);
+                      }}
+                    >
+                      Use
+                    </button>
+                  </div>
+                ))}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const fd = new FormData(e.currentTarget);
+                    const newAddr = {
+                      id: `addr-${Date.now()}`,
+                      label: fd.get('label') || 'Other',
+                      name: profile.name,
+                      address: fd.get('address'),
+                      phone: profile.phone,
+                    };
+                    setAddresses((prev) => [...prev, newAddr]);
+                    showToast('Address added');
+                    e.currentTarget.reset();
+                  }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}
+                >
+                  <input name="label" required placeholder="Label (e.g. Parents Home)" style={{ padding: 9, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 12.5 }} />
+                  <input name="address" required placeholder="Full Address & Pincode" style={{ padding: 9, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 12.5 }} />
+                  <button type="submit" className="add-cart-btn">Add New Address</button>
+                </form>
+              </div>
+            )}
+
+            {modal === 'wishlist' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {wishlistedProducts.length === 0 ? (
+                  <p style={{ fontSize: 13, color: '#66635c' }}>No favourite items saved yet.</p>
+                ) : (
+                  wishlistedProducts.map((p) => (
+                    <div
+                      key={p.id}
+                      onClick={() => {
+                        setModal(null);
+                        handleOpenProduct(p);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10,
+                        padding: 8,
+                        border: '1px solid #ece6d5',
+                        borderRadius: 10,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <img src={p.image} alt={p.name} style={{ width: 48, height: 48, objectFit: 'contain' }} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700 }}>{p.name}</div>
+                        <div style={{ fontSize: 11.5, color: '#66635c' }}>₹{p.price} &bull; {p.weight}</div>
+                      </div>
+                      <button
+                        className="order-action-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCart(p);
+                        }}
+                      >
+                        <ShoppingCart size={12} /> Add
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {modal === 'coupons' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {AVAILABLE_COUPONS.map((c) => (
+                  <div
+                    key={c.code}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: 12,
+                      borderRadius: 12,
+                      border: '1.5px dashed #3b7a1e',
+                      background: '#f5faef',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontSize: 14, fontWeight: 800, color: '#2a5c14' }}>{c.code}</div>
+                      <div style={{ fontSize: 11.5, color: '#4f4a42' }}>{c.desc}</div>
+                    </div>
+                    <button
+                      className="order-action-btn"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(c.code);
+                        showToast(`Coupon ${c.code} copied!`);
+                      }}
+                    >
+                      <Tag size={12} /> Copy
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {modal === 'rewards' && (
+              <div style={{ textAlign: 'center', padding: '10px 4px' }}>
+                <Coins size={38} color="#d98218" style={{ margin: '0 auto 8px' }} />
+                <div style={{ fontSize: 26, fontWeight: 800, color: '#4e2609' }}>250 Points</div>
+                <p style={{ fontSize: 12.5, color: '#66635c', margin: '6px 0 14px' }}>
+                  Worth ₹125 in Organic Bandi credits. Earn 10 points on every ₹100 spent!
+                </p>
+                <button
+                  className="add-cart-btn"
+                  onClick={() => {
+                    setModal(null);
+                    handleNavigate('shop');
+                  }}
+                >
+                  Redeem on Next Order
+                </button>
+              </div>
+            )}
+
+            {modal === 'support' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, background: '#f5faef', borderRadius: 12 }}>
+                  <Headphones size={22} color="#3b7a1e" />
+                  <div>
+                    <div style={{ fontWeight: 700 }}>Customer Care (8 AM – 9 PM)</div>
+                    <div style={{ color: '#66635c', fontSize: 12 }}>+91 81799 93229 &bull; support@organicbandi.in</div>
+                  </div>
+                </div>
+                <button className="add-cart-btn" onClick={() => { setModal(null); showToast('Support ticket created! Callback in 15 mins.'); }}>
+                  Request Instant Callback
+                </button>
+              </div>
+            )}
+
+            {modal === 'terms' && (
+              <div style={{ fontSize: 12.5, color: '#4f4a42', lineHeight: 1.55, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#231f20' }}>
+                  <FileText size={16} color="#3b7a1e" /> Organic Bandi Terms of Service
+                </div>
+                <p>All products sold on Organic Bandi are 100% certified organic and sourced directly from partner farms.</p>
+                <p>Orders placed before 5 PM are eligible for next-day morning delivery across Hyderabad.</p>
+              </div>
+            )}
+
+            {modal === 'privacy' && (
+              <div style={{ fontSize: 12.5, color: '#4f4a42', lineHeight: 1.55, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#231f20' }}>
+                  <ShieldCheck size={16} color="#3b7a1e" /> Your Privacy Matters
+                </div>
+                <p>We only collect your delivery address and phone number to fulfill fresh organic deliveries and order updates.</p>
+                <p>Your payment details are encrypted and never stored on our servers.</p>
+              </div>
+            )}
+
+            {modal === 'logout' && (
+              <div style={{ textAlign: 'center', padding: '8px 0' }}>
+                <LogOut size={32} color="#d62d26" style={{ margin: '0 auto 8px' }} />
+                <p style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 14 }}>
+                  Are you sure you want to logout from {profile.name}&apos;s account?
+                </p>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <button
+                    onClick={() => setModal(null)}
+                    style={{ padding: 10, borderRadius: 999, border: '1px solid #dfd9c8', fontWeight: 700, fontSize: 13 }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      setModal(null);
+                      handleNavigate('home');
+                      showToast('Logged out successfully');
+                    }}
+                    style={{ padding: 10, borderRadius: 999, background: '#d62d26', color: '#fff', fontWeight: 700, fontSize: 13 }}
+                  >
+                    Logout
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {modal === 'orderDetail' && activeOrderModal && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
+                  <span>Status: {activeOrderModal.status}</span>
+                  <span>{activeOrderModal.total}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#66635c' }}>Placed on {activeOrderModal.date}</div>
+                <div style={{ padding: 10, borderRadius: 10, background: '#f5faef', fontSize: 12 }}>
+                  Delivery Address: {location}
+                </div>
+                <button
+                  className="add-cart-btn"
+                  onClick={() => {
+                    setModal(null);
+                    handleAddToCart(PRODUCTS[0], 1);
+                  }}
+                >
+                  Reorder Items
+                </button>
+              </div>
+            )}
+
             {modal === 'catering' && (
               <form
                 onSubmit={(e) => {
@@ -439,23 +774,9 @@ export default function App() {
                 }}
                 style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
               >
-                <input
-                  required
-                  placeholder="Event Type (Wedding, Birthday, Corporate)"
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }}
-                />
-                <input
-                  required
-                  type="number"
-                  placeholder="Approx. Guest Count"
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }}
-                />
-                <input
-                  required
-                  type="tel"
-                  placeholder="Contact Phone Number"
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }}
-                />
+                <input required placeholder="Event Type (Wedding, Birthday, Corporate)" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
+                <input required type="number" placeholder="Approx. Guest Count" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
+                <input required type="tel" placeholder="Contact Phone Number" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
                 <button type="submit" className="add-cart-btn" style={{ padding: 10, fontSize: 13.5 }}>
                   Submit Catering Enquiry
                 </button>
@@ -467,34 +788,20 @@ export default function App() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const form = new FormData(e.currentTarget);
-                  setProfile({
-                    name: form.get('name') || profile.name,
-                    email: form.get('email') || profile.email,
-                    phone: form.get('phone') || profile.phone,
-                  });
+                  setProfile((prev) => ({
+                    ...prev,
+                    name: form.get('name') || prev.name,
+                    email: form.get('email') || prev.email,
+                    phone: form.get('phone') || prev.phone,
+                  }));
                   setModal(null);
                   showToast('Profile updated');
                 }}
                 style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
               >
-                <input
-                  name="name"
-                  defaultValue={profile.name}
-                  placeholder="Full Name"
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }}
-                />
-                <input
-                  name="email"
-                  defaultValue={profile.email}
-                  placeholder="Email"
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }}
-                />
-                <input
-                  name="phone"
-                  defaultValue={profile.phone}
-                  placeholder="Phone"
-                  style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }}
-                />
+                <input name="name" defaultValue={profile.name} placeholder="Full Name" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
+                <input name="email" defaultValue={profile.email} placeholder="Email" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
+                <input name="phone" defaultValue={profile.phone} placeholder="Phone" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
                 <button type="submit" className="add-cart-btn" style={{ padding: 10, fontSize: 13.5 }}>
                   Save Changes
                 </button>
