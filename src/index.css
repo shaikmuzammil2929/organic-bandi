@@ -367,11 +367,17 @@ img {
   align-items: center;
   text-align: center;
   box-shadow: var(--shadow-sm);
-  transition: transform 0.15s;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quick-cat-card:hover {
+  transform: translateY(-5px) scale(1.04);
+  box-shadow: 0 10px 20px rgba(78, 38, 9, 0.14);
 }
 
 .quick-cat-card:active {
-  transform: scale(0.97);
+  transform: scale(0.95);
 }
 
 .quick-cat-img {
@@ -380,6 +386,12 @@ img {
   object-fit: cover;
   border-radius: 8px;
   margin-bottom: 5px;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.quick-cat-card:hover .quick-cat-img,
+.quick-cat-card:active .quick-cat-img {
+  transform: scale(1.08);
 }
 
 .quick-cat-label {
@@ -2893,9 +2905,9 @@ img {
 /* Heavy Scroll Reveal & Product Animations */
 .reveal-on-scroll {
   opacity: 0;
-  transform: translateY(34px) scale(0.94);
-  transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
-    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+  transform: translateY(42px) scale(0.88);
+  transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
   will-change: opacity, transform;
 }
 

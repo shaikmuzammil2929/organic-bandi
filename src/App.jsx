@@ -103,9 +103,11 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (splashState !== 'hidden') return undefined;
+
     const container = document.querySelector('.main-content');
     const targets = document.querySelectorAll(
-      '.section-block, .product-card, .pd-rel-card, .quick-cat-card, .trust-item, .catering-banner, .purity-section, .about-card, .contact-info-card, .contact-form-card, .order-card, .category-card, .rev-card, .faq-item'
+      '.quick-cat-card, .product-card, .pd-rel-card, .trust-item, .catering-banner, .purity-section, .about-card, .contact-info-card, .contact-form-card, .order-card, .category-card, .rev-card, .faq-item, .section-header'
     );
     if (!targets.length) return undefined;
 
@@ -114,22 +116,24 @@ export default function App() {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-visible');
-            observer.unobserve(entry.target);
+          } else if (entry.boundingClientRect.top > 0) {
+            // Reset below-fold items so scrolling back down replays the heavy scroll animation
+            entry.target.classList.remove('is-visible');
           }
         });
       },
-      { root: container || null, threshold: 0.06 }
+      { root: container || null, threshold: 0.08 }
     );
 
     targets.forEach((el, idx) => {
       el.classList.remove('is-visible');
       el.classList.add('reveal-on-scroll');
-      el.style.setProperty('--reveal-delay', `${(idx % 6) * 55}ms`);
+      el.style.setProperty('--reveal-delay', `${(idx % 6) * 70}ms`);
       observer.observe(el);
     });
 
     return () => observer.disconnect();
-  }, [activeTab, selectedCategory, selectedProduct, checkoutItems]);
+  }, [splashState, activeTab, selectedCategory, selectedProduct, checkoutItems]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
   const hasUnreadNotifications = notifications.some((n) => n.unread);
