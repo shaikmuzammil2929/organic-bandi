@@ -1,7 +1,7 @@
 :root {
-  --bg-page: #f7f8f2;
+  --bg-page: #f7f5ee;
   --bg-card: #ffffff;
-  --bg-cream: #fafcf3;
+  --bg-cream: #fcf8ec;
   --bg-header-top: #fffa9c;
   --bg-header-bottom: #fffde6;
   --green-primary: #3b7a1e;
@@ -10,7 +10,7 @@
   --brown-heading: #1e3312;
   --text-main: #1c2418;
   --text-muted: #5c6356;
-  --border-soft: #e2e8d5;
+  --border-soft: #ebe6d8;
   --red-discount: #e52521;
   --yellow-cta: #f7d22d;
   --shadow-sm: 0 2px 8px rgba(30, 51, 18, 0.06);
