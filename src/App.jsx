@@ -753,21 +753,28 @@ export default function App() {
                     { id: 'categories', label: 'Categories', desc: 'Shop by product categories', icon: LayoutGrid },
                     { id: 'shop', label: 'Shop', desc: 'Browse all 60+ organic products', icon: ShoppingBag },
                     { id: 'orders', label: 'My Orders', desc: 'Track & manage your orders', icon: ShoppingCart },
+                    { id: 'checkout', label: 'Checkout', desc: 'Review cart, address & UPI payment', icon: ShoppingBag, isCheckout: true },
                     { id: 'addresses', label: 'My Address', desc: 'Manage your delivery addresses', icon: MapPinned },
                     { id: 'about', label: 'About Us', desc: 'The Journey of Organic Bandi', icon: Info },
                     { id: 'support', label: 'Support', desc: 'Get help, raise a query & more', icon: LifeBuoy },
                   ].map((nav) => {
                     const Icon = nav.icon;
                     const targetTab = nav.target || nav.id;
-                    const isActive = activeTab === targetTab && nav.id !== 'products';
+                    const isActive = activeTab === targetTab && nav.id !== 'products' && !nav.isCheckout;
                     return (
                       <button
                         key={nav.id}
                         type="button"
                         className={`grand-menu-item ${isActive ? 'active' : ''}`}
                         onClick={() => {
-                          handleNavigate(targetTab);
-                          setModal(null);
+                          if (nav.isCheckout) {
+                            setModal(null);
+                            setSelectedProduct(null);
+                            setCheckoutItems(cart.length > 0 ? cart : [PRODUCTS[0]]);
+                          } else {
+                            handleNavigate(targetTab);
+                            setModal(null);
+                          }
                         }}
                       >
                         <div className="grand-menu-icon">
