@@ -3,18 +3,18 @@ import { Home, LayoutGrid, ShoppingBag, Box, User } from 'lucide-react';
 export default function BottomNav({ activeTab, onChangeTab }) {
   return (
     <div className="bottom-nav-wrap">
-      {/* Clear organic yellow-green curved wave along the top edge */}
+      {/* Clear #FFFA9C organic curved wave along the top edge */}
       <div className="bn-wave-bg" aria-hidden="true">
         <svg viewBox="0 0 480 34" preserveAspectRatio="none" className="bn-wave-svg">
           <path
             d="M0,14 C48,2 96,22 150,14 C196,7 220,19 240,19 C260,19 284,7 330,14 C384,22 432,2 480,14 L480,34 L0,34 Z"
-            fill="#FFF6D6"
+            fill="#FFFA9C"
           />
           <path
             d="M0,14 C48,2 96,22 150,14 C196,7 220,19 240,19 C260,19 284,7 330,14 C384,22 432,2 480,14"
             fill="none"
-            stroke="#9BB834"
-            strokeWidth="2.8"
+            stroke="#3B7A1E"
+            strokeWidth="2.2"
           />
         </svg>
       </div>
@@ -28,8 +28,8 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <Home
             size={21}
             strokeWidth={activeTab === 'home' ? 2.2 : 1.9}
-            fill={activeTab === 'home' ? '#2E7D12' : 'none'}
-            color={activeTab === 'home' ? '#2E7D12' : '#4E2609'}
+            fill={activeTab === 'home' ? '#3B7A1E' : 'none'}
+            color={activeTab === 'home' ? '#3B7A1E' : '#1C2418'}
           />
           <span>Home</span>
         </button>
@@ -42,7 +42,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <LayoutGrid
             size={21}
             strokeWidth={activeTab === 'categories' ? 2.2 : 1.9}
-            color={activeTab === 'categories' ? '#2E7D12' : '#4E2609'}
+            color={activeTab === 'categories' ? '#3B7A1E' : '#1C2418'}
           />
           <span>Categories</span>
         </button>
@@ -69,7 +69,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <Box
             size={21}
             strokeWidth={activeTab === 'orders' ? 2.2 : 1.9}
-            color={activeTab === 'orders' ? '#2E7D12' : '#4E2609'}
+            color={activeTab === 'orders' ? '#3B7A1E' : '#1C2418'}
           />
           <span>My Orders</span>
         </button>
@@ -82,7 +82,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <User
             size={21}
             strokeWidth={activeTab === 'account' ? 2.2 : 1.9}
-            color={activeTab === 'account' ? '#2E7D12' : '#4E2609'}
+            color={activeTab === 'account' ? '#3B7A1E' : '#1C2418'}
           />
           <span>Account</span>
         </button>

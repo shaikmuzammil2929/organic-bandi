@@ -71,29 +71,22 @@ export default function GlobalHeader({
         </div>
       </div>
 
-      {/* Smooth golden-yellow organic wave with clear contrast */}
+      {/* Smooth #FFFA9C organic wave */}
       <div className="gh-wave-wrap" aria-hidden="true">
         <svg
           viewBox="0 0 480 28"
           preserveAspectRatio="none"
           className="gh-wave-svg"
         >
-          <defs>
-            <linearGradient id="ghWaveGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#FFF5BF" />
-              <stop offset="65%" stopColor="#FFE885" />
-              <stop offset="100%" stopColor="#F5D766" stopOpacity="0.9" />
-            </linearGradient>
-          </defs>
           <path
             d="M0,0 L480,0 L480,11 C435,2 385,20 320,15 C250,10 195,24 130,14 C75,5 30,20 0,12 Z"
-            fill="url(#ghWaveGrad)"
+            fill="#FFFA9C"
           />
           <path
             d="M0,12 C30,20 75,5 130,14 C195,24 250,10 320,15 C385,20 435,2 480,11"
             fill="none"
-            stroke="#D9B43B"
-            strokeWidth="2.6"
+            stroke="#3B7A1E"
+            strokeWidth="2"
           />
         </svg>
       </div>

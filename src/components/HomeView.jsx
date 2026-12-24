@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Leaf,
@@ -32,11 +32,30 @@ export default function HomeView({
   onOpenPolicy,
 }) {
   const faqRef = useRef(null);
+  const revListRef = useRef(null);
+  const [isPausedRev, setIsPausedRev] = useState(false);
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [showReviewForm, setShowReviewForm] = useState(false);
   const [reviewerName, setReviewerName] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState('');
+
+  useEffect(() => {
+    const el = revListRef.current;
+    if (!el || reviews.length <= 1 || isPausedRev) return undefined;
+
+    const timer = setInterval(() => {
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      if (maxScroll <= 0) return;
+      if (el.scrollLeft >= maxScroll - 4) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: 225, behavior: 'smooth' });
+      }
+    }, 2600);
+
+    return () => clearInterval(timer);
+  }, [reviews.length, isPausedRev]);
 
   const featuredProducts = PRODUCTS.filter((p) => p.featured);
   const bottleProducts = PRODUCTS.filter((p) => BOTTLE_PRODUCT_IDS.includes(p.id));
@@ -299,7 +318,14 @@ export default function HomeView({
             No customer reviews yet. Be the first to share your experience!
           </div>
         ) : (
-          <div className="rev-list">
+          <div
+            className="rev-list"
+            ref={revListRef}
+            onMouseEnter={() => setIsPausedRev(true)}
+            onMouseLeave={() => setIsPausedRev(false)}
+            onTouchStart={() => setIsPausedRev(true)}
+            onTouchEnd={() => setIsPausedRev(false)}
+          >
             {reviews.map((rev) => (
               <div key={rev.id} className="rev-card">
                 <div className="rev-card-top">
