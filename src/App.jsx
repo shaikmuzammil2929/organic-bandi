@@ -18,6 +18,10 @@ import {
   Info,
   PhoneCall,
   ChevronRight,
+  Package,
+  LayoutGrid,
+  MapPinned,
+  LifeBuoy,
 } from 'lucide-react';
 import SplashScreen from './components/SplashScreen';
 import GlobalHeader from './components/GlobalHeader';
@@ -31,6 +35,8 @@ import ProductDetailView from './components/ProductDetailView';
 import CheckoutView from './components/CheckoutView';
 import AboutView from './components/AboutView';
 import ContactView from './components/ContactView';
+import AddressView from './components/AddressView';
+import SupportView from './components/SupportView';
 import {
   AVAILABLE_COUPONS,
   DEFAULT_REVIEWS,
@@ -62,6 +68,7 @@ export default function App() {
     }
   });
   const [addresses, setAddresses] = useState(SAVED_ADDRESSES);
+  const [defaultAddressId, setDefaultAddressId] = useState(SAVED_ADDRESSES[0]?.id || 'addr-1');
   const [profile, setProfile] = useState(() => {
     const savedAvatar = localStorage.getItem('organic_bandi_avatar');
     return {
@@ -181,15 +188,82 @@ export default function App() {
 
   const handleAddToCart = (product, qty = 1) => {
     setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
+      const existing = prev.find(
+        (item) => item.id === product.id && item.weight === product.weight
+      );
       if (existing) {
         return prev.map((item) =>
-          item.id === product.id ? { ...item, qty: item.qty + qty } : item
+          item.id === product.id && item.weight === product.weight
+            ? { ...item, qty: item.qty + qty }
+            : item
         );
       }
       return [...prev, { ...product, qty }];
     });
-    showToast(`${product.name} added to cart`);
+    showToast(`${product.name} (${product.weight}) added to cart`);
+  };
+
+  const handleAddMultipleToCart = (entries) => {
+    if (!entries.length) return;
+    setCart((prev) => {
+      const next = [...prev];
+      entries.forEach(({ product, qty }) => {
+        const idx = next.findIndex(
+          (item) => item.id === product.id && item.weight === product.weight
+        );
+        if (idx >= 0) {
+          next[idx] = { ...next[idx], qty: next[idx].qty + qty };
+        } else {
+          next.push({ ...product, qty });
+        }
+      });
+      return next;
+    });
+    showToast(`${entries.length} products added to cart!`);
+  };
+
+  const handleUpdateCheckoutQty = (key, delta) => {
+    const updater = (list) =>
+      list
+        .map((item) =>
+          `${item.id}__${item.weight}` === key
+            ? { ...item, qty: Math.max(1, item.qty + delta) }
+            : item
+        );
+    setCheckoutItems((prev) => (prev ? updater(prev) : prev));
+    setCart((prev) => updater(prev));
+  };
+
+  const handleRemoveCheckoutItem = (key) => {
+    const filterer = (list) =>
+      list.filter((item) => `${item.id}__${item.weight}` !== key);
+    setCheckoutItems((prev) => (prev ? filterer(prev) : prev));
+    setCart((prev) => filterer(prev));
+  };
+
+  const handleSaveAddress = (newAddr, makeDefault) => {
+    setAddresses((prev) => {
+      const exists = prev.some((a) => a.id === newAddr.id);
+      return exists
+        ? prev.map((a) => (a.id === newAddr.id ? newAddr : a))
+        : [newAddr, ...prev];
+    });
+    if (makeDefault) {
+      setDefaultAddressId(newAddr.id);
+      setLocation(newAddr.address);
+    }
+  };
+
+  const handleDeleteAddress = (id) => {
+    setAddresses((prev) => {
+      const next = prev.filter((a) => a.id !== id);
+      if (id === defaultAddressId && next[0]) {
+        setDefaultAddressId(next[0].id);
+        setLocation(next[0].address);
+      }
+      return next;
+    });
+    showToast('Address removed');
   };
 
   const handleOpenProduct = (product) => {
@@ -209,10 +283,9 @@ export default function App() {
     setCheckoutItems(cart);
   };
 
-  const handlePlaceOrder = ({ totalPayable }) => {
-    const newOrderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
+  const handlePlaceOrder = ({ orderId, totalPayable }) => {
     const newOrder = {
-      id: newOrderId,
+      id: orderId,
       date: 'Just now',
       status: 'Processing',
       mainImage: checkoutItems[0]?.image || '/images/prod-brown-rice.jpg',
@@ -227,9 +300,7 @@ export default function App() {
     if (checkoutItems === cart) {
       setCart([]);
     }
-    setCheckoutItems(null);
-    setActiveTab('orders');
-    showToast(`Order #${newOrderId} placed successfully!`);
+    showToast(`Order #${orderId} confirmed!`);
   };
 
   const handleSelectCategory = (catId) => {
@@ -281,11 +352,29 @@ export default function App() {
         {checkoutItems ? (
           <CheckoutView
             items={checkoutItems}
-            location={location}
-            profileName={profile.name}
-            onChangeAddress={() => setModal('location')}
+            addresses={addresses}
+            selectedAddressId={defaultAddressId}
+            onSelectAddress={(id) => {
+              setDefaultAddressId(id);
+              const found = addresses.find((a) => a.id === id);
+              if (found) setLocation(found.address);
+            }}
+            onUpdateQty={handleUpdateCheckoutQty}
+            onRemoveItem={handleRemoveCheckoutItem}
+            onAddMoreItems={() => {
+              setCheckoutItems(null);
+              handleNavigate('shop');
+            }}
+            onManageAddresses={() => {
+              setCheckoutItems(null);
+              handleNavigate('addresses');
+            }}
             onPlaceOrder={handlePlaceOrder}
             onBack={() => setCheckoutItems(null)}
+            onViewOrders={() => {
+              setCheckoutItems(null);
+              handleNavigate('orders');
+            }}
             onShowToast={showToast}
           />
         ) : selectedProduct ? (
@@ -294,6 +383,7 @@ export default function App() {
             isWishlisted={wishlist.includes(selectedProduct.id)}
             onToggleWishlist={handleToggleWishlist}
             onAddToCart={handleAddToCart}
+            onAddMultipleToCart={handleAddMultipleToCart}
             onBuyNow={handleBuyNow}
             onSelectProduct={handleOpenProduct}
             onViewAll={() => handleNavigate('shop')}
@@ -364,7 +454,40 @@ export default function App() {
                 onEditProfile={() => setModal('editProfile')}
                 onChangeAvatar={handleChangeAvatar}
                 onNavigate={handleNavigate}
-                onOpenSection={(sectionId) => setModal(sectionId)}
+                onOpenSection={(sectionId) => {
+                  if (sectionId === 'addresses') {
+                    handleNavigate('addresses');
+                  } else if (sectionId === 'support') {
+                    handleNavigate('support');
+                  } else {
+                    setModal(sectionId);
+                  }
+                }}
+                onShowToast={showToast}
+              />
+            )}
+
+            {activeTab === 'addresses' && (
+              <AddressView
+                addresses={addresses}
+                defaultAddressId={defaultAddressId}
+                onSaveAddress={handleSaveAddress}
+                onDeleteAddress={handleDeleteAddress}
+                onSetDefault={(id) => {
+                  setDefaultAddressId(id);
+                  const found = addresses.find((a) => a.id === id);
+                  if (found) setLocation(found.address);
+                  showToast('Default delivery address updated');
+                }}
+                onBack={() => handleNavigate('home')}
+                onShowToast={showToast}
+              />
+            )}
+
+            {activeTab === 'support' && (
+              <SupportView
+                onBack={() => handleNavigate('home')}
+                onOpenOrders={() => handleNavigate('orders')}
                 onShowToast={showToast}
               />
             )}
@@ -498,37 +621,44 @@ export default function App() {
                   </p>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {cart.map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 10,
-                          padding: 8,
-                          border: '1px solid #ece6d5',
-                          borderRadius: 10,
-                        }}
-                      >
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          style={{ width: 52, height: 52, objectFit: 'contain', borderRadius: 8 }}
-                        />
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700 }}>{item.name}</div>
-                          <div style={{ fontSize: 11.5, color: '#66635c' }}>
-                            ₹{item.price} &times; {item.qty}
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => setCart((prev) => prev.filter((c) => c.id !== item.id))}
-                          aria-label="Remove item"
+                    {cart.map((item) => {
+                      const key = `${item.id}__${item.weight}`;
+                      return (
+                        <div
+                          key={key}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            padding: 8,
+                            border: '1px solid #ece6d5',
+                            borderRadius: 10,
+                          }}
                         >
-                          <Trash2 size={16} color="#d62d26" />
-                        </button>
-                      </div>
-                    ))}
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            style={{ width: 52, height: 52, objectFit: 'contain', borderRadius: 8 }}
+                          />
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: 13, fontWeight: 700 }}>{item.name}</div>
+                            <div style={{ fontSize: 11.5, color: '#5c6356' }}>
+                              {item.weight} &bull; ₹{item.price} &times; {item.qty}
+                            </div>
+                          </div>
+                          <button
+                            onClick={() =>
+                              setCart((prev) =>
+                                prev.filter((c) => `${c.id}__${c.weight}` !== key)
+                              )
+                            }
+                            aria-label="Remove item"
+                          >
+                            <Trash2 size={16} color="#d62d26" />
+                          </button>
+                        </div>
+                      );
+                    })}
                     <button
                       className="add-cart-btn"
                       style={{ marginTop: 6, padding: '10px 14px', fontSize: 13.5 }}
@@ -619,19 +749,24 @@ export default function App() {
                 <div className="grand-menu-list">
                   {[
                     { id: 'home', label: 'Home', desc: 'Explore fresh organic collections', icon: Home },
+                    { id: 'products', label: 'Products', desc: 'View all organic products', icon: Package, target: 'shop' },
+                    { id: 'categories', label: 'Categories', desc: 'Shop by product categories', icon: LayoutGrid },
                     { id: 'shop', label: 'Shop', desc: 'Browse all 60+ organic products', icon: ShoppingBag },
+                    { id: 'orders', label: 'My Orders', desc: 'Track & manage your orders', icon: ShoppingCart },
+                    { id: 'addresses', label: 'My Address', desc: 'Manage your delivery addresses', icon: MapPinned },
                     { id: 'about', label: 'About Us', desc: 'The Journey of Organic Bandi', icon: Info },
-                    { id: 'contact', label: 'Contact Us', desc: 'Reach our support & store team', icon: PhoneCall },
+                    { id: 'support', label: 'Support', desc: 'Get help, raise a query & more', icon: LifeBuoy },
                   ].map((nav) => {
                     const Icon = nav.icon;
-                    const isActive = activeTab === nav.id;
+                    const targetTab = nav.target || nav.id;
+                    const isActive = activeTab === targetTab && nav.id !== 'products';
                     return (
                       <button
                         key={nav.id}
                         type="button"
                         className={`grand-menu-item ${isActive ? 'active' : ''}`}
                         onClick={() => {
-                          handleNavigate(nav.id);
+                          handleNavigate(targetTab);
                           setModal(null);
                         }}
                       >
@@ -642,7 +777,7 @@ export default function App() {
                           <div className="grand-menu-item-title">{nav.label}</div>
                           <div className="grand-menu-item-desc">{nav.desc}</div>
                         </div>
-                        <ChevronRight size={17} color="#6d563c" />
+                        <ChevronRight size={17} color="#5c6356" />
                       </button>
                     );
                   })}
