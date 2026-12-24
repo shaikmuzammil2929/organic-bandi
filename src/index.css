@@ -2661,10 +2661,11 @@ img {
 /* Home-Only Global Footer (#FFFA9C primary theme) */
 .home-footer {
   margin-top: 18px;
+  margin-bottom: -34px;
   background: #fffa9c;
   color: #1c2418;
   border-top: 2px solid #3b7a1e;
-  padding: 20px 14px 16px;
+  padding: 20px 14px 28px;
 }
 
 .hf-grid {
