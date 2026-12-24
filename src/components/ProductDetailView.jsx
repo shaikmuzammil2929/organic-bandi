@@ -28,10 +28,15 @@ export function getWeightVariants(product) {
   const p500 = Math.max(40, Math.round(basePrice * ratio500g));
   const m500 = Math.max(p500 + 10, Math.round(baseMrp * ratio500g));
 
+  // 5 KG bulk offer (~4.5x of 1 KG price, extra savings over 5x MRP)
+  const p5kg = Math.round(basePrice * 4.5);
+  const m5kg = Math.round(baseMrp * 5);
+
   return [
     { key: '50g', label: '50 Grams', price: p50, mrp: m50, discount: `${Math.round(((m50 - p50) / m50) * 100)}% OFF` },
     { key: '500g', label: '500 Grams', price: p500, mrp: m500, discount: `${Math.round(((m500 - p500) / m500) * 100)}% OFF` },
     { key: '1kg', label: '1 KG', price: basePrice, mrp: baseMrp, discount: product.discount || `${Math.round(((baseMrp - basePrice) / baseMrp) * 100)}% OFF` },
+    { key: '5kg', label: '5 KG', price: p5kg, mrp: m5kg, discount: `${Math.round(((m5kg - p5kg) / m5kg) * 100)}% OFF` },
   ];
 }
 
