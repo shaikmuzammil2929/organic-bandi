@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ShoppingBag,
@@ -15,9 +15,9 @@ import {
   MoreHorizontal,
   Ticket,
   FileText,
-  Phone,
+  Send,
+  CheckCheck,
 } from 'lucide-react';
-import { BUSINESS_INFO } from '../data/mockData';
 
 const ISSUES = [
   { id: 'Cancel Order', icon: XCircle },
@@ -30,12 +30,90 @@ const ISSUES = [
   { id: 'Other Query', icon: MoreHorizontal },
 ];
 
+const QUICK_REPLIES = [
+  'Track my order',
+  'Delivery timing',
+  'Product freshness',
+  'Refund status',
+];
+
+const INITIAL_MESSAGES = [
+  {
+    id: 'm1',
+    sender: 'admin',
+    text: 'Namaste! Welcome to Organic Bandi Support. How can we help you today?',
+    time: '02:15 PM',
+  },
+];
+
+function getAdminReply(text) {
+  const lower = text.toLowerCase();
+  if (lower.includes('order') || lower.includes('track')) {
+    return 'Your order #OB12455 is currently Shipped and will arrive today between 6 PM – 9 PM. You can also view live updates in My Orders.';
+  }
+  if (lower.includes('refund') || lower.includes('return') || lower.includes('cancel')) {
+    return 'We have noted your request! Refunds are processed within 3–5 business days to your original payment method. Could you share your Order ID?';
+  }
+  if (lower.includes('delivery') || lower.includes('timing')) {
+    return 'Standard delivery in Hyderabad takes 2–3 days (same-day slots available before 5 PM). Tellapur & nearby areas get priority morning delivery.';
+  }
+  return 'Thank you for messaging Organic Bandi Admin! Our support executive is reviewing your query and will assist you right here.';
+}
+
 export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
   const [tickets, setTickets] = useState([
     { id: 'TKT-1042', subject: 'Delivery timing enquiry', status: 'Resolved' },
   ]);
   const [showTicketForm, setShowTicketForm] = useState(false);
   const [ticketSubject, setTicketSubject] = useState('');
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_support_chat');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed && parsed.length > 0 ? parsed : INITIAL_MESSAGES;
+    } catch {
+      return INITIAL_MESSAGES;
+    }
+  });
+  const chatEndRef = useRef(null);
+
+  useEffect(() => {
+    if (chatOpen) {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [chatOpen, messages]);
+
+  const persistMessages = (next) => {
+    setMessages(next);
+    try {
+      localStorage.setItem('organic_bandi_support_chat', JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleSendMessage = (rawText) => {
+    const text = (rawText ?? chatInput).trim();
+    if (!text) return;
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const userMsg = { id: `u-${Date.now()}`, sender: 'user', text, time: nowTime };
+    const updated = [...messages, userMsg];
+    persistMessages(updated);
+    if (rawText === undefined) setChatInput('');
+
+    setTimeout(() => {
+      const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const adminMsg = {
+        id: `a-${Date.now()}`,
+        sender: 'admin',
+        text: getAdminReply(text),
+        time: replyTime,
+      };
+      persistMessages([...updated, adminMsg]);
+    }, 650);
+  };
 
   const handleRaiseTicket = (e) => {
     e.preventDefault();
@@ -51,6 +129,89 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
     onShowToast(`Ticket ${newTkt.id} raised!`);
   };
 
+  if (chatOpen) {
+    return (
+      <div className="sup-chat-page">
+        {/* WhatsApp-style Internal Chat Header */}
+        <div className="sup-chat-header">
+          <button
+            type="button"
+            className="sup-chat-back"
+            onClick={() => setChatOpen(false)}
+            aria-label="Back to Support"
+          >
+            <ArrowLeft size={20} color="#ffffff" />
+          </button>
+          <img
+            src="/images/logo-clean.png"
+            onError={(e) => {
+              e.currentTarget.src = '/images/logo.png';
+            }}
+            alt="Organic Bandi Admin"
+            className="sup-chat-avatar"
+          />
+          <div className="sup-chat-head-info">
+            <div className="sup-chat-name">Organic Bandi Admin</div>
+            <div className="sup-chat-status">Online &bull; Support Chat</div>
+          </div>
+        </div>
+
+        {/* Chat Messages Area */}
+        <div className="sup-chat-body">
+          {messages.map((msg) => (
+            <div
+              key={msg.id}
+              className={`sup-bubble-row ${msg.sender === 'user' ? 'user' : 'admin'}`}
+            >
+              <div className={`sup-bubble ${msg.sender}`}>
+                <div className="sup-bubble-text">{msg.text}</div>
+                <div className="sup-bubble-meta">
+                  <span>{msg.time}</span>
+                  {msg.sender === 'user' && <CheckCheck size={13} color="#673b11" />}
+                </div>
+              </div>
+            </div>
+          ))}
+          <div ref={chatEndRef} />
+        </div>
+
+        {/* Quick Reply Chips */}
+        <div className="sup-quick-chips">
+          {QUICK_REPLIES.map((qr) => (
+            <button
+              key={qr}
+              type="button"
+              className="sup-chip-btn"
+              onClick={() => handleSendMessage(qr)}
+            >
+              {qr}
+            </button>
+          ))}
+        </div>
+
+        {/* Chat Input Bar */}
+        <form
+          className="sup-chat-input-bar"
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSendMessage();
+          }}
+        >
+          <input
+            type="text"
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            placeholder="Type a message to Admin..."
+            className="sup-chat-input"
+          />
+          <button type="submit" className="sup-chat-send-btn" aria-label="Send message">
+            <Send size={17} color="#ffffff" />
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="sup-page">
       <div className="subpage-top-bar">
@@ -65,33 +226,32 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
 
       {/* Query on Recent Orders */}
       <button type="button" className="sup-card" onClick={onOpenOrders}>
-        <div className="sup-icon-circle amber">
-          <ShoppingBag size={20} color="#d97706" />
+        <div className="sup-icon-circle brown">
+          <ShoppingBag size={20} color="#673b11" />
         </div>
         <div className="sup-card-mid">
           <div className="sup-card-title">Query on Recent Orders</div>
           <div className="sup-card-sub">Select an order and get quick support</div>
         </div>
-        <ChevronRight size={18} color="#5c6356" />
+        <ChevronRight size={18} color="#673b11" />
       </button>
 
-      {/* Chat with Support */}
+      {/* Chat with Support (Opens Internal Chat with Admin) */}
       <div className="sup-card">
-        <div className="sup-icon-circle green">
-          <Headphones size={20} color="#3b7a1e" />
+        <div className="sup-icon-circle brown">
+          <Headphones size={20} color="#673b11" />
         </div>
         <div className="sup-card-mid">
           <div className="sup-card-title">Chat with Support</div>
           <div className="sup-card-sub">Get real-time help for your queries</div>
         </div>
-        <a
-          href={BUSINESS_INFO.socials.whatsapp}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="sup-green-pill"
+        <button
+          type="button"
+          className="sup-brown-pill"
+          onClick={() => setChatOpen(true)}
         >
           <MessageSquare size={14} /> Start Chat
-        </a>
+        </button>
       </div>
 
       {/* Choose an Issue */}
@@ -109,7 +269,7 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
                 setShowTicketForm(true);
               }}
             >
-              <Icon size={22} color="#d97706" />
+              <Icon size={22} color="#673b11" />
               <span>{item.id}</span>
             </button>
           );
@@ -129,7 +289,7 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
           <div className="sup-card-title">Raise a Ticket</div>
           <div className="sup-card-sub">Create a support ticket and track the status</div>
         </div>
-        <ChevronRight size={18} color="#5c6356" />
+        <ChevronRight size={18} color="#673b11" />
       </button>
 
       {showTicketForm && (
@@ -162,27 +322,10 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
           {tickets.map((t) => (
             <div key={t.id} className="sup-ticket-row">
               <span><strong>{t.id}</strong> &bull; {t.subject}</span>
-              <span className="addr-default-badge">{t.status}</span>
+              <span className="sup-ticket-badge">{t.status}</span>
             </div>
           ))}
         </div>
-      </div>
-
-      {/* Contact Support */}
-      <div className="sup-card sup-green-tint">
-        <div className="sup-icon-circle green">
-          <Headphones size={20} color="#3b7a1e" />
-        </div>
-        <div className="sup-card-mid">
-          <div className="sup-card-title">Contact Support</div>
-          <div className="sup-card-sub">Talk to our support team directly</div>
-        </div>
-        <a
-          href={`tel:${BUSINESS_INFO.phone.replace(/\s+/g, '')}`}
-          className="sup-outline-pill"
-        >
-          <Phone size={13} /> Call Support
-        </a>
       </div>
     </div>
   );
