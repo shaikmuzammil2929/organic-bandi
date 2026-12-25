@@ -22,7 +22,9 @@ import {
   LayoutGrid,
   MapPinned,
   LifeBuoy,
+  Shield,
 } from 'lucide-react';
+import './admin.css';
 import SplashScreen from './components/SplashScreen';
 import GlobalHeader from './components/GlobalHeader';
 import BottomNav from './components/BottomNav';
@@ -37,6 +39,7 @@ import AboutView from './components/AboutView';
 import ContactView from './components/ContactView';
 import AddressView from './components/AddressView';
 import SupportView from './components/SupportView';
+import AdminPanel from './components/AdminPanel';
 import {
   AVAILABLE_COUPONS,
   DEFAULT_REVIEWS,
@@ -99,6 +102,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
   const [splashState, setSplashState] = useState('visible');
+  const [isAdminMode, setIsAdminMode] = useState(
+    () => window.location.hash === '#admin'
+  );
 
   useEffect(() => {
     const fadeTimer = setTimeout(() => setSplashState('fading'), 1550);
@@ -331,6 +337,25 @@ export default function App() {
   );
 
   const wishlistedProducts = PRODUCTS.filter((p) => wishlist.includes(p.id));
+
+  if (isAdminMode) {
+    return (
+      <>
+        <AdminPanel
+          orders={orders}
+          reviews={reviews}
+          onExitAdmin={() => {
+            setIsAdminMode(false);
+            if (window.location.hash === '#admin') {
+              window.history.replaceState(null, '', window.location.pathname);
+            }
+          }}
+          onShowToast={showToast}
+        />
+        {toast && <div className="toast-banner">{toast}</div>}
+      </>
+    );
+  }
 
   return (
     <div className="app-shell">
@@ -757,17 +782,21 @@ export default function App() {
                     { id: 'addresses', label: 'My Address', desc: 'Manage your delivery addresses', icon: MapPinned },
                     { id: 'about', label: 'About Us', desc: 'The Journey of Organic Bandi', icon: Info },
                     { id: 'support', label: 'Support', desc: 'Get help, raise a query & more', icon: LifeBuoy },
+                    { id: 'admin', label: 'Admin Panel', desc: 'Store dashboard, orders & analytics', icon: Shield, isAdmin: true },
                   ].map((nav) => {
                     const Icon = nav.icon;
                     const targetTab = nav.target || nav.id;
-                    const isActive = activeTab === targetTab && nav.id !== 'products' && !nav.isCheckout;
+                    const isActive = activeTab === targetTab && nav.id !== 'products' && !nav.isCheckout && !nav.isAdmin;
                     return (
                       <button
                         key={nav.id}
                         type="button"
                         className={`grand-menu-item ${isActive ? 'active' : ''}`}
                         onClick={() => {
-                          if (nav.isCheckout) {
+                          if (nav.isAdmin) {
+                            setModal(null);
+                            setIsAdminMode(true);
+                          } else if (nav.isCheckout) {
                             setModal(null);
                             setSelectedProduct(null);
                             setCheckoutItems(cart.length > 0 ? cart : [PRODUCTS[0]]);
