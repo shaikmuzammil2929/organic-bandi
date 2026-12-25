@@ -7,9 +7,9 @@
   --green-primary: #3b7a1e;
   --green-dark: #255810;
   --green-light: #ebf5e1;
-  --brown-heading: #1e3312;
-  --text-main: #1c2418;
-  --text-muted: #5c6356;
+  --brown-heading: #673b11;
+  --text-main: #4e2609;
+  --text-muted: #7a5a3a;
   --border-soft: #ebe6d8;
   --red-discount: #e52521;
   --yellow-cta: #f7d22d;
@@ -622,7 +622,7 @@ img {
 .product-price {
   font-size: 15px;
   font-weight: 800;
-  color: #1f1b16;
+  color: var(--brown-heading);
 }
 
 .product-mrp {
@@ -1031,7 +1031,7 @@ img {
 .order-id {
   font-size: 13.5px;
   font-weight: 700;
-  color: #231f20;
+  color: var(--brown-heading);
 }
 
 .order-date {
@@ -1073,7 +1073,7 @@ img {
 .order-total {
   font-size: 13.5px;
   font-weight: 800;
-  color: #1f1b16;
+  color: var(--brown-heading);
 }
 
 .order-total span {
@@ -1305,7 +1305,7 @@ img {
 .account-menu-title {
   font-size: 13.5px;
   font-weight: 700;
-  color: #231f20;
+  color: var(--brown-heading);
 }
 
 .account-menu-title.danger {
@@ -2686,7 +2686,7 @@ img {
 
 .hf-desc {
   font-size: 11.5px;
-  color: #2f3b27;
+  color: var(--text-main);
   line-height: 1.45;
   margin-bottom: 6px;
 }
@@ -2694,13 +2694,13 @@ img {
 .hf-motto {
   font-size: 12px;
   font-weight: 800;
-  color: #255810;
+  color: var(--brown-heading);
 }
 
 .hf-heading {
   font-size: 13.5px;
   font-weight: 800;
-  color: #1c2418;
+  color: var(--brown-heading);
   margin-bottom: 8px;
 }
 
@@ -2717,12 +2717,12 @@ img {
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  color: #1c2418;
+  color: var(--text-main);
 }
 
 .hf-contact-list a,
 .hf-link-list button {
-  color: #1c2418;
+  color: var(--text-main);
   text-decoration: none;
   font-size: 12px;
   font-weight: 600;
