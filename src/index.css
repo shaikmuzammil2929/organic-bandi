@@ -984,12 +984,12 @@ img {
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  color: #36312a;
+  color: var(--brown-heading);
 }
 
 .orders-tab.active {
-  background: var(--green-primary);
-  border-color: var(--green-primary);
+  background: linear-gradient(180deg, #754316 0%, #592e0a 100%);
+  border-color: #592e0a;
   color: #ffffff;
 }
 
@@ -1126,11 +1126,11 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  border: 1.5px solid #4c822c;
-  color: #2d5f16;
+  border: 1.5px solid #673b11;
+  color: #673b11;
   background: #ffffff;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   padding: 4px 10px;
   border-radius: 999px;
   white-space: nowrap;
