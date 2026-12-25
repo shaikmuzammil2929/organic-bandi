@@ -67,6 +67,7 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
   const [showTicketForm, setShowTicketForm] = useState(false);
   const [ticketSubject, setTicketSubject] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
+  const [adminMode, setAdminMode] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [messages, setMessages] = useState(() => {
     try {
@@ -98,21 +99,24 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
     const text = (rawText ?? chatInput).trim();
     if (!text) return;
     const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const userMsg = { id: `u-${Date.now()}`, sender: 'user', text, time: nowTime };
-    const updated = [...messages, userMsg];
+    const sender = adminMode ? 'admin' : 'user';
+    const newMsg = { id: `${sender}-${Date.now()}`, sender, text, time: nowTime };
+    const updated = [...messages, newMsg];
     persistMessages(updated);
     if (rawText === undefined) setChatInput('');
 
-    setTimeout(() => {
-      const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const adminMsg = {
-        id: `a-${Date.now()}`,
-        sender: 'admin',
-        text: getAdminReply(text),
-        time: replyTime,
-      };
-      persistMessages([...updated, adminMsg]);
-    }, 650);
+    if (!adminMode) {
+      setTimeout(() => {
+        const replyTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const adminMsg = {
+          id: `a-${Date.now()}`,
+          sender: 'admin',
+          text: getAdminReply(text),
+          time: replyTime,
+        };
+        persistMessages([...updated, adminMsg]);
+      }, 650);
+    }
   };
 
   const handleRaiseTicket = (e) => {
@@ -150,10 +154,21 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
             alt="Organic Bandi Admin"
             className="sup-chat-avatar"
           />
-          <div className="sup-chat-head-info">
-            <div className="sup-chat-name">Organic Bandi Admin</div>
-            <div className="sup-chat-status">Online &bull; Support Chat</div>
+          <div className="sup-chat-head-info" style={{ flex: 1 }}>
+            <div className="sup-chat-name">
+              {adminMode ? 'Admin Panel — Customer Chat' : 'Organic Bandi Admin'}
+            </div>
+            <div className="sup-chat-status">
+              {adminMode ? 'Replying as Admin' : 'Online • Support Chat'}
+            </div>
           </div>
+          <button
+            type="button"
+            className="sup-admin-mode-btn"
+            onClick={() => setAdminMode((v) => !v)}
+          >
+            {adminMode ? 'Customer' : 'Admin Panel'}
+          </button>
         </div>
 
         {/* Chat Messages Area */}
@@ -201,7 +216,7 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
             type="text"
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
-            placeholder="Type a message to Admin..."
+            placeholder={adminMode ? 'Reply as Admin to customer...' : 'Type a message to Admin...'}
             className="sup-chat-input"
           />
           <button type="submit" className="sup-chat-send-btn" aria-label="Send message">
