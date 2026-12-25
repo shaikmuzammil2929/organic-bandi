@@ -676,14 +676,14 @@ img {
 }
 
 .wood-sign {
-  background: linear-gradient(180deg, #3b7a1e 0%, #255810 100%);
+  background: linear-gradient(180deg, #754316 0%, #592e0a 100%);
   color: #ffffff;
   font-size: 22px;
   font-weight: 800;
   padding: 7px 34px;
   border-radius: 10px;
-  border: 2px solid #f7d22d;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border: 2px solid #fffa9c;
+  box-shadow: 0 4px 12px rgba(89, 46, 10, 0.28);
   letter-spacing: 0.4px;
   position: relative;
 }
@@ -737,8 +737,9 @@ img {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #e2f1d6;
-  color: var(--green-primary);
+  background: #fffa9c;
+  color: #673b11;
+  border: 1px solid rgba(103, 59, 17, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -747,7 +748,7 @@ img {
 .category-card-title {
   font-size: 12px;
   font-weight: 700;
-  color: #2c241b;
+  color: var(--brown-heading);
   line-height: 1.2;
   white-space: pre-line;
 }
@@ -757,11 +758,12 @@ img {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--green-primary);
+  background: linear-gradient(180deg, #754316 0%, #592e0a 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 2px 5px rgba(89, 46, 10, 0.25);
 }
 
 /* Shop Page */
