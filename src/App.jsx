@@ -22,7 +22,6 @@ import {
   LayoutGrid,
   MapPinned,
   LifeBuoy,
-  Shield,
 } from 'lucide-react';
 import './admin.css';
 import SplashScreen from './components/SplashScreen';
@@ -103,7 +102,9 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [splashState, setSplashState] = useState('visible');
   const [isAdminMode, setIsAdminMode] = useState(
-    () => window.location.hash === '#admin'
+    () =>
+      window.location.pathname.toLowerCase().startsWith('/admin') ||
+      window.location.hash === '#admin'
   );
 
   useEffect(() => {
@@ -346,9 +347,7 @@ export default function App() {
           reviews={reviews}
           onExitAdmin={() => {
             setIsAdminMode(false);
-            if (window.location.hash === '#admin') {
-              window.history.replaceState(null, '', window.location.pathname);
-            }
+            window.history.replaceState(null, '', '/');
           }}
           onShowToast={showToast}
         />
@@ -782,21 +781,17 @@ export default function App() {
                     { id: 'addresses', label: 'My Address', desc: 'Manage your delivery addresses', icon: MapPinned },
                     { id: 'about', label: 'About Us', desc: 'The Journey of Organic Bandi', icon: Info },
                     { id: 'support', label: 'Support', desc: 'Get help, raise a query & more', icon: LifeBuoy },
-                    { id: 'admin', label: 'Admin Panel', desc: 'Store dashboard, orders & analytics', icon: Shield, isAdmin: true },
                   ].map((nav) => {
                     const Icon = nav.icon;
                     const targetTab = nav.target || nav.id;
-                    const isActive = activeTab === targetTab && nav.id !== 'products' && !nav.isCheckout && !nav.isAdmin;
+                    const isActive = activeTab === targetTab && nav.id !== 'products' && !nav.isCheckout;
                     return (
                       <button
                         key={nav.id}
                         type="button"
                         className={`grand-menu-item ${isActive ? 'active' : ''}`}
                         onClick={() => {
-                          if (nav.isAdmin) {
-                            setModal(null);
-                            setIsAdminMode(true);
-                          } else if (nav.isCheckout) {
+                          if (nav.isCheckout) {
                             setModal(null);
                             setSelectedProduct(null);
                             setCheckoutItems(cart.length > 0 ? cart : [PRODUCTS[0]]);

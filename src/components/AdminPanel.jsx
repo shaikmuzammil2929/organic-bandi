@@ -31,12 +31,14 @@ import {
   ArrowLeft,
   Send,
   Trash2,
-  CheckCircle2,
+  Pencil,
+  Upload,
 } from 'lucide-react';
 import {
   ALL_CATEGORIES,
   AVAILABLE_COUPONS,
   BUSINESS_INFO,
+  DELIVERY_LOCATIONS,
   PRODUCTS,
 } from '../data/mockData';
 
@@ -60,13 +62,79 @@ const ADMIN_NAV = [
   { id: 'settings', label: 'Website Settings', icon: Settings },
 ];
 
-const RECENT_ADMIN_ORDERS = [
-  { id: 'OB1287', status: 'Delivered', amount: '₹520', time: '24 Dec, 09:45 AM', customer: 'Ananya Reddy' },
-  { id: 'OB1286', status: 'Out for Delivery', amount: '₹760', time: '24 Dec, 09:32 AM', customer: 'Karthik Rao' },
-  { id: 'OB1285', status: 'Packing', amount: '₹450', time: '24 Dec, 08:50 AM', customer: 'Sneha Sharma' },
-  { id: 'OB1284', status: 'Confirmed', amount: '₹620', time: '24 Dec, 08:20 AM', customer: 'Ramesh Naidu' },
-  { id: 'OB1283', status: 'New Order', amount: '₹380', time: '24 Dec, 07:55 AM', customer: 'Priya' },
-];
+const INITIAL_SECTION_DATA = {
+  categories: ALL_CATEGORIES.map((c) => ({
+    id: c.id,
+    title: c.title.replace(/\n/g, ' '),
+    subtitle: '6 Active Products',
+    image: c.image,
+  })),
+  products: PRODUCTS.slice(0, 12).map((p) => ({
+    id: p.id,
+    title: p.name,
+    subtitle: `${p.weight} • ₹${p.price}`,
+    image: p.image,
+  })),
+  inventory: PRODUCTS.slice(0, 8).map((p, i) => ({
+    id: `inv-${p.id}`,
+    title: p.name,
+    subtitle: `Stock: ${i % 3 === 0 ? 'Low (8 units)' : `${35 + i * 5} units`}`,
+    image: p.image,
+  })),
+  orders: [
+    { id: 'OB1287', title: 'Order #OB1287 • Ananya Reddy', subtitle: 'Delivered • ₹520 • 24 Dec, 09:45 AM', image: '/images/prod-brown-rice.jpg' },
+    { id: 'OB1286', title: 'Order #OB1286 • Karthik Rao', subtitle: 'Out for Delivery • ₹760 • 24 Dec, 09:32 AM', image: '/images/prod-mixed-nuts.jpg' },
+    { id: 'OB1285', title: 'Order #OB1285 • Sneha Sharma', subtitle: 'Packing • ₹450 • 24 Dec, 08:50 AM', image: '/images/prod-toor-dal.jpg' },
+    { id: 'OB1284', title: 'Order #OB1284 • Ramesh Naidu', subtitle: 'Confirmed • ₹620 • 24 Dec, 08:20 AM', image: '/images/prod-desi-ghee.jpg' },
+    { id: 'OB1283', title: 'Order #OB1283 • Priya', subtitle: 'New Order • ₹380 • 24 Dec, 07:55 AM', image: '/images/cat-snacks.jpg' },
+  ],
+  customers: [
+    { id: 'cust-1', title: 'Priya', subtitle: '+91 8179993229 • 12 Orders • Tellapur', image: '/images/avatar-priya.jpg' },
+    { id: 'cust-2', title: 'Ananya Reddy', subtitle: 'ananya@gmail.com • 8 Orders • Gachibowli', image: '/images/avatar-priya.jpg' },
+    { id: 'cust-3', title: 'Karthik Rao', subtitle: 'karthik@gmail.com • 5 Orders • Kondapur', image: '/images/avatar-priya.jpg' },
+  ],
+  delivery: DELIVERY_LOCATIONS.map((loc, idx) => ({
+    id: `del-${idx}`,
+    title: loc,
+    subtitle: 'Standard (2–3 Days) • Active Zone',
+    image: '/images/hero-bg.png',
+  })),
+  payments: [
+    { id: 'pay-1', title: 'TXN #UPI99412 • ₹520', subtitle: 'Google Pay (UPI) • Success • #OB1287', image: '/images/prod-brown-rice.jpg' },
+    { id: 'pay-2', title: 'TXN #UPI99409 • ₹760', subtitle: 'PhonePe (UPI) • Success • #OB1286', image: '/images/prod-mixed-nuts.jpg' },
+    { id: 'pay-3', title: 'TXN #COD99388 • ₹450', subtitle: 'Cash on Delivery • Pending • #OB1285', image: '/images/prod-toor-dal.jpg' },
+  ],
+  offers: AVAILABLE_COUPONS.map((c) => ({
+    id: c.code,
+    title: `${c.code} (₹${c.discount} OFF)`,
+    subtitle: c.desc,
+    image: '/images/cat-groceries.jpg',
+  })),
+  banners: [
+    { id: 'ban-1', title: 'Home Hero Banner', subtitle: '100% Organic Food & Groceries', image: '/images/hero-bg.png' },
+    { id: 'ban-2', title: 'Organic Catering Banner', subtitle: 'Weddings • Parties • Corporate Events', image: '/images/catering-bg.png' },
+  ],
+  catering: [
+    { id: 'catg-1', title: 'Wedding Sadhya (100 Pax)', subtitle: 'Ramesh Naidu • 28 Dec 2026 • Confirmed', image: '/images/catering-bg.png' },
+    { id: 'catg-2', title: 'Corporate Wellness Lunch (50 Pax)', subtitle: 'Tech Park • 30 Dec 2026 • Pending', image: '/images/cat-catering.jpg' },
+  ],
+  notifications: [
+    { id: 'not-1', title: 'Fresh Harvest Arrived!', subtitle: 'Sent to all customers • 10m ago', image: '/images/hero-bg.png' },
+    { id: 'not-2', title: 'Weekend Offer ORGANIC20', subtitle: 'Active push notification', image: '/images/cat-groceries.jpg' },
+  ],
+  reports: [
+    { id: 'rep-1', title: 'Monthly Sales Report', subtitle: 'Total Sales: ₹3,80,250 • Profit: ₹3,29,950', image: '/images/hero-bg.png' },
+    { id: 'rep-2', title: 'Top Category: Organic Groceries', subtitle: '42% of total revenue', image: '/images/cat-groceries.jpg' },
+  ],
+  staff: [
+    { id: 'stf-1', title: 'Suresh Kumar • Store Manager', subtitle: 'Tellapur Hub • Active', image: '/images/avatar-priya.jpg' },
+    { id: 'stf-2', title: 'Ravi Teja • Delivery Lead', subtitle: 'Hyderabad West • Active', image: '/images/avatar-priya.jpg' },
+  ],
+  settings: [
+    { id: 'set-1', title: 'Store Name & Tagline', subtitle: `${BUSINESS_INFO.name} — ${BUSINESS_INFO.tagline}`, image: '/images/logo.png' },
+    { id: 'set-2', title: 'Contact & Hours', subtitle: `${BUSINESS_INFO.phone} • ${BUSINESS_INFO.hours}`, image: '/images/logo.png' },
+  ],
+};
 
 const SALES_POINTS = {
   Week: [14, 19, 15.5, 22, 30, 27.5, 22],
@@ -75,7 +143,6 @@ const SALES_POINTS = {
 };
 
 export default function AdminPanel({
-  orders,
   reviews,
   onExitAdmin,
   onShowToast,
@@ -84,10 +151,24 @@ export default function AdminPanel({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [timeframe, setTimeframe] = useState('Week');
   const [dateRange, setDateRange] = useState('Last 7 Days');
-  const [adminOrders, setAdminOrders] = useState(RECENT_ADMIN_ORDERS);
-  const [adminProducts, setAdminProducts] = useState(PRODUCTS.slice(0, 12));
-  const [newProdName, setNewProdName] = useState('');
-  const [newProdPrice, setNewProdPrice] = useState('');
+
+  const [sectionItems, setSectionItems] = useState(() => ({
+    ...INITIAL_SECTION_DATA,
+    reviews: reviews.map((r) => ({
+      id: r.id,
+      title: `${r.name} (${r.rating}★)`,
+      subtitle: r.comment,
+      image: '/images/avatar-priya.jpg',
+    })),
+  }));
+
+  // Reusable CRUD form state for whichever section is active
+  const [editingId, setEditingId] = useState(null);
+  const [formTitle, setFormTitle] = useState('');
+  const [formSubtitle, setFormSubtitle] = useState('');
+  const [formImage, setFormImage] = useState('');
+
+  // Support Chat state
   const [chatReply, setChatReply] = useState('');
   const [supportMessages, setSupportMessages] = useState(() => {
     try {
@@ -110,32 +191,79 @@ export default function AdminPanel({
   const handleNavClick = (id) => {
     setSection(id);
     setSidebarOpen(false);
+    setEditingId(null);
+    setFormTitle('');
+    setFormSubtitle('');
+    setFormImage('');
   };
 
-  const handleStatusChange = (orderId, nextStatus) => {
-    setAdminOrders((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
-    );
-    onShowToast(`Order #${orderId} updated to ${nextStatus}`);
-  };
-
-  const handleAddProduct = (e) => {
-    e.preventDefault();
-    if (!newProdName.trim() || !newProdPrice) return;
-    const added = {
-      id: `custom-${Date.now()}`,
-      name: newProdName.trim(),
-      weight: '1 kg',
-      price: Number(newProdPrice),
-      mrp: Math.round(Number(newProdPrice) * 1.2),
-      discount: '17% OFF',
-      category: 'groceries',
-      image: '/images/prod-brown-rice.jpg',
+  const handleImageUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setFormImage(reader.result);
+      }
     };
-    setAdminProducts((prev) => [added, ...prev]);
-    setNewProdName('');
-    setNewProdPrice('');
-    onShowToast(`${added.name} added to catalog!`);
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveItem = (e) => {
+    e.preventDefault();
+    if (!formTitle.trim()) return;
+    const currentList = sectionItems[section] || [];
+
+    if (editingId) {
+      const updated = currentList.map((item) =>
+        item.id === editingId
+          ? {
+              ...item,
+              title: formTitle.trim(),
+              subtitle: formSubtitle.trim() || item.subtitle,
+              image: formImage || item.image,
+            }
+          : item
+      );
+      setSectionItems((prev) => ({ ...prev, [section]: updated }));
+      onShowToast('Item updated!');
+    } else {
+      const newItem = {
+        id: `${section}-${Date.now()}`,
+        title: formTitle.trim(),
+        subtitle: formSubtitle.trim() || 'Added by Admin',
+        image: formImage || '/images/prod-brown-rice.jpg',
+      };
+      setSectionItems((prev) => ({ ...prev, [section]: [newItem, ...currentList] }));
+      onShowToast('New item uploaded!');
+    }
+
+    setEditingId(null);
+    setFormTitle('');
+    setFormSubtitle('');
+    setFormImage('');
+  };
+
+  const handleEditItem = (item) => {
+    setEditingId(item.id);
+    setFormTitle(item.title);
+    setFormSubtitle(item.subtitle);
+    setFormImage(item.image || '');
+  };
+
+  const handleDeleteItem = (id) => {
+    setSectionItems((prev) => ({
+      ...prev,
+      [section]: (prev[section] || []).filter((item) => item.id !== id),
+    }));
+    if (editingId === id) {
+      setEditingId(null);
+      setFormTitle('');
+      setFormSubtitle('');
+      setFormImage('');
+    }
+    onShowToast('Item deleted');
   };
 
   const handleSendAdminChat = (e) => {
@@ -156,29 +284,16 @@ export default function AdminPanel({
     onShowToast('Reply sent to customer!');
   };
 
-  const statusClass = (st) => {
-    switch (st) {
-      case 'Delivered':
-        return 'adm-st-delivered';
-      case 'Out for Delivery':
-        return 'adm-st-out';
-      case 'Packing':
-        return 'adm-st-packing';
-      case 'Confirmed':
-        return 'adm-st-confirmed';
-      default:
-        return 'adm-st-new';
-    }
-  };
-
   const pts = SALES_POINTS[timeframe] || SALES_POINTS.Week;
   const chartCoords = pts.map((v, i) => [40 + i * 70, 145 - (v / 35) * 125]);
   const linePath = chartCoords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
   const areaPath = `${linePath} L${chartCoords[chartCoords.length - 1][0]},150 L${chartCoords[0][0]},150 Z`;
 
+  const activeNavMeta = ADMIN_NAV.find((n) => n.id === section);
+  const currentItems = sectionItems[section] || [];
+
   return (
     <div className="adm-shell">
-      {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div className="adm-backdrop" onClick={() => setSidebarOpen(false)} />
       )}
@@ -238,7 +353,6 @@ export default function AdminPanel({
 
       {/* Main Content Area */}
       <div className="adm-main">
-        {/* Top Bar */}
         <header className="adm-topbar">
           <div className="adm-tb-left">
             <button
@@ -275,11 +389,9 @@ export default function AdminPanel({
           </div>
         </header>
 
-        {/* Scrollable Admin Workspace */}
         <main className="adm-content">
-          {section === 'dashboard' && (
+          {section === 'dashboard' ? (
             <>
-              {/* Title + Date Filter */}
               <div className="adm-page-head">
                 <div>
                   <h1 className="adm-h1">Dashboard</h1>
@@ -301,7 +413,6 @@ export default function AdminPanel({
                 </div>
               </div>
 
-              {/* 6 KPI Cards */}
               <div className="adm-kpi-grid">
                 <div className="adm-kpi-card">
                   <div className="adm-kpi-icon green"><IndianRupee size={18} color="#fff" /></div>
@@ -346,7 +457,6 @@ export default function AdminPanel({
                 </div>
               </div>
 
-              {/* Sales Overview + Quick Actions */}
               <div className="adm-mid-grid">
                 <div className="adm-sales-card">
                   <div className="adm-sales-head">
@@ -418,7 +528,6 @@ export default function AdminPanel({
                   </div>
                 </div>
 
-                {/* Quick Actions */}
                 <div className="adm-qa-card">
                   <div className="adm-qa-head">Quick Actions &#9889;</div>
                   <div className="adm-qa-list">
@@ -446,9 +555,7 @@ export default function AdminPanel({
                 </div>
               </div>
 
-              {/* Bottom 3-Column Row */}
               <div className="adm-bot-grid">
-                {/* Best Selling Products */}
                 <div className="adm-panel-card">
                   <div className="adm-panel-head">
                     <span><Trophy size={15} color="#c98a2c" /> Best Selling Products</span>
@@ -465,25 +572,22 @@ export default function AdminPanel({
                   </div>
                 </div>
 
-                {/* Recent Orders */}
                 <div className="adm-panel-card">
                   <div className="adm-panel-head">
                     <span><ShoppingCart size={15} color="#673b11" /> Recent Orders</span>
                     <button type="button" onClick={() => handleNavClick('orders')}>View All &rarr;</button>
                   </div>
                   <div className="adm-rec-list">
-                    {adminOrders.map((o) => (
+                    {(sectionItems.orders || []).slice(0, 5).map((o) => (
                       <div key={o.id} className="adm-rec-row">
                         <strong>#{o.id}</strong>
-                        <span className={`adm-st-pill ${statusClass(o.status)}`}>{o.status}</span>
-                        <strong>{o.amount}</strong>
-                        <span className="adm-rec-time">{o.time}</span>
+                        <span className="adm-st-pill adm-st-delivered">{o.subtitle.split('•')[0]}</span>
+                        <strong>{o.subtitle.split('•')[1] || ''}</strong>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                {/* Business Analytics */}
                 <div className="adm-panel-card">
                   <div className="adm-panel-head">
                     <span><BarChart3 size={15} color="#673b11" /> Business Analytics</span>
@@ -514,7 +618,6 @@ export default function AdminPanel({
                 </div>
               </div>
 
-              {/* Bottom Brand Strip */}
               <div className="adm-bottom-strip">
                 <div>
                   <strong className="adm-bs-brand">Organic Bandi</strong>
@@ -530,107 +633,11 @@ export default function AdminPanel({
                 </button>
               </div>
             </>
-          )}
-
-          {section === 'categories' && (
-            <div className="adm-panel-card">
-              <div className="adm-panel-head">
-                <span><LayoutGrid size={16} /> Categories ({ALL_CATEGORIES.length})</span>
-              </div>
-              <div className="adm-cat-grid">
-                {ALL_CATEGORIES.map((c) => (
-                  <div key={c.id} className="adm-cat-card">
-                    <img src={c.image} alt={c.title} />
-                    <div>
-                      <strong>{c.title.replace(/\n/g, ' ')}</strong>
-                      <div className="adm-sub">6 Active Products</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {section === 'products' && (
-            <div className="adm-panel-card">
-              <div className="adm-panel-head">
-                <span><ShoppingBag size={16} /> Manage Products ({adminProducts.length})</span>
-              </div>
-              <form className="adm-inline-form" onSubmit={handleAddProduct}>
-                <input
-                  value={newProdName}
-                  onChange={(e) => setNewProdName(e.target.value)}
-                  placeholder="New Product Name"
-                  className="addr-input"
-                />
-                <input
-                  type="number"
-                  value={newProdPrice}
-                  onChange={(e) => setNewProdPrice(e.target.value)}
-                  placeholder="Price (₹)"
-                  className="addr-input"
-                />
-                <button type="submit" className="adm-grow-btn">
-                  + Add Product
-                </button>
-              </form>
-              <div className="adm-table-list">
-                {adminProducts.map((p) => (
-                  <div key={p.id} className="adm-list-row">
-                    <img src={p.image} alt={p.name} className="adm-row-img" />
-                    <div style={{ flex: 1 }}>
-                      <strong>{p.name}</strong>
-                      <div className="adm-sub">{p.weight} &bull; ₹{p.price}</div>
-                    </div>
-                    <button
-                      type="button"
-                      className="co-trash-btn"
-                      onClick={() => {
-                        setAdminProducts((prev) => prev.filter((x) => x.id !== p.id));
-                        onShowToast('Product removed');
-                      }}
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {section === 'orders' && (
-            <div className="adm-panel-card">
-              <div className="adm-panel-head">
-                <span><ShoppingCart size={16} /> All Orders ({adminOrders.length + orders.length})</span>
-              </div>
-              <div className="adm-table-list">
-                {adminOrders.map((o) => (
-                  <div key={o.id} className="adm-list-row">
-                    <div style={{ flex: 1 }}>
-                      <strong>#{o.id} &bull; {o.customer}</strong>
-                      <div className="adm-sub">{o.time} &bull; {o.amount}</div>
-                    </div>
-                    <select
-                      value={o.status}
-                      onChange={(e) => handleStatusChange(o.id, e.target.value)}
-                      className="pd-multi-select"
-                    >
-                      <option>New Order</option>
-                      <option>Confirmed</option>
-                      <option>Packing</option>
-                      <option>Out for Delivery</option>
-                      <option>Delivered</option>
-                    </select>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {section === 'support' && (
+          ) : section === 'support' ? (
             <div className="adm-panel-card">
               <div className="adm-panel-head">
                 <span><Headphones size={16} /> Customer Support Live Chat</span>
+                <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
               </div>
               <div className="adm-chat-box">
                 {supportMessages.map((m) => (
@@ -654,71 +661,82 @@ export default function AdminPanel({
                 </button>
               </form>
             </div>
-          )}
-
-          {section === 'reviews' && (
+          ) : (
+            /* Dedicated Section View with Upload New, Edit & Delete */
             <div className="adm-panel-card">
               <div className="adm-panel-head">
-                <span><Star size={16} /> Customer Ratings &amp; Reviews ({reviews.length})</span>
+                <span>{activeNavMeta?.label} ({currentItems.length})</span>
+                <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
               </div>
+
+              {/* Upload New / Edit Form */}
+              <form className="adm-crud-form" onSubmit={handleSaveItem}>
+                <input
+                  required
+                  value={formTitle}
+                  onChange={(e) => setFormTitle(e.target.value)}
+                  placeholder={editingId ? 'Edit title / name...' : `Upload new ${activeNavMeta?.label} item...`}
+                  className="addr-input"
+                />
+                <input
+                  value={formSubtitle}
+                  onChange={(e) => setFormSubtitle(e.target.value)}
+                  placeholder="Details / Price / Status..."
+                  className="addr-input"
+                />
+                <label className="adm-upload-btn">
+                  <Upload size={14} />
+                  <span>{formImage ? 'Image Ready' : 'Upload Image'}</span>
+                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
+                </label>
+                <button type="submit" className="adm-grow-btn">
+                  <PlusCircle size={14} /> {editingId ? 'Update' : 'Upload New'}
+                </button>
+                {editingId && (
+                  <button
+                    type="button"
+                    className="adm-cancel-btn"
+                    onClick={() => {
+                      setEditingId(null);
+                      setFormTitle('');
+                      setFormSubtitle('');
+                      setFormImage('');
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </form>
+
+              {/* Section Items List with Edit & Delete */}
               <div className="adm-table-list">
-                {reviews.map((r) => (
-                  <div key={r.id} className="adm-list-row">
-                    <div style={{ flex: 1 }}>
-                      <strong>{r.name}</strong> ({r.rating}&#9733;)
-                      <div className="adm-sub">{r.comment}</div>
+                {currentItems.map((item) => (
+                  <div key={item.id} className="adm-list-row">
+                    {item.image && <img src={item.image} alt={item.title} className="adm-row-img" />}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <strong className="adm-row-title">{item.title}</strong>
+                      <div className="adm-sub">{item.subtitle}</div>
                     </div>
-                    <CheckCircle2 size={18} color="#3b7a1e" />
+                    <div className="adm-row-actions">
+                      <button
+                        type="button"
+                        className="adm-edit-btn"
+                        onClick={() => handleEditItem(item)}
+                        aria-label="Edit item"
+                      >
+                        <Pencil size={14} /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-del-btn"
+                        onClick={() => handleDeleteItem(item.id)}
+                        aria-label="Delete item"
+                      >
+                        <Trash2 size={14} /> Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {section === 'offers' && (
-            <div className="adm-panel-card">
-              <div className="adm-panel-head">
-                <span><BadgePercent size={16} /> Active Offers &amp; Coupons</span>
-              </div>
-              <div className="adm-table-list">
-                {AVAILABLE_COUPONS.map((c) => (
-                  <div key={c.code} className="adm-list-row">
-                    <div style={{ flex: 1 }}>
-                      <strong>{c.code}</strong>
-                      <div className="adm-sub">{c.desc}</div>
-                    </div>
-                    <span className="addr-default-badge">₹{c.discount} OFF</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {!['dashboard', 'categories', 'products', 'orders', 'support', 'reviews', 'offers'].includes(section) && (
-            <div className="adm-panel-card">
-              <div className="adm-panel-head">
-                <span>{ADMIN_NAV.find((n) => n.id === section)?.label}</span>
-              </div>
-              <p className="adm-sub" style={{ marginBottom: 12 }}>
-                Store operations for <strong>{BUSINESS_INFO.name}</strong> ({BUSINESS_INFO.address}) are active and synced.
-              </p>
-              <div className="adm-ba-grid">
-                <div className="adm-ba-box green">
-                  <div className="adm-ba-val">{BUSINESS_INFO.phone}</div>
-                  <div className="adm-ba-lbl">Support Line</div>
-                </div>
-                <div className="adm-ba-box cream">
-                  <div className="adm-ba-val">{BUSINESS_INFO.email}</div>
-                  <div className="adm-ba-lbl">Support Email</div>
-                </div>
-                <div className="adm-ba-box green">
-                  <div className="adm-ba-val">{BUSINESS_INFO.hours}</div>
-                  <div className="adm-ba-lbl">Store Hours</div>
-                </div>
-                <div className="adm-ba-box cream">
-                  <div className="adm-ba-val">Active</div>
-                  <div className="adm-ba-lbl">UPI &amp; COD</div>
-                </div>
               </div>
             </div>
           )}

@@ -699,3 +699,79 @@
     display: none;
   }
 }
+
+.adm-crud-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px;
+  background: #faf7ed;
+  border: 1px solid #ebe3cc;
+  border-radius: 12px;
+}
+
+.adm-crud-form .addr-input {
+  flex: 1;
+  min-width: 150px;
+}
+
+.adm-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fffa9c;
+  color: #673b11;
+  border: 1px solid #673b11;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.adm-cancel-btn {
+  background: #f3ede0;
+  color: #4e2609;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+}
+
+.adm-row-title {
+  display: block;
+  font-size: 13px;
+  color: #4e2609;
+}
+
+.adm-row-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.adm-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fffa9c;
+  color: #673b11;
+  border: 1px solid rgba(103, 59, 17, 0.35);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.adm-del-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fde9e8;
+  color: #d62d26;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
