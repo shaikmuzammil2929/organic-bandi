@@ -101,6 +101,8 @@ export default function App() {
       // ignore
     }
     return {
+      announcementText:
+        '100% Pure Organic Farm-Fresh Groceries • Use Code ORGANIC20 for ₹20 OFF • Fresh A2 Desi Ghee & Wood-Pressed Oils • Book Organic Catering Today!',
       logo: '/images/logo-clean.png',
       heroImage: '/images/hero-bg.png',
       heroTitleGreen: '100% Organic',
@@ -441,6 +443,7 @@ export default function App() {
       <GlobalHeader
         cartCount={cartCount}
         logoSrc={siteSettings.logo}
+        announcementText={siteSettings.announcementText}
         onOpenMenu={() => setModal('menu')}
         onOpenSearch={() => setModal('search')}
         onOpenCart={() => setModal('cart')}

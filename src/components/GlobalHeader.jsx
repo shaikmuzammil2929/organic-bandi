@@ -3,13 +3,25 @@ import { Menu, Search, ShoppingCart } from 'lucide-react';
 export default function GlobalHeader({
   cartCount = 0,
   logoSrc,
+  announcementText,
   onOpenMenu,
   onOpenSearch,
   onOpenCart,
   onLogoClick,
 }) {
+  const ticker =
+    announcementText ||
+    '100% Pure Organic Farm-Fresh Groceries • Use Code ORGANIC20 for ₹20 OFF • Fresh A2 Desi Ghee & Wood-Pressed Oils';
+
   return (
     <header className="global-header">
+      {/* Top Scrolling Advertisement Bar */}
+      <div className="gh-ad-ticker" aria-label="Promotions">
+        <div className="gh-ad-track">
+          <span>{ticker}</span>
+          <span aria-hidden="true">{ticker}</span>
+        </div>
+      </div>
       <div className="global-header-inner">
         <div className="global-header-left">
           <button

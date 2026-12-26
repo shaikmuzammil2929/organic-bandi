@@ -1353,6 +1353,18 @@ export default function AdminPanel({
                 </div>
 
                 <label className="adm-modal-lbl">
+                  <span>Header Scrolling Advertisement Text</span>
+                  <input
+                    value={draftSettings.announcementText || ''}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, announcementText: e.target.value }))
+                    }
+                    placeholder="Enter scrolling ad text..."
+                    className="addr-input"
+                  />
+                </label>
+
+                <label className="adm-modal-lbl">
                   <span>Banner Heading &amp; Post Content</span>
                   <input
                     value={draftSettings.heroTitleGreen}
