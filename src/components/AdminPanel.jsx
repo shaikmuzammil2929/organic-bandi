@@ -201,8 +201,55 @@ export default function AdminPanel({
     }
   });
 
-  // Website Settings local draft
+  // Website Settings local draft + Banners & Posts CRUD inside Website Settings
   const [draftSettings, setDraftSettings] = useState(siteSettings);
+  const [siteBanners, setSiteBanners] = useState([
+    { id: 'sb-1', title: 'Home Hero Banner', subtitle: '100% Organic Food & Groceries', image: '/images/hero-bg.png' },
+    { id: 'sb-2', title: 'Organic Catering Banner', subtitle: 'Weddings • Parties • Corporate Events', image: '/images/catering-bg.png' },
+  ]);
+  const [banTitle, setBanTitle] = useState('');
+  const [banSub, setBanSub] = useState('');
+  const [banImg, setBanImg] = useState('/images/hero-bg.png');
+  const [editingBanId, setEditingBanId] = useState(null);
+
+  const handlePolicyFileUpload = (e, fieldKey) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setDraftSettings((s) => ({ ...s, [fieldKey]: reader.result }));
+        onShowToast(`${file.name} loaded into ${fieldKey}`);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleSaveSiteBanner = (e) => {
+    e.preventDefault();
+    if (!banTitle.trim()) return;
+    if (editingBanId) {
+      setSiteBanners((prev) =>
+        prev.map((b) =>
+          b.id === editingBanId
+            ? { ...b, title: banTitle.trim(), subtitle: banSub.trim() || b.subtitle, image: banImg || b.image }
+            : b
+        )
+      );
+      setEditingBanId(null);
+      onShowToast('Banner updated!');
+    } else {
+      setSiteBanners((prev) => [
+        { id: `sb-${Date.now()}`, title: banTitle.trim(), subtitle: banSub.trim() || 'Website Post', image: banImg },
+        ...prev,
+      ]);
+      onShowToast('New banner uploaded!');
+    }
+    setBanTitle('');
+    setBanSub('');
+    setBanImg('/images/hero-bg.png');
+  };
 
   const handleNavClick = (id) => {
     setSection(id);
@@ -1188,10 +1235,127 @@ export default function AdminPanel({
                   />
                 </label>
 
+                {/* Privacy Policy, Terms & Conditions, Refund & Return Policy Upload/Edit */}
+                <div className="adm-policy-box">
+                  <div className="adm-modal-lbl" style={{ marginBottom: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span>Privacy Policy</span>
+                      <label className="adm-upload-btn" style={{ padding: '3px 9px', fontSize: 11 }}>
+                        <Upload size={12} /> Upload File
+                        <input type="file" accept=".txt,.md" style={{ display: 'none' }} onChange={(e) => handlePolicyFileUpload(e, 'privacyPolicy')} />
+                      </label>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={draftSettings.privacyPolicy || ''}
+                      onChange={(e) => setDraftSettings((s) => ({ ...s, privacyPolicy: e.target.value }))}
+                      className="addr-input"
+                    />
+                  </div>
+
+                  <div className="adm-modal-lbl" style={{ marginBottom: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span>Terms &amp; Conditions</span>
+                      <label className="adm-upload-btn" style={{ padding: '3px 9px', fontSize: 11 }}>
+                        <Upload size={12} /> Upload File
+                        <input type="file" accept=".txt,.md" style={{ display: 'none' }} onChange={(e) => handlePolicyFileUpload(e, 'termsPolicy')} />
+                      </label>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={draftSettings.termsPolicy || ''}
+                      onChange={(e) => setDraftSettings((s) => ({ ...s, termsPolicy: e.target.value }))}
+                      className="addr-input"
+                    />
+                  </div>
+
+                  <div className="adm-modal-lbl">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span>Refund &amp; Return Policy</span>
+                      <label className="adm-upload-btn" style={{ padding: '3px 9px', fontSize: 11 }}>
+                        <Upload size={12} /> Upload File
+                        <input type="file" accept=".txt,.md" style={{ display: 'none' }} onChange={(e) => handlePolicyFileUpload(e, 'refundPolicy')} />
+                      </label>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={draftSettings.refundPolicy || ''}
+                      onChange={(e) => setDraftSettings((s) => ({ ...s, refundPolicy: e.target.value }))}
+                      className="addr-input"
+                    />
+                  </div>
+                </div>
+
                 <button type="submit" className="adm-grow-btn" style={{ alignSelf: 'flex-start' }}>
                   Save Website Settings
                 </button>
               </form>
+
+              {/* Website Banners & Posts (Upload New, Edit, Delete inside Website Settings) */}
+              <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #ebe3cc' }}>
+                <div className="adm-panel-head" style={{ marginBottom: 8 }}>
+                  <span>Website Banners &amp; Posts ({siteBanners.length})</span>
+                </div>
+                <form className="adm-crud-form" onSubmit={handleSaveSiteBanner}>
+                  <input
+                    required
+                    value={banTitle}
+                    onChange={(e) => setBanTitle(e.target.value)}
+                    placeholder="Banner / Post Title..."
+                    className="addr-input"
+                  />
+                  <input
+                    value={banSub}
+                    onChange={(e) => setBanSub(e.target.value)}
+                    placeholder="Banner Subtitle / Content..."
+                    className="addr-input"
+                  />
+                  <label className="adm-upload-btn">
+                    <Upload size={14} />
+                    <span>{editingBanId ? 'Change Image' : 'Upload Image'}</span>
+                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageFile(e, setBanImg)} />
+                  </label>
+                  <button type="submit" className="adm-grow-btn">
+                    <PlusCircle size={14} /> {editingBanId ? 'Update Banner' : 'Upload New'}
+                  </button>
+                </form>
+
+                <div className="adm-table-list">
+                  {siteBanners.map((b) => (
+                    <div key={b.id} className="adm-list-row">
+                      <img src={b.image} alt={b.title} className="adm-row-img" style={{ objectFit: 'cover' }} />
+                      <div style={{ flex: 1 }}>
+                        <strong className="adm-row-title">{b.title}</strong>
+                        <div className="adm-sub">{b.subtitle}</div>
+                      </div>
+                      <div className="adm-row-actions">
+                        <button
+                          type="button"
+                          className="adm-edit-btn"
+                          onClick={() => {
+                            setEditingBanId(b.id);
+                            setBanTitle(b.title);
+                            setBanSub(b.subtitle);
+                            setBanImg(b.image);
+                          }}
+                        >
+                          <Pencil size={14} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="adm-del-btn"
+                          onClick={() => {
+                            setSiteBanners((prev) => prev.filter((x) => x.id !== b.id));
+                            onShowToast('Banner deleted');
+                          }}
+                        >
+                          <Trash2 size={14} /> Delete
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 

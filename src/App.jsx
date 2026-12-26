@@ -112,6 +112,9 @@ export default function App() {
       facebook: BUSINESS_INFO.socials.facebook,
       youtube: BUSINESS_INFO.socials.youtube,
       whatsapp: BUSINESS_INFO.socials.whatsapp,
+      privacyPolicy: 'We only collect your delivery address and phone number to fulfill fresh organic deliveries and order updates. Your payment details are encrypted and never stored on our servers.',
+      termsPolicy: 'All products sold on Organic Bandi are 100% certified organic and sourced directly from partner farms. Orders placed before 5 PM are eligible for next-day morning delivery across Hyderabad.',
+      refundPolicy: 'If any organic item arrives damaged or below quality standards, contact us within 24 hours of delivery for an instant replacement or full refund within 3–5 business days.',
     };
   });
   const [profile, setProfile] = useState(() => {
@@ -1067,8 +1070,7 @@ export default function App() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#231f20' }}>
                   <FileText size={16} color="#3b7a1e" /> Organic Bandi Terms of Service
                 </div>
-                <p>All products sold on Organic Bandi are 100% certified organic and sourced directly from partner farms.</p>
-                <p>Orders placed before 5 PM are eligible for next-day morning delivery across Hyderabad.</p>
+                <p style={{ whiteSpace: 'pre-line' }}>{siteSettings.termsPolicy}</p>
               </div>
             )}
 
@@ -1077,8 +1079,7 @@ export default function App() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#231f20' }}>
                   <ShieldCheck size={16} color="#3b7a1e" /> Your Privacy Matters
                 </div>
-                <p>We only collect your delivery address and phone number to fulfill fresh organic deliveries and order updates.</p>
-                <p>Your payment details are encrypted and never stored on our servers.</p>
+                <p style={{ whiteSpace: 'pre-line' }}>{siteSettings.privacyPolicy}</p>
               </div>
             )}
 
@@ -1087,8 +1088,7 @@ export default function App() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: '#231f20' }}>
                   <ShieldCheck size={16} color="#3b7a1e" /> Refund &amp; Return Policy
                 </div>
-                <p>If any organic item arrives damaged or below quality standards, contact us within 24 hours of delivery for an instant replacement or full refund.</p>
-                <p>Refunds are processed within 3–5 business days to your original payment method.</p>
+                <p style={{ whiteSpace: 'pre-line' }}>{siteSettings.refundPolicy}</p>
               </div>
             )}
 
