@@ -807,23 +807,17 @@ img {
 }
 
 .shop-cat-strip {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 7px;
-  overflow-x: auto;
   padding: 10px 10px 4px;
-  scrollbar-width: none;
-}
-
-.shop-cat-strip::-webkit-scrollbar {
-  display: none;
 }
 
 .shop-cat-pill {
-  flex: 0 0 62px;
   background: #ffffff;
   border: 1.5px solid #e5e0d0;
   border-radius: 10px;
-  padding: 7px 4px;
+  padding: 8px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -874,26 +868,21 @@ img {
 }
 
 .subfilter-strip {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  overflow-x: auto;
   padding: 0 10px 10px;
-  scrollbar-width: none;
-}
-
-.subfilter-strip::-webkit-scrollbar {
-  display: none;
 }
 
 .subfilter-pill {
-  padding: 5px 14px;
+  padding: 6px 10px;
   border-radius: 999px;
   background: #ffffff;
   border: 1px solid #dfd9c8;
   font-size: 11.5px;
   font-weight: 600;
   color: #3b362e;
+  text-align: center;
   white-space: nowrap;
 }
 
