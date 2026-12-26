@@ -162,10 +162,12 @@ export default function AdminPanel({
     })),
   }));
 
-  // Reusable CRUD form state for whichever section is active
+  // Modal state for Upload New & Edit across all sections
+  const [crudModalOpen, setCrudModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formTitle, setFormTitle] = useState('');
   const [formSubtitle, setFormSubtitle] = useState('');
+  const [formCategory, setFormCategory] = useState('Groceries');
   const [formImage, setFormImage] = useState('');
 
   // Support Chat state
@@ -191,10 +193,21 @@ export default function AdminPanel({
   const handleNavClick = (id) => {
     setSection(id);
     setSidebarOpen(false);
+    setCrudModalOpen(false);
     setEditingId(null);
     setFormTitle('');
     setFormSubtitle('');
+    setFormCategory('Groceries');
     setFormImage('');
+  };
+
+  const openUploadModal = () => {
+    setEditingId(null);
+    setFormTitle('');
+    setFormSubtitle('');
+    setFormCategory('Groceries');
+    setFormImage('/images/prod-brown-rice.jpg');
+    setCrudModalOpen(true);
   };
 
   const handleImageUpload = (e) => {
@@ -222,23 +235,26 @@ export default function AdminPanel({
               ...item,
               title: formTitle.trim(),
               subtitle: formSubtitle.trim() || item.subtitle,
+              category: formCategory,
               image: formImage || item.image,
             }
           : item
       );
       setSectionItems((prev) => ({ ...prev, [section]: updated }));
-      onShowToast('Item updated!');
+      onShowToast('Changes saved!');
     } else {
       const newItem = {
         id: `${section}-${Date.now()}`,
         title: formTitle.trim(),
-        subtitle: formSubtitle.trim() || 'Added by Admin',
+        subtitle: formSubtitle.trim() || `${formCategory} • Added by Admin`,
+        category: formCategory,
         image: formImage || '/images/prod-brown-rice.jpg',
       };
       setSectionItems((prev) => ({ ...prev, [section]: [newItem, ...currentList] }));
       onShowToast('New item uploaded!');
     }
 
+    setCrudModalOpen(false);
     setEditingId(null);
     setFormTitle('');
     setFormSubtitle('');
@@ -249,7 +265,9 @@ export default function AdminPanel({
     setEditingId(item.id);
     setFormTitle(item.title);
     setFormSubtitle(item.subtitle);
-    setFormImage(item.image || '');
+    setFormCategory(item.category || 'Groceries');
+    setFormImage(item.image || '/images/prod-brown-rice.jpg');
+    setCrudModalOpen(true);
   };
 
   const handleDeleteItem = (id) => {
@@ -662,51 +680,22 @@ export default function AdminPanel({
               </form>
             </div>
           ) : (
-            /* Dedicated Section View with Upload New, Edit & Delete */
+            /* Dedicated Section View with Upload New Popup, Edit Popup & Delete */
             <div className="adm-panel-card">
               <div className="adm-panel-head">
                 <span>{activeNavMeta?.label} ({currentItems.length})</span>
-                <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
-              </div>
-
-              {/* Upload New / Edit Form */}
-              <form className="adm-crud-form" onSubmit={handleSaveItem}>
-                <input
-                  required
-                  value={formTitle}
-                  onChange={(e) => setFormTitle(e.target.value)}
-                  placeholder={editingId ? 'Edit title / name...' : `Upload new ${activeNavMeta?.label} item...`}
-                  className="addr-input"
-                />
-                <input
-                  value={formSubtitle}
-                  onChange={(e) => setFormSubtitle(e.target.value)}
-                  placeholder="Details / Price / Status..."
-                  className="addr-input"
-                />
-                <label className="adm-upload-btn">
-                  <Upload size={14} />
-                  <span>{formImage ? 'Image Ready' : 'Upload Image'}</span>
-                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
-                </label>
-                <button type="submit" className="adm-grow-btn">
-                  <PlusCircle size={14} /> {editingId ? 'Update' : 'Upload New'}
-                </button>
-                {editingId && (
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   <button
                     type="button"
-                    className="adm-cancel-btn"
-                    onClick={() => {
-                      setEditingId(null);
-                      setFormTitle('');
-                      setFormSubtitle('');
-                      setFormImage('');
-                    }}
+                    className="adm-grow-btn"
+                    style={{ color: '#fff' }}
+                    onClick={openUploadModal}
                   >
-                    Cancel
+                    <PlusCircle size={14} /> Upload New
                   </button>
-                )}
-              </form>
+                  <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
+                </div>
+              </div>
 
               {/* Section Items List with Edit & Delete */}
               <div className="adm-table-list">
@@ -742,6 +731,88 @@ export default function AdminPanel({
           )}
         </main>
       </div>
+      {/* Upload New / Edit Popup Modal */}
+      {crudModalOpen && (
+        <div className="adm-modal-backdrop" onClick={() => setCrudModalOpen(false)}>
+          <div className="adm-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="adm-modal-head">
+              <h2>{editingId ? `Edit ${activeNavMeta?.label}` : `Upload New ${activeNavMeta?.label}`}</h2>
+              <button
+                type="button"
+                className="adm-modal-close"
+                onClick={() => setCrudModalOpen(false)}
+                aria-label="Close modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form className="adm-modal-form" onSubmit={handleSaveItem}>
+              <div className="adm-modal-img-row">
+                <img
+                  src={formImage || '/images/prod-brown-rice.jpg'}
+                  alt="Preview"
+                  className="adm-modal-preview"
+                />
+                <label className="adm-upload-btn">
+                  <Upload size={14} />
+                  <span>{editingId ? 'Change Image' : 'Upload Image'}</span>
+                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
+                </label>
+              </div>
+
+              <label className="adm-modal-lbl">
+                <span>Title / Name</span>
+                <input
+                  required
+                  value={formTitle}
+                  onChange={(e) => setFormTitle(e.target.value)}
+                  placeholder={`Enter ${activeNavMeta?.label} title...`}
+                  className="addr-input"
+                />
+              </label>
+
+              <label className="adm-modal-lbl">
+                <span>Category / Section Group</span>
+                <select
+                  value={formCategory}
+                  onChange={(e) => setFormCategory(e.target.value)}
+                  className="addr-input"
+                >
+                  {ALL_CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.title.replace(/\n/g, ' ')}>
+                      {c.title.replace(/\n/g, ' ')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="adm-modal-lbl">
+                <span>Details / Price / Weight / Status</span>
+                <input
+                  value={formSubtitle}
+                  onChange={(e) => setFormSubtitle(e.target.value)}
+                  placeholder="e.g. 1 kg • ₹180 • In Stock"
+                  className="addr-input"
+                />
+              </label>
+
+              <div className="adm-modal-actions">
+                <button
+                  type="button"
+                  className="adm-cancel-btn"
+                  onClick={() => setCrudModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="adm-grow-btn">
+                  <PlusCircle size={14} /> {editingId ? 'Save Changes' : 'Upload & Add'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
