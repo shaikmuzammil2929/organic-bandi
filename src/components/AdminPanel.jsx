@@ -735,7 +735,7 @@ export default function AdminPanel({
                 </div>
 
                 <div className="adm-kpi-card">
-                  <div className="adm-kpi-icon green"><Boxes size={18} color="#fff" /></div>
+                  <div className="adm-kpi-icon green"><ShoppingBag size={18} color="#fff" /></div>
                   <div className="adm-kpi-lbl">Total Products</div>
                   <div className="adm-kpi-val">{PRODUCTS.length + 120}</div>
                   <div className="adm-kpi-trend up"><TrendingUp size={12} /> 6%</div>
