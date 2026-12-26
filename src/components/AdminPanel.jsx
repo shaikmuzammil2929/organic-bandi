@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   LayoutGrid,
   ShoppingBag,
-  Boxes,
   ShoppingCart,
   Users,
   CreditCard,
@@ -41,12 +40,22 @@ import {
   AVAILABLE_COUPONS,
   PRODUCTS,
 } from '../data/mockData';
+import {
+  CategoriesAdmin,
+  ProductsAdmin,
+  CustomersAdmin,
+  PaymentsAdmin,
+  CateringAdmin,
+  SupportAdmin,
+  ReviewsAdmin,
+  StaffAdmin,
+  WebsiteSettingsAdmin,
+} from './AdminSections';
 
 const ADMIN_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'categories', label: 'Categories', icon: LayoutGrid },
   { id: 'products', label: 'Products', icon: ShoppingBag },
-  { id: 'inventory', label: 'Inventory', icon: Boxes },
   { id: 'orders', label: 'Orders', icon: ShoppingCart, badge: 24 },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'payments', label: 'Payments & Transactions', icon: CreditCard },
@@ -60,23 +69,20 @@ const ADMIN_NAV = [
 ];
 
 const INITIAL_SECTION_DATA = {
-  categories: ALL_CATEGORIES.map((c) => ({
+  categories: ALL_CATEGORIES.map((c, idx) => ({
     id: c.id,
     title: c.title.replace(/\n/g, ' '),
-    subtitle: '6 Active Products',
+    subtitle: `${12 + idx * 3} Active Products`,
     image: c.image,
+    active: true,
   })),
   products: PRODUCTS.slice(0, 12).map((p) => ({
     id: p.id,
     title: p.name,
     subtitle: `${p.weight} • ₹${p.price}`,
+    category: p.category || 'Groceries',
     image: p.image,
-  })),
-  inventory: PRODUCTS.slice(0, 8).map((p, i) => ({
-    id: `inv-${p.id}`,
-    title: p.name,
-    subtitle: `Stock: ${i % 3 === 0 ? 'Low (8 units)' : `${35 + i * 5} units`}`,
-    image: p.image,
+    active: true,
   })),
   orders: [
     { id: 'OB1287', title: 'Order #OB1287 • Ananya Reddy', subtitle: 'Delivered • ₹520 • 24 Dec, 09:45 AM', image: '/images/prod-brown-rice.jpg' },
@@ -86,14 +92,104 @@ const INITIAL_SECTION_DATA = {
     { id: 'OB1283', title: 'Order #OB1283 • Priya', subtitle: 'New Order • ₹380 • 24 Dec, 07:55 AM', image: '/images/cat-snacks.jpg' },
   ],
   customers: [
-    { id: 'cust-1', title: 'Priya', subtitle: '+91 8179993229 • 12 Orders • Tellapur', image: '/images/avatar-priya.jpg' },
-    { id: 'cust-2', title: 'Ananya Reddy', subtitle: 'ananya@gmail.com • 8 Orders • Gachibowli', image: '/images/avatar-priya.jpg' },
-    { id: 'cust-3', title: 'Karthik Rao', subtitle: 'karthik@gmail.com • 5 Orders • Kondapur', image: '/images/avatar-priya.jpg' },
+    {
+      id: 'cust-1',
+      title: 'Priya',
+      phone: '+91 8179993229',
+      email: 'priya@organicbandi.in',
+      orders: 12,
+      spent: '₹12,450',
+      type: 'VIP',
+      active: true,
+      subtitle: '+91 8179993229 • 12 Orders • Tellapur',
+      image: '/images/avatar-priya.jpg',
+    },
+    {
+      id: 'cust-2',
+      title: 'Ananya Reddy',
+      phone: '+91 98481 22334',
+      email: 'ananya@gmail.com',
+      orders: 8,
+      spent: '₹8,640',
+      type: 'Returning',
+      active: true,
+      subtitle: 'ananya@gmail.com • 8 Orders • Gachibowli',
+      image: '/images/avatar-priya.jpg',
+    },
+    {
+      id: 'cust-3',
+      title: 'Karthik Rao',
+      phone: '+91 99123 44556',
+      email: 'karthik@gmail.com',
+      orders: 5,
+      spent: '₹4,120',
+      type: 'Returning',
+      active: true,
+      subtitle: 'karthik@gmail.com • 5 Orders • Kondapur',
+      image: '/images/avatar-priya.jpg',
+    },
+    {
+      id: 'cust-4',
+      title: 'Sneha Sharma',
+      phone: '+91 90001 77889',
+      email: 'sneha.s@gmail.com',
+      orders: 2,
+      spent: '₹1,290',
+      type: 'New',
+      active: true,
+      subtitle: 'sneha.s@gmail.com • 2 Orders • Madhapur',
+      image: '/images/avatar-priya.jpg',
+    },
   ],
   payments: [
-    { id: 'pay-1', title: 'TXN #UPI99412 • ₹520', subtitle: 'Google Pay (UPI) • Success • #OB1287', image: '/images/prod-brown-rice.jpg' },
-    { id: 'pay-2', title: 'TXN #UPI99409 • ₹760', subtitle: 'PhonePe (UPI) • Success • #OB1286', image: '/images/prod-mixed-nuts.jpg' },
-    { id: 'pay-3', title: 'TXN #COD99388 • ₹450', subtitle: 'Cash on Delivery • Pending • #OB1285', image: '/images/prod-toor-dal.jpg' },
+    {
+      id: 'pay-1',
+      txnId: 'TXN99412',
+      customer: 'Ananya Reddy',
+      amount: 520,
+      method: 'UPI (GPay)',
+      status: 'Paid',
+      date: '26 Dec 2026',
+      title: 'TXN #UPI99412 • ₹520',
+      subtitle: 'Google Pay (UPI) • Paid • #OB1287',
+      image: '/images/prod-brown-rice.jpg',
+    },
+    {
+      id: 'pay-2',
+      txnId: 'TXN99409',
+      customer: 'Karthik Rao',
+      amount: 760,
+      method: 'UPI (PhonePe)',
+      status: 'Paid',
+      date: '26 Dec 2026',
+      title: 'TXN #UPI99409 • ₹760',
+      subtitle: 'PhonePe (UPI) • Paid • #OB1286',
+      image: '/images/prod-mixed-nuts.jpg',
+    },
+    {
+      id: 'pay-3',
+      txnId: 'TXN99388',
+      customer: 'Sneha Sharma',
+      amount: 450,
+      method: 'COD',
+      status: 'Pending',
+      date: '25 Dec 2026',
+      title: 'TXN #COD99388 • ₹450',
+      subtitle: 'Cash on Delivery • Pending • #OB1285',
+      image: '/images/prod-toor-dal.jpg',
+    },
+    {
+      id: 'pay-4',
+      txnId: 'TXN99351',
+      customer: 'Ramesh Naidu',
+      amount: 620,
+      method: 'Card',
+      status: 'Failed',
+      date: '24 Dec 2026',
+      title: 'TXN #CRD99351 • ₹620',
+      subtitle: 'HDFC Card • Failed • #OB1284',
+      image: '/images/prod-desi-ghee.jpg',
+    },
   ],
   offers: AVAILABLE_COUPONS.map((c) => ({
     id: c.code,
@@ -135,6 +231,7 @@ const SALES_POINTS = {
 };
 
 export default function AdminPanel({
+  initialSection = 'dashboard',
   reviews,
   tickets,
   onResolveTicket,
@@ -146,7 +243,7 @@ export default function AdminPanel({
   onExitAdmin,
   onShowToast,
 }) {
-  const [section, setSection] = useState('dashboard');
+  const [section, setSection] = useState(initialSection);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [timeframe, setTimeframe] = useState('Week');
   const [selectedDate, setSelectedDate] = useState('2026-12-26');
@@ -830,276 +927,129 @@ export default function AdminPanel({
             </>
           )}
 
-          {/* Catering Management: Menu List + Event Bookings */}
+          {/* Categories (image 34 & 35) */}
+          {section === 'categories' && (
+            <CategoriesAdmin
+              items={sectionItems.categories}
+              onOpenModal={openUploadModal}
+              onToggleActive={(id) =>
+                setSectionItems((p) => ({
+                  ...p,
+                  categories: p.categories.map((c) => (c.id === id ? { ...c, active: !c.active } : c)),
+                }))
+              }
+              onEdit={handleEditItem}
+              onDelete={handleDeleteItem}
+            />
+          )}
+
+          {/* Products (image 36 & 37) */}
+          {section === 'products' && (
+            <ProductsAdmin
+              items={sectionItems.products}
+              onOpenModal={openUploadModal}
+              onToggleActive={(id) =>
+                setSectionItems((p) => ({
+                  ...p,
+                  products: p.products.map((x) => (x.id === id ? { ...x, active: !x.active } : x)),
+                }))
+              }
+              onEdit={handleEditItem}
+              onDelete={handleDeleteItem}
+              onDuplicate={(item) => {
+                setSectionItems((p) => ({
+                  ...p,
+                  products: [{ ...item, id: `dup-${Date.now()}`, title: `${item.title} (Copy)` }, ...p.products],
+                }));
+                onShowToast('Product duplicated!');
+              }}
+            />
+          )}
+
+          {/* Customers (image 38 & 39) */}
+          {section === 'customers' && (
+            <CustomersAdmin
+              items={sectionItems.customers}
+              onOpenModal={openUploadModal}
+              onToggleActive={(id) =>
+                setSectionItems((p) => ({
+                  ...p,
+                  customers: p.customers.map((x) => (x.id === id ? { ...x, active: !x.active } : x)),
+                }))
+              }
+              onEdit={handleEditItem}
+              onDelete={handleDeleteItem}
+            />
+          )}
+
+          {/* Payments & Transactions (image 40 & 41) */}
+          {section === 'payments' && (
+            <PaymentsAdmin items={sectionItems.payments} onExportCsv={handleDownloadExcel} />
+          )}
+
+          {/* Catering Management (image 42 & 43) */}
           {section === 'catering' && (
-            <div className="adm-stack">
-              <div className="adm-panel-card">
-                <div className="adm-panel-head">
-                  <span><UtensilsCrossed size={16} /> Catering Menu Items ({cateringMenu.length})</span>
-                  <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
-                </div>
-
-                <form className="adm-crud-form" onSubmit={handleAddCateringItem}>
-                  <input
-                    required
-                    value={catName}
-                    onChange={(e) => setCatName(e.target.value)}
-                    placeholder="Catering Menu Name..."
-                    className="addr-input"
-                  />
-                  <input
-                    required
-                    type="number"
-                    value={catPrice}
-                    onChange={(e) => setCatPrice(e.target.value)}
-                    placeholder="Price / Plate (₹)"
-                    className="addr-input"
-                  />
-                  <input
-                    value={catDesc}
-                    onChange={(e) => setCatDesc(e.target.value)}
-                    placeholder="Menu items included..."
-                    className="addr-input"
-                  />
-                  <label className="adm-upload-btn">
-                    <Upload size={14} />
-                    <span>{editingCatId ? 'Change Image' : 'Upload Image'}</span>
-                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageFile(e, setCatImg)} />
-                  </label>
-                  <button type="submit" className="adm-grow-btn">
-                    <PlusCircle size={14} /> {editingCatId ? 'Save Changes' : 'Add Menu Item'}
-                  </button>
-                  {editingCatId && (
-                    <button
-                      type="button"
-                      className="adm-cancel-btn"
-                      onClick={() => {
-                        setEditingCatId(null);
-                        setCatName('');
-                        setCatPrice('');
-                        setCatDesc('');
-                        setCatImg('/images/catering-bg.png');
-                      }}
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </form>
-
-                <div className="adm-table-list">
-                  {cateringMenu.map((item) => (
-                    <div key={item.id} className="adm-list-row">
-                      <img src={item.image} alt={item.name} className="adm-row-img" />
-                      <div style={{ flex: 1 }}>
-                        <strong className="adm-row-title">{item.name}</strong>
-                        <div className="adm-sub">₹{item.pricePerPlate}/plate &bull; {item.desc}</div>
-                      </div>
-                      <div className="adm-row-actions">
-                        <button
-                          type="button"
-                          className="adm-edit-btn"
-                          onClick={() => handleEditCateringItem(item)}
-                        >
-                          <Pencil size={14} /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="adm-del-btn"
-                          onClick={() => {
-                            onUpdateCateringMenu(cateringMenu.filter((x) => x.id !== item.id));
-                            if (editingCatId === item.id) setEditingCatId(null);
-                            onShowToast('Catering item removed');
-                          }}
-                        >
-                          <Trash2 size={14} /> Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="adm-panel-card">
-                <div className="adm-panel-head">
-                  <span>Event Bookings ({cateringBookings.length})</span>
-                </div>
-                <div className="adm-table-list">
-                  {cateringBookings.map((b) => (
-                    <div key={b.id} className="adm-list-row">
-                      <div style={{ flex: 1 }}>
-                        <strong className="adm-row-title">#{b.id} &bull; {b.eventType} ({b.guests} Guests)</strong>
-                        <div className="adm-sub">
-                          {b.eventDate} at {b.eventTime} &bull; {b.venue} &bull; Advance Paid: ₹{b.advanceAmount}
-                        </div>
-                      </div>
-                      <span className="addr-default-badge">Booked</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+            <CateringAdmin
+              cateringMenu={cateringMenu}
+              bookings={cateringBookings}
+              onAddMenu={(m) => {
+                onUpdateCateringMenu([{ id: `cm-${Date.now()}`, image: '/images/catering-bg.png', ...m }, ...cateringMenu]);
+                onShowToast('Catering menu item added!');
+              }}
+              onEditMenu={(m) => {
+                onUpdateCateringMenu(cateringMenu.map((x) => (x.id === m.id ? { ...x, ...m } : x)));
+                onShowToast('Catering menu updated!');
+              }}
+              onDeleteMenu={(id) => {
+                onUpdateCateringMenu(cateringMenu.filter((x) => x.id !== id));
+                onShowToast('Catering item deleted');
+              }}
+            />
           )}
 
-          {/* Staff Management: Create Staff & Role-Based Access */}
+          {/* Staff Management /staff (image 47) */}
           {section === 'staff' && (
-            <div className="adm-panel-card">
-              <div className="adm-panel-head">
-                <span><UserCog size={16} /> Staff Management &amp; Role-Based Access ({staffList.length})</span>
-                <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
-              </div>
-
-              <form className="adm-staff-form" onSubmit={handleCreateStaff}>
-                <div className="adm-inline-form" style={{ marginBottom: 8 }}>
-                  <input
-                    required
-                    value={staffName}
-                    onChange={(e) => setStaffName(e.target.value)}
-                    placeholder="Staff Full Name"
-                    className="addr-input"
-                  />
-                  <input
-                    value={staffContact}
-                    onChange={(e) => setStaffContact(e.target.value)}
-                    placeholder="Phone or Email"
-                    className="addr-input"
-                  />
-                  <select
-                    value={staffRole}
-                    onChange={(e) => setStaffRole(e.target.value)}
-                    className="addr-input"
-                  >
-                    <option>Super Admin</option>
-                    <option>Store Manager</option>
-                    <option>Order &amp; Packing Staff</option>
-                    <option>Support Executive</option>
-                    <option>Delivery Partner</option>
-                  </select>
-                </div>
-
-                <div className="adm-perm-title">
-                  <ShieldCheck size={14} color="#3b7a1e" /> Role Permissions:
-                </div>
-                <div className="adm-perm-grid">
-                  {STAFF_PERMISSIONS.map((perm) => (
-                    <label key={perm} className="adm-perm-chip">
-                      <input
-                        type="checkbox"
-                        checked={staffPerms.includes(perm)}
-                        onChange={() => toggleStaffPerm(perm)}
-                      />
-                      <span>{perm}</span>
-                    </label>
-                  ))}
-                </div>
-
-                <button type="submit" className="adm-grow-btn" style={{ marginTop: 8 }}>
-                  <PlusCircle size={14} /> Create Staff Member
-                </button>
-              </form>
-
-              <div className="adm-table-list">
-                {staffList.map((s) => (
-                  <div key={s.id} className="adm-list-row">
-                    <div style={{ flex: 1 }}>
-                      <strong className="adm-row-title">{s.name} &bull; <span className="addr-default-badge">{s.role}</span></strong>
-                      <div className="adm-sub">{s.contact}</div>
-                      <div className="adm-perm-tags">
-                        {s.permissions.map((p) => (
-                          <span key={p} className="adm-perm-pill">{p}</span>
-                        ))}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className="adm-del-btn"
-                      onClick={() => {
-                        setStaffList((prev) => prev.filter((x) => x.id !== s.id));
-                        onShowToast('Staff removed');
-                      }}
-                    >
-                      <Trash2 size={14} /> Remove
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <StaffAdmin
+              staffList={staffList}
+              onCreateStaff={(s) => {
+                setStaffList((prev) => [s, ...prev]);
+                onShowToast('Staff member added!');
+              }}
+              onDeleteStaff={(id) => {
+                setStaffList((prev) => prev.filter((x) => x.id !== id));
+                onShowToast('Staff removed');
+              }}
+            />
           )}
 
-          {/* Customer Support: Live Chat + Issue Tickets with Resolve & Answer */}
+          {/* Customer Support (image 44 & 45) */}
           {section === 'support' && (
-            <div className="adm-stack">
-              <div className="adm-panel-card">
-                <div className="adm-panel-head">
-                  <span><Headphones size={16} /> Customer Support Live Chat</span>
-                  <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
-                </div>
-                <div className="adm-chat-box">
-                  {supportMessages.map((m) => (
-                    <div key={m.id} className={`sup-bubble-row ${m.sender === 'admin' ? 'user' : 'admin'}`}>
-                      <div className={`sup-bubble ${m.sender === 'admin' ? 'user' : 'admin'}`}>
-                        <div>{m.text}</div>
-                        <div className="sup-bubble-meta">{m.sender.toUpperCase()} &bull; {m.time}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <form className="adm-inline-form" onSubmit={handleSendAdminChat}>
-                  <input
-                    value={chatReply}
-                    onChange={(e) => setChatReply(e.target.value)}
-                    placeholder="Reply to customer as Admin..."
-                    className="addr-input"
-                  />
-                  <button type="submit" className="adm-grow-btn">
-                    <Send size={14} /> Send
-                  </button>
-                </form>
-              </div>
+            <SupportAdmin
+              tickets={tickets}
+              onResolveTicket={(id, ans) => {
+                onResolveTicket(id, ans);
+                onShowToast(`Ticket ${id} resolved!`);
+              }}
+              supportMessages={supportMessages}
+              onSendChat={(txt) => {
+                const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const next = [...supportMessages, { id: `adm-${Date.now()}`, sender: 'admin', text: txt.trim(), time: nowTime }];
+                setSupportMessages(next);
+                try { localStorage.setItem('organic_bandi_support_chat', JSON.stringify(next)); } catch { /* ignore */ }
+                onShowToast('Reply sent!');
+              }}
+            />
+          )}
 
-              <div className="adm-panel-card">
-                <div className="adm-panel-head">
-                  <span>Issue Related Tickets ({tickets.length})</span>
-                </div>
-                <div className="adm-table-list">
-                  {tickets.map((t) => (
-                    <div key={t.id} className="adm-list-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                        <strong className="adm-row-title">{t.id} &bull; {t.subject}</strong>
-                        <span className="addr-default-badge">{t.status}</span>
-                      </div>
-                      {t.answer ? (
-                        <div className="adm-sub" style={{ color: '#3b7a1e', fontWeight: 600 }}>
-                          <CheckCircle2 size={12} style={{ display: 'inline', marginRight: 4 }} />
-                          Answer: {t.answer}
-                        </div>
-                      ) : (
-                        <div className="adm-inline-form" style={{ marginBottom: 0, marginTop: 6 }}>
-                          <input
-                            value={ticketAnswers[t.id] || ''}
-                            onChange={(e) =>
-                              setTicketAnswers((prev) => ({ ...prev, [t.id]: e.target.value }))
-                            }
-                            placeholder="Write answer to resolve this issue..."
-                            className="addr-input"
-                          />
-                          <button
-                            type="button"
-                            className="adm-grow-btn"
-                            onClick={() => {
-                              const ans = (ticketAnswers[t.id] || '').trim() || 'Issue resolved by Organic Bandi Admin.';
-                              onResolveTicket(t.id, ans);
-                              onShowToast(`Ticket ${t.id} resolved!`);
-                            }}
-                          >
-                            Resolve &amp; Answer
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
+          {/* Ratings & Reviews (image 46) */}
+          {section === 'reviews' && (
+            <ReviewsAdmin
+              reviews={reviews}
+              onDeleteReview={(id) => {
+                setSectionItems((p) => ({ ...p, reviews: p.reviews.filter((r) => r.id !== id) }));
+                onShowToast('Review removed');
+              }}
+            />
           )}
 
           {/* Offers & Coupons (Proper Coupon Management) */}
@@ -1309,248 +1259,20 @@ export default function AdminPanel({
             </div>
           )}
 
-          {/* Website Settings (Simple Unified: Logo, Banner Post Content, Footer Address, Socials, Mail) */}
+          {/* Website Settings (image 48) */}
           {section === 'settings' && (
-            <div className="adm-panel-card">
-              <div className="adm-panel-head">
-                <span><Settings size={16} /> Website Settings</span>
-                <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
-              </div>
-
-              <form
-                className="adm-modal-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  onUpdateSettings(draftSettings);
-                  onShowToast('Website settings updated!');
-                }}
-              >
-                <div className="adm-modal-img-row">
-                  <img
-                    src={draftSettings.logo || '/images/logo-clean.png'}
-                    alt="Logo Preview"
-                    className="adm-modal-preview"
-                  />
-                  <label className="adm-upload-btn">
-                    <Upload size={14} />
-                    <span>Update Logo</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) =>
-                        handleImageFile(e, (url) => setDraftSettings((s) => ({ ...s, logo: url })))
-                      }
-                    />
-                  </label>
-                </div>
-
-                <div className="adm-modal-img-row">
-                  <img
-                    src={draftSettings.heroImage || '/images/hero-bg.png'}
-                    alt="Banner Preview"
-                    className="adm-modal-preview"
-                    style={{ width: 96, objectFit: 'cover' }}
-                  />
-                  <label className="adm-upload-btn">
-                    <Upload size={14} />
-                    <span>Update Banner Image</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      onChange={(e) =>
-                        handleImageFile(e, (url) =>
-                          setDraftSettings((s) => ({ ...s, heroImage: url }))
-                        )
-                      }
-                    />
-                  </label>
-                </div>
-
-                <label className="adm-modal-lbl">
-                  <span>Header Scrolling Advertisement Text</span>
-                  <input
-                    value={draftSettings.announcementText || ''}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, announcementText: e.target.value }))
-                    }
-                    placeholder="Enter scrolling ad text..."
-                    className="addr-input"
-                  />
-                </label>
-
-                <label className="adm-modal-lbl">
-                  <span>Banner Heading &amp; Post Content</span>
-                  <input
-                    value={draftSettings.heroTitleGreen}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, heroTitleGreen: e.target.value }))
-                    }
-                    placeholder="Hero Title Line 1"
-                    className="addr-input"
-                  />
-                  <input
-                    value={draftSettings.heroTitleBrown}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, heroTitleBrown: e.target.value }))
-                    }
-                    placeholder="Hero Title Line 2"
-                    className="addr-input"
-                  />
-                  <input
-                    value={draftSettings.heroSubtitle}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, heroSubtitle: e.target.value }))
-                    }
-                    placeholder="Banner Post Tagline"
-                    className="addr-input"
-                  />
-                </label>
-
-                <label className="adm-modal-lbl">
-                  <span>Update Footer Address</span>
-                  <input
-                    value={draftSettings.footerAddress}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, footerAddress: e.target.value }))
-                    }
-                    className="addr-input"
-                  />
-                </label>
-
-                <label className="adm-modal-lbl">
-                  <span>Update Mail</span>
-                  <input
-                    type="email"
-                    value={draftSettings.supportEmail}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, supportEmail: e.target.value }))
-                    }
-                    className="addr-input"
-                  />
-                </label>
-
-                <label className="adm-modal-lbl">
-                  <span>Update Social Media Links</span>
-                  <input
-                    value={draftSettings.instagram}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, instagram: e.target.value }))
-                    }
-                    placeholder="Instagram URL"
-                    className="addr-input"
-                  />
-                  <input
-                    value={draftSettings.facebook}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, facebook: e.target.value }))
-                    }
-                    placeholder="Facebook URL"
-                    className="addr-input"
-                  />
-                  <input
-                    value={draftSettings.youtube}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, youtube: e.target.value }))
-                    }
-                    placeholder="YouTube URL"
-                    className="addr-input"
-                  />
-                  <input
-                    value={draftSettings.whatsapp}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, whatsapp: e.target.value }))
-                    }
-                    placeholder="WhatsApp URL"
-                    className="addr-input"
-                  />
-                </label>
-
-                <label className="adm-modal-lbl">
-                  <span>Privacy Policy (Edit or Upload .txt)</span>
-                  <textarea
-                    rows={3}
-                    value={draftSettings.privacyPolicy}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, privacyPolicy: e.target.value }))
-                    }
-                    className="addr-input"
-                  />
-                  <label className="adm-upload-btn" style={{ alignSelf: 'flex-start' }}>
-                    <Upload size={13} /> Upload Privacy Policy File
-                    <input
-                      type="file"
-                      accept=".txt,.md"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        f.text().then((txt) => setDraftSettings((s) => ({ ...s, privacyPolicy: txt })));
-                      }}
-                    />
-                  </label>
-                </label>
-
-                <label className="adm-modal-lbl">
-                  <span>Terms &amp; Conditions (Edit or Upload .txt)</span>
-                  <textarea
-                    rows={3}
-                    value={draftSettings.termsConditions}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, termsConditions: e.target.value }))
-                    }
-                    className="addr-input"
-                  />
-                  <label className="adm-upload-btn" style={{ alignSelf: 'flex-start' }}>
-                    <Upload size={13} /> Upload Terms &amp; Conditions File
-                    <input
-                      type="file"
-                      accept=".txt,.md"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        f.text().then((txt) => setDraftSettings((s) => ({ ...s, termsConditions: txt })));
-                      }}
-                    />
-                  </label>
-                </label>
-
-                <label className="adm-modal-lbl">
-                  <span>Refund &amp; Return Policy (Edit or Upload .txt)</span>
-                  <textarea
-                    rows={3}
-                    value={draftSettings.refundPolicy}
-                    onChange={(e) =>
-                      setDraftSettings((s) => ({ ...s, refundPolicy: e.target.value }))
-                    }
-                    className="addr-input"
-                  />
-                  <label className="adm-upload-btn" style={{ alignSelf: 'flex-start' }}>
-                    <Upload size={13} /> Upload Refund &amp; Return File
-                    <input
-                      type="file"
-                      accept=".txt,.md"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        f.text().then((txt) => setDraftSettings((s) => ({ ...s, refundPolicy: txt })));
-                      }}
-                    />
-                  </label>
-                </label>
-
-                <button type="submit" className="adm-grow-btn" style={{ alignSelf: 'flex-start' }}>
-                  Save Website Settings
-                </button>
-              </form>
-            </div>
+            <WebsiteSettingsAdmin
+              settings={siteSettings}
+              onSaveSettings={(next) => {
+                onUpdateSettings(next);
+                onShowToast('Website settings saved!');
+              }}
+              onPreviewSite={onExitAdmin}
+            />
           )}
 
-          {/* Standard CRUD Sections (Hide Upload New on Payments & Transactions) */}
-          {!['dashboard', 'catering', 'staff', 'support', 'reports', 'settings', 'offers'].includes(section) && (
+          {/* Remaining CRUD Sections (Orders) */}
+          {!['dashboard', 'categories', 'products', 'customers', 'payments', 'catering', 'staff', 'support', 'reviews', 'reports', 'settings', 'offers'].includes(section) && (
             <div className="adm-panel-card">
               <div className="adm-panel-head">
                 <span>{activeNavMeta?.label} ({currentItems.length})</span>

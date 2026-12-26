@@ -140,8 +140,15 @@ export default function App() {
   const [isAdminMode, setIsAdminMode] = useState(
     () =>
       window.location.pathname.toLowerCase().startsWith('/admin') ||
-      window.location.hash === '#admin'
+      window.location.pathname.toLowerCase().startsWith('/staff') ||
+      window.location.hash === '#admin' ||
+      window.location.hash === '#staff'
   );
+  const initialAdminSection =
+    window.location.pathname.toLowerCase().startsWith('/staff') ||
+    window.location.hash === '#staff'
+      ? 'staff'
+      : 'dashboard';
 
   useEffect(() => {
     const fadeTimer = setTimeout(() => setSplashState('fading'), 1550);
@@ -423,6 +430,7 @@ export default function App() {
     return (
       <>
         <AdminPanel
+          initialSection={initialAdminSection}
           reviews={reviews}
           tickets={tickets}
           onResolveTicket={handleResolveTicket}
