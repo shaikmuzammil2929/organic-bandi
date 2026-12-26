@@ -149,7 +149,7 @@ export default function AdminPanel({
   const [section, setSection] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [timeframe, setTimeframe] = useState('Week');
-  const [dateRange, setDateRange] = useState('Last 7 Days');
+  const [selectedDate, setSelectedDate] = useState('2026-12-26');
 
   const [sectionItems, setSectionItems] = useState(() => ({
     ...INITIAL_SECTION_DATA,
@@ -472,7 +472,21 @@ export default function AdminPanel({
     onShowToast('Opening PDF print dialog...');
   };
 
-  const pts = SALES_POINTS[timeframe] || SALES_POINTS.Week;
+  const dateSeed = selectedDate
+    .split('-')
+    .reduce((acc, part) => acc + Number(part || 0), 0);
+  const scaleFactor = 0.85 + ((dateSeed % 7) * 0.05);
+  const dynRevenue = Math.round(145800 * scaleFactor).toLocaleString('en-IN');
+  const dynOrders = Math.round(1248 * scaleFactor).toLocaleString('en-IN');
+  const dynCustomers = Math.round(856 * scaleFactor).toLocaleString('en-IN');
+  const dynPending = Math.max(4, Math.round(24 * scaleFactor));
+  const dynSales = Math.round(380250 * scaleFactor).toLocaleString('en-IN');
+  const dynProfit = Math.round(329950 * scaleFactor).toLocaleString('en-IN');
+  const dynPeak = Math.round(32540 * scaleFactor).toLocaleString('en-IN');
+
+  const pts = (SALES_POINTS[timeframe] || SALES_POINTS.Week).map((v) =>
+    Number((v * scaleFactor).toFixed(1))
+  );
   const chartCoords = pts.map((v, i) => [40 + i * 70, 145 - (v / 35) * 125]);
   const linePath = chartCoords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
   const areaPath = `${linePath} L${chartCoords[chartCoords.length - 1][0]},150 L${chartCoords[0][0]},150 Z`;
@@ -578,46 +592,48 @@ export default function AdminPanel({
                     Welcome back! Here&apos;s what&apos;s happening with your store today.
                   </p>
                 </div>
-                <div className="adm-date-pill">
+                <label className="adm-date-pill" style={{ cursor: 'pointer' }}>
                   <Calendar size={14} color="#673b11" />
-                  <select
-                    value={dateRange}
-                    onChange={(e) => setDateRange(e.target.value)}
-                    aria-label="Date range"
-                  >
-                    <option>Last 7 Days</option>
-                    <option>Last 30 Days</option>
-                    <option>This Year</option>
-                  </select>
-                </div>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      setSelectedDate(e.target.value);
+                      onShowToast(`Dashboard updated for ${e.target.value}`);
+                    }}
+                    className="adm-date-input"
+                    aria-label="Select dashboard calendar date"
+                  />
+                </label>
               </div>
 
               <div className="adm-kpi-grid">
                 <div className="adm-kpi-card">
                   <div className="adm-kpi-icon green"><IndianRupee size={18} color="#fff" /></div>
                   <div className="adm-kpi-lbl">Total Revenue</div>
-                  <div className="adm-kpi-val">₹1,45,800</div>
+                  <div className="adm-kpi-val">₹{dynRevenue}</div>
                   <div className="adm-kpi-trend up"><TrendingUp size={12} /> 12%</div>
                 </div>
 
                 <div className="adm-kpi-card">
                   <div className="adm-kpi-icon brown"><ShoppingCart size={18} color="#fff" /></div>
                   <div className="adm-kpi-lbl">Total Orders</div>
-                  <div className="adm-kpi-val">1,248</div>
+                  <div className="adm-kpi-val">{dynOrders}</div>
                   <div className="adm-kpi-trend up"><TrendingUp size={12} /> 8%</div>
                 </div>
 
                 <div className="adm-kpi-card">
                   <div className="adm-kpi-icon green"><Users size={18} color="#fff" /></div>
                   <div className="adm-kpi-lbl">Total Customers</div>
-                  <div className="adm-kpi-val">856</div>
+                  <div className="adm-kpi-val">{dynCustomers}</div>
                   <div className="adm-kpi-trend up"><TrendingUp size={12} /> 14%</div>
                 </div>
 
                 <div className="adm-kpi-card">
                   <div className="adm-kpi-icon brown"><Hourglass size={18} color="#fff" /></div>
                   <div className="adm-kpi-lbl">Pending Orders</div>
-                  <div className="adm-kpi-val">24</div>
+                  <div className="adm-kpi-val">{dynPending}</div>
                   <div className="adm-kpi-trend up"><TrendingUp size={12} /> 2%</div>
                 </div>
 
@@ -660,11 +676,11 @@ export default function AdminPanel({
                     <div className="adm-sales-left">
                       <div className="adm-total-sales-box">
                         <div className="adm-ts-lbl">Total Sales</div>
-                        <div className="adm-ts-val">₹3,80,250</div>
+                        <div className="adm-ts-val">₹{dynSales}</div>
                         <div className="adm-ts-sub">&uarr; 16% vs last week</div>
                       </div>
                       <div className="adm-mini-metrics">
-                        <div><span>Total Orders</span><strong>1,248</strong></div>
+                        <div><span>Total Orders</span><strong>{dynOrders}</strong></div>
                         <div><span>New Customers</span><strong>124</strong></div>
                         <div><span>Avg. Order Value</span><strong>₹450</strong></div>
                       </div>
@@ -691,9 +707,9 @@ export default function AdminPanel({
                             </text>
                           </g>
                         ))}
-                        <rect x="285" y="4" width="70" height="26" rx="10" fill="#255810" />
-                        <text x="320" y="21" textAnchor="middle" fontSize="11" fill="#fff" fontWeight="700">
-                          ₹32,540
+                        <rect x="285" y="4" width="76" height="26" rx="10" fill="#255810" />
+                        <text x="323" y="21" textAnchor="middle" fontSize="11" fill="#fff" fontWeight="700">
+                          ₹{dynPeak}
                         </text>
                       </svg>
                     </div>
@@ -774,12 +790,12 @@ export default function AdminPanel({
                   </div>
                   <div className="adm-ba-grid">
                     <div className="adm-ba-box green">
-                      <div className="adm-ba-val">₹3,80,250</div>
+                      <div className="adm-ba-val">₹{dynSales}</div>
                       <div className="adm-ba-lbl">Total Sales</div>
                       <div className="adm-kpi-trend up">&uarr; 16%</div>
                     </div>
                     <div className="adm-ba-box cream">
-                      <div className="adm-ba-val">₹32,540</div>
+                      <div className="adm-ba-val">₹{dynPeak}</div>
                       <div className="adm-ba-lbl">Discounts</div>
                       <div className="adm-kpi-trend up">&uarr; 10%</div>
                     </div>
@@ -789,7 +805,7 @@ export default function AdminPanel({
                       <div className="adm-kpi-trend down">&darr; 4%</div>
                     </div>
                     <div className="adm-ba-box cream">
-                      <div className="adm-ba-val">₹3,29,950</div>
+                      <div className="adm-ba-val">₹{dynProfit}</div>
                       <div className="adm-ba-lbl">Profit</div>
                       <div className="adm-kpi-trend up">&uarr; 18%</div>
                     </div>
