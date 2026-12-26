@@ -368,10 +368,10 @@ img {
   color: #2b2620;
 }
 
-/* Home Quick Categories (4 columns) */
+/* Home All Categories (line-wise 3-column grid) */
 .quick-cat-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
 

@@ -11,9 +11,9 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import {
+  ALL_CATEGORIES,
   BOTTLE_PRODUCT_IDS,
   HOME_FAQS,
-  HOME_QUICK_CATEGORIES,
   PRODUCTS,
 } from '../data/mockData';
 import ProductCard from './ProductCard';
@@ -108,7 +108,7 @@ export default function HomeView({
         </div>
 
         <div className="quick-cat-grid">
-          {HOME_QUICK_CATEGORIES.map((cat) => (
+          {ALL_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               className="quick-cat-card"
@@ -120,8 +120,8 @@ export default function HomeView({
                 }
               }}
             >
-              <img src={cat.image} alt={cat.label} className="quick-cat-img" />
-              <span className="quick-cat-label">{cat.label}</span>
+              <img src={cat.image} alt={cat.title.replace(/\n/g, ' ')} className="quick-cat-img" />
+              <span className="quick-cat-label">{cat.title.replace(/\n/g, ' ')}</span>
             </button>
           ))}
         </div>

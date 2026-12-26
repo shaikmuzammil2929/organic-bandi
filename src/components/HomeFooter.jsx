@@ -1,4 +1,4 @@
-import { Instagram, Facebook, Youtube, MessageCircle, MapPin, Phone, Mail, Clock } from 'lucide-react';
+import { Instagram, Facebook, Youtube, MapPin, Mail, Clock } from 'lucide-react';
 import { ALL_CATEGORIES, BUSINESS_INFO } from '../data/mockData';
 
 export default function HomeFooter({
@@ -16,7 +16,6 @@ export default function HomeFooter({
     instagram: siteSettings?.instagram || BUSINESS_INFO.socials.instagram,
     facebook: siteSettings?.facebook || BUSINESS_INFO.socials.facebook,
     youtube: siteSettings?.youtube || BUSINESS_INFO.socials.youtube,
-    whatsapp: siteSettings?.whatsapp || BUSINESS_INFO.socials.whatsapp,
   };
   return (
     <footer className="home-footer">
@@ -45,10 +44,6 @@ export default function HomeFooter({
             <li>
               <MapPin size={14} />
               <span>{address}</span>
-            </li>
-            <li>
-              <Phone size={14} />
-              <a href={`tel:${BUSINESS_INFO.phone.replace(/\s+/g, '')}`}>{BUSINESS_INFO.phone}</a>
             </li>
             <li>
               <Mail size={14} />
@@ -118,15 +113,6 @@ export default function HomeFooter({
               className="hf-social-btn"
             >
               <Youtube size={17} />
-            </a>
-            <a
-              href={socials.whatsapp}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="WhatsApp"
-              className="hf-social-btn"
-            >
-              <MessageCircle size={17} />
             </a>
           </div>
         </div>
