@@ -4304,3 +4304,82 @@ img {
     transform: translateX(-50%);
   }
 }
+
+/* Hanging Floating Cart Icon */
+.floating-cart-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 92px;
+  z-index: 65;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(180deg, #754316 0%, #592e0a 100%);
+  color: #ffffff;
+  border: 2px solid #fffa9c;
+  padding: 8px 14px 8px 10px;
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(89, 46, 10, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.floating-cart-btn:active {
+  transform: scale(0.95);
+}
+
+.floating-cart-btn.bump {
+  animation: cartPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fc-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+}
+
+.fc-badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #3b7a1e;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #fffa9c;
+}
+
+.fc-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+
+.fc-label {
+  font-size: 10px;
+  color: #fffa9c;
+  font-weight: 700;
+}
+
+.fc-total {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+@keyframes cartPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.18) translateY(-6px); }
+  70% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}

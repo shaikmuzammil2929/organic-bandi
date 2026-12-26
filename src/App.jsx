@@ -135,6 +135,7 @@ export default function App() {
   const [activeOrderModal, setActiveOrderModal] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
+  const [cartBump, setCartBump] = useState(false);
   const [splashState, setSplashState] = useState('visible');
   const [isAdminMode, setIsAdminMode] = useState(
     () =>
@@ -265,6 +266,11 @@ export default function App() {
     showToast('Thank you! Your review has been published.');
   };
 
+  const triggerCartBump = () => {
+    setCartBump(true);
+    setTimeout(() => setCartBump(false), 550);
+  };
+
   const handleAddToCart = (product, qty = 1) => {
     setCart((prev) => {
       const existing = prev.find(
@@ -279,6 +285,7 @@ export default function App() {
       }
       return [...prev, { ...product, qty }];
     });
+    triggerCartBump();
     showToast(`${product.name} (${product.weight}) added to cart`);
   };
 
@@ -298,6 +305,7 @@ export default function App() {
       });
       return next;
     });
+    triggerCartBump();
     showToast(`${entries.length} products added to cart!`);
   };
 
@@ -611,6 +619,25 @@ export default function App() {
 
       <BottomNav activeTab={activeTab} onChangeTab={handleNavigate} />
 
+      {/* Hanging Floating Cart Icon */}
+      {cartCount > 0 && !checkoutItems && (
+        <button
+          type="button"
+          className={`floating-cart-btn ${cartBump ? 'bump' : ''}`}
+          onClick={() => setModal('cart')}
+          aria-label={`Open cart with ${cartCount} items`}
+        >
+          <span className="fc-icon-wrap">
+            <ShoppingCart size={20} color="#fffa9c" />
+            <span className="fc-badge">{cartCount}</span>
+          </span>
+          <span className="fc-meta">
+            <span className="fc-label">Cart</span>
+            <span className="fc-total">₹{cart.reduce((s, i) => s + i.price * i.qty, 0)}</span>
+          </span>
+        </button>
+      )}
+
       {/* Modals */}
       {modal && (
         <div className="modal-backdrop" onClick={() => setModal(null)}>
@@ -757,8 +784,25 @@ export default function App() {
                           <div style={{ flex: 1 }}>
                             <div style={{ fontSize: 13, fontWeight: 700 }}>{item.name}</div>
                             <div style={{ fontSize: 11.5, color: '#5c6356' }}>
-                              {item.weight} &bull; ₹{item.price} &times; {item.qty}
+                              {item.weight} &bull; ₹{item.price} &times; {item.qty} = <strong>₹{item.price * item.qty}</strong>
                             </div>
+                          </div>
+                          <div className="co-qty-pill" style={{ padding: '2px 6px', gap: 6 }}>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateCheckoutQty(key, -1)}
+                              aria-label="Decrease"
+                            >
+                              -
+                            </button>
+                            <span>{item.qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateCheckoutQty(key, 1)}
+                              aria-label="Increase"
+                            >
+                              +
+                            </button>
                           </div>
                           <button
                             onClick={() =>
