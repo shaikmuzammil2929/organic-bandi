@@ -12,11 +12,11 @@ import {
   Minus,
   Plus,
   PlusCircle,
-  Gift,
   Truck,
   Pencil,
   CheckCircle2,
   Smartphone,
+  BadgePercent,
 } from 'lucide-react';
 import { AVAILABLE_COUPONS } from '../data/mockData';
 
@@ -41,9 +41,8 @@ export default function CheckoutView({
   onViewOrders,
   onShowToast,
 }) {
-  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponCodeInput, setCouponCodeInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(AVAILABLE_COUPONS[0]);
-  const [useCoins, setUseCoins] = useState(false);
   const [selectedUpi, setSelectedUpi] = useState('gpay');
   const [upiId, setUpiId] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
@@ -52,8 +51,17 @@ export default function CheckoutView({
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const deliveryFee = subtotal > 0 ? 40 : 0;
   const couponDiscount = appliedCoupon ? Math.min(appliedCoupon.discount, subtotal) : 0;
-  const coinsDiscount = useCoins ? Math.min(62, Math.max(0, subtotal - couponDiscount)) : 0;
-  const totalPayable = Math.max(0, subtotal + deliveryFee - couponDiscount - coinsDiscount);
+  const totalPayable = Math.max(0, subtotal + deliveryFee - couponDiscount);
+
+  const handleManualCoupon = () => {
+    const code = couponCodeInput.trim().toUpperCase();
+    if (!code) return;
+    const found = AVAILABLE_COUPONS.find((c) => c.code === code);
+    const chosen = found || { code, discount: 20, desc: 'Promo discount applied' };
+    setAppliedCoupon(chosen);
+    setCouponCodeInput('');
+    onShowToast(`Coupon ${chosen.code} applied! Saved ₹${chosen.discount}`);
+  };
 
   const activeAddress =
     addresses.find((a) => a.id === selectedAddressId) || addresses[0];
@@ -193,17 +201,34 @@ export default function CheckoutView({
           })}
         </div>
 
-        {/* Apply Coupon & Reward Coins */}
-        <div className="co-perk-row" onClick={() => setCouponOpen((v) => !v)}>
-          <span className="co-perk-left">
-            <Tag size={16} color="#3b7a1e" /> Apply Coupon
-            {appliedCoupon && <span className="co-applied-tag">{appliedCoupon.code}</span>}
-          </span>
-          <span className="co-perk-right">Select Coupon &gt;</span>
-        </div>
+        {/* Grand Apply Coupon Section */}
+        <div className="co-coupon-grand">
+          <div className="co-cg-head">
+            <span className="co-cg-title">
+              <BadgePercent size={17} color="#3b7a1e" /> Apply Coupon &amp; Save
+            </span>
+            {appliedCoupon && (
+              <span className="co-cg-saved">
+                {appliedCoupon.code} &bull; -₹{couponDiscount}
+              </span>
+            )}
+          </div>
 
-        {couponOpen && (
-          <div className="co-coupon-list">
+          <div className="co-cg-input-row">
+            <Tag size={15} color="#673b11" />
+            <input
+              type="text"
+              value={couponCodeInput}
+              onChange={(e) => setCouponCodeInput(e.target.value.toUpperCase())}
+              placeholder="Enter promo code..."
+              className="co-coupon-input"
+            />
+            <button type="button" className="co-cg-apply" onClick={handleManualCoupon}>
+              Apply
+            </button>
+          </div>
+
+          <div className="co-coupon-list" style={{ paddingBottom: 0 }}>
             {AVAILABLE_COUPONS.map((c) => (
               <button
                 key={c.code}
@@ -211,7 +236,6 @@ export default function CheckoutView({
                 className={`co-coupon-chip ${appliedCoupon?.code === c.code ? 'active' : ''}`}
                 onClick={() => {
                   setAppliedCoupon(c);
-                  setCouponOpen(false);
                   onShowToast(`Applied ${c.code} (-₹${c.discount})`);
                 }}
               >
@@ -219,24 +243,6 @@ export default function CheckoutView({
               </button>
             ))}
           </div>
-        )}
-
-        <div className="co-perk-row" style={{ borderBottom: 'none', paddingBottom: 2 }}>
-          <span className="co-perk-left">
-            <Gift size={16} color="#3b7a1e" />
-            <div>
-              <div>Use Reward Coins</div>
-              <div className="co-coins-sub">You have 250 Coins (₹62.50)</div>
-            </div>
-          </span>
-          <button
-            type="button"
-            className={`co-switch ${useCoins ? 'on' : ''}`}
-            onClick={() => setUseCoins((v) => !v)}
-            aria-label="Toggle reward coins"
-          >
-            <span className="co-switch-knob" />
-          </button>
         </div>
       </div>
 
@@ -349,12 +355,6 @@ export default function CheckoutView({
             <span>Coupon Discount</span>
             <span>-₹{couponDiscount}</span>
           </div>
-          {coinsDiscount > 0 && (
-            <div className="co-bill-row discount">
-              <span>Reward Coins</span>
-              <span>-₹{coinsDiscount}</span>
-            </div>
-          )}
           <div className="co-bill-total">
             <span>Total Payable</span>
             <span>₹{totalPayable}</span>
