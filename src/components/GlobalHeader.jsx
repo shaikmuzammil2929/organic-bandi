@@ -1,11 +1,10 @@
-import { Menu, Search, Bell, ShoppingCart } from 'lucide-react';
+import { Menu, Search, ShoppingCart } from 'lucide-react';
 
 export default function GlobalHeader({
   cartCount = 0,
-  hasUnreadNotifications = true,
+  logoSrc,
   onOpenMenu,
   onOpenSearch,
-  onOpenNotifications,
   onOpenCart,
   onLogoClick,
 }) {
@@ -29,7 +28,7 @@ export default function GlobalHeader({
             aria-label="Organic Bandi Home"
           >
             <img
-              src="/images/logo-clean.png"
+              src={logoSrc || '/images/logo-clean.png'}
               onError={(e) => {
                 e.currentTarget.src = '/images/logo.png';
               }}
@@ -47,16 +46,6 @@ export default function GlobalHeader({
             aria-label="Search products"
           >
             <Search size={23} strokeWidth={2.2} color="#321900" />
-          </button>
-
-          <button
-            type="button"
-            className="gh-icon-btn"
-            onClick={onOpenNotifications}
-            aria-label="Notifications"
-          >
-            <Bell size={23} strokeWidth={2.2} color="#321900" />
-            {hasUnreadNotifications && <span className="gh-notif-dot" />}
           </button>
 
           <button

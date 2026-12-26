@@ -863,3 +863,88 @@
   gap: 8px;
   margin-top: 6px;
 }
+
+.adm-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.adm-staff-form {
+  background: #faf7ed;
+  border: 1px solid #ebe3cc;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.adm-perm-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #673b11;
+  margin-bottom: 6px;
+}
+
+.adm-perm-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.adm-perm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ffffff;
+  border: 1px solid #dfd7c0;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adm-perm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.adm-perm-pill {
+  background: #fffa9c;
+  color: #673b11;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.adm-rep-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.adm-rep-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.adm-rep-track {
+  height: 9px;
+  background: #f0ebe0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.adm-rep-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b7a1e 0%, #68b434 100%);
+  border-radius: 999px;
+}

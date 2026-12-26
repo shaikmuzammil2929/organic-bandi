@@ -60,10 +60,7 @@ function getAdminReply(text) {
   return 'Thank you for messaging Organic Bandi Admin! Our support executive is reviewing your query and will assist you right here.';
 }
 
-export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
-  const [tickets, setTickets] = useState([
-    { id: 'TKT-1042', subject: 'Delivery timing enquiry', status: 'Resolved' },
-  ]);
+export default function SupportView({ tickets, onRaiseTicket, onBack, onOpenOrders, onShowToast }) {
   const [showTicketForm, setShowTicketForm] = useState(false);
   const [ticketSubject, setTicketSubject] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
@@ -122,15 +119,10 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
   const handleRaiseTicket = (e) => {
     e.preventDefault();
     if (!ticketSubject.trim()) return;
-    const newTkt = {
-      id: `TKT-${Math.floor(1043 + Math.random() * 900)}`,
-      subject: ticketSubject.trim(),
-      status: 'Open',
-    };
-    setTickets((prev) => [newTkt, ...prev]);
+    const newId = onRaiseTicket(ticketSubject.trim());
     setTicketSubject('');
     setShowTicketForm(false);
-    onShowToast(`Ticket ${newTkt.id} raised!`);
+    onShowToast(`Ticket ${newId} raised!`);
   };
 
   if (chatOpen) {
@@ -335,9 +327,16 @@ export default function SupportView({ onBack, onOpenOrders, onShowToast }) {
         </div>
         <div className="sup-tickets-list">
           {tickets.map((t) => (
-            <div key={t.id} className="sup-ticket-row">
-              <span><strong>{t.id}</strong> &bull; {t.subject}</span>
-              <span className="sup-ticket-badge">{t.status}</span>
+            <div key={t.id} className="sup-ticket-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 3 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span><strong>{t.id}</strong> &bull; {t.subject}</span>
+                <span className="sup-ticket-badge">{t.status}</span>
+              </div>
+              {t.answer && (
+                <div style={{ fontSize: 11, color: '#3b7a1e', fontWeight: 600 }}>
+                  Admin Reply: {t.answer}
+                </div>
+              )}
             </div>
           ))}
         </div>

@@ -2,19 +2,29 @@ import { Instagram, Facebook, Youtube, MessageCircle, MapPin, Phone, Mail, Clock
 import { ALL_CATEGORIES, BUSINESS_INFO } from '../data/mockData';
 
 export default function HomeFooter({
+  siteSettings,
   onNavigate,
   onSelectCategory,
   onOpenPolicy,
   onScrollToFaq,
   onOpenCatering,
 }) {
+  const address = siteSettings?.footerAddress || BUSINESS_INFO.address;
+  const email = siteSettings?.supportEmail || BUSINESS_INFO.email;
+  const logo = siteSettings?.logo || '/images/logo-clean.png';
+  const socials = {
+    instagram: siteSettings?.instagram || BUSINESS_INFO.socials.instagram,
+    facebook: siteSettings?.facebook || BUSINESS_INFO.socials.facebook,
+    youtube: siteSettings?.youtube || BUSINESS_INFO.socials.youtube,
+    whatsapp: siteSettings?.whatsapp || BUSINESS_INFO.socials.whatsapp,
+  };
   return (
     <footer className="home-footer">
       <div className="hf-grid">
         {/* Column 1 - Organic Bandi */}
         <div className="hf-col">
           <img
-            src="/images/logo-clean.png"
+            src={logo}
             onError={(e) => {
               e.currentTarget.src = '/images/logo.png';
             }}
@@ -34,7 +44,7 @@ export default function HomeFooter({
           <ul className="hf-contact-list">
             <li>
               <MapPin size={14} />
-              <span>{BUSINESS_INFO.address}</span>
+              <span>{address}</span>
             </li>
             <li>
               <Phone size={14} />
@@ -42,7 +52,7 @@ export default function HomeFooter({
             </li>
             <li>
               <Mail size={14} />
-              <a href={`mailto:${BUSINESS_INFO.email}`}>{BUSINESS_INFO.email}</a>
+              <a href={`mailto:${email}`}>{email}</a>
             </li>
             <li>
               <Clock size={14} />
@@ -83,7 +93,7 @@ export default function HomeFooter({
           <h3 className="hf-heading">Follow Us</h3>
           <div className="hf-socials">
             <a
-              href={BUSINESS_INFO.socials.instagram}
+              href={socials.instagram}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
@@ -92,7 +102,7 @@ export default function HomeFooter({
               <Instagram size={17} />
             </a>
             <a
-              href={BUSINESS_INFO.socials.facebook}
+              href={socials.facebook}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
@@ -101,7 +111,7 @@ export default function HomeFooter({
               <Facebook size={17} />
             </a>
             <a
-              href={BUSINESS_INFO.socials.youtube}
+              href={socials.youtube}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="YouTube"
@@ -110,7 +120,7 @@ export default function HomeFooter({
               <Youtube size={17} />
             </a>
             <a
-              href={BUSINESS_INFO.socials.whatsapp}
+              href={socials.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"

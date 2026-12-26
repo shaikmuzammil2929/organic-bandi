@@ -5,7 +5,6 @@ import {
   Trash2,
   MapPin,
   ChevronDown,
-  Bell,
   Tag,
   Coins,
   Headphones,
@@ -16,7 +15,6 @@ import {
   Home,
   ShoppingBag,
   Info,
-  PhoneCall,
   ChevronRight,
   Package,
   LayoutGrid,
@@ -39,8 +37,10 @@ import ContactView from './components/ContactView';
 import AddressView from './components/AddressView';
 import SupportView from './components/SupportView';
 import AdminPanel from './components/AdminPanel';
+import CateringView, { DEFAULT_CATERING_MENU } from './components/CateringView';
 import {
   AVAILABLE_COUPONS,
+  BUSINESS_INFO,
   DEFAULT_REVIEWS,
   DELIVERY_LOCATIONS,
   ORDERS as INITIAL_ORDERS,
@@ -71,6 +71,49 @@ export default function App() {
   });
   const [addresses, setAddresses] = useState(SAVED_ADDRESSES);
   const [defaultAddressId, setDefaultAddressId] = useState(SAVED_ADDRESSES[0]?.id || 'addr-1');
+  const [cateringMenu, setCateringMenu] = useState(DEFAULT_CATERING_MENU);
+  const [cateringBookings, setCateringBookings] = useState([
+    {
+      id: 'CAT-4091',
+      eventType: 'Wedding / Reception',
+      eventDate: '2026-12-28',
+      eventTime: '12:30 PM',
+      guests: 100,
+      venue: 'Tellapur Convention Hall, Hyderabad',
+      advanceAmount: 9600,
+    },
+  ]);
+  const [tickets, setTickets] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_tickets');
+      return saved
+        ? JSON.parse(saved)
+        : [{ id: 'TKT-1042', subject: 'Delivery timing enquiry', status: 'Resolved', answer: 'Morning slot confirmed between 9 AM – 12 PM.' }];
+    } catch {
+      return [{ id: 'TKT-1042', subject: 'Delivery timing enquiry', status: 'Resolved', answer: 'Morning slot confirmed between 9 AM – 12 PM.' }];
+    }
+  });
+  const [siteSettings, setSiteSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_settings');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore
+    }
+    return {
+      logo: '/images/logo-clean.png',
+      heroImage: '/images/hero-bg.png',
+      heroTitleGreen: '100% Organic',
+      heroTitleBrown: 'Food & Groceries',
+      heroSubtitle: 'Fresh • Natural • Healthy',
+      footerAddress: BUSINESS_INFO.address,
+      supportEmail: BUSINESS_INFO.email,
+      instagram: BUSINESS_INFO.socials.instagram,
+      facebook: BUSINESS_INFO.socials.facebook,
+      youtube: BUSINESS_INFO.socials.youtube,
+      whatsapp: BUSINESS_INFO.socials.whatsapp,
+    };
+  });
   const [profile, setProfile] = useState(() => {
     const savedAvatar = localStorage.getItem('organic_bandi_avatar');
     return {
@@ -82,22 +125,6 @@ export default function App() {
   });
   const [modal, setModal] = useState(null);
   const [activeOrderModal, setActiveOrderModal] = useState(null);
-  const [notifications, setNotifications] = useState([
-    {
-      id: 'n1',
-      title: 'Fresh Harvest Arrived!',
-      body: 'Organic Brown Rice & Cold-Pressed Oils are back in stock.',
-      time: '10m ago',
-      unread: true,
-    },
-    {
-      id: 'n2',
-      title: 'Order #OB12455 Shipped',
-      body: 'Your Organic Snacks order is out for delivery in Tellapur.',
-      time: '2h ago',
-      unread: true,
-    },
-  ]);
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
   const [splashState, setSplashState] = useState('visible');
@@ -150,7 +177,44 @@ export default function App() {
   }, [splashState, activeTab, selectedCategory, selectedProduct, checkoutItems]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
-  const hasUnreadNotifications = notifications.some((n) => n.unread);
+
+  const handleRaiseTicket = (subject) => {
+    const newId = `TKT-${Math.floor(1043 + Math.random() * 900)}`;
+    const next = [{ id: newId, subject, status: 'Open', answer: '' }, ...tickets];
+    setTickets(next);
+    try {
+      localStorage.setItem('organic_bandi_tickets', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    return newId;
+  };
+
+  const handleResolveTicket = (id, answer) => {
+    const next = tickets.map((t) =>
+      t.id === id ? { ...t, status: 'Resolved', answer } : t
+    );
+    setTickets(next);
+    try {
+      localStorage.setItem('organic_bandi_tickets', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleUpdateSettings = (nextSettings) => {
+    setSiteSettings(nextSettings);
+    try {
+      localStorage.setItem('organic_bandi_settings', JSON.stringify(nextSettings));
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleBookCatering = (booking) => {
+    setCateringBookings((prev) => [booking, ...prev]);
+    showToast(`Catering #${booking.id} booked with advance!`);
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -343,8 +407,14 @@ export default function App() {
     return (
       <>
         <AdminPanel
-          orders={orders}
           reviews={reviews}
+          tickets={tickets}
+          onResolveTicket={handleResolveTicket}
+          cateringMenu={cateringMenu}
+          onUpdateCateringMenu={setCateringMenu}
+          cateringBookings={cateringBookings}
+          siteSettings={siteSettings}
+          onUpdateSettings={handleUpdateSettings}
           onExitAdmin={() => {
             setIsAdminMode(false);
             window.history.replaceState(null, '', '/');
@@ -364,10 +434,9 @@ export default function App() {
 
       <GlobalHeader
         cartCount={cartCount}
-        hasUnreadNotifications={hasUnreadNotifications}
+        logoSrc={siteSettings.logo}
         onOpenMenu={() => setModal('menu')}
         onOpenSearch={() => setModal('search')}
-        onOpenNotifications={() => setModal('notifications')}
         onOpenCart={() => setModal('cart')}
         onLogoClick={() => handleNavigate('home')}
       />
@@ -426,14 +495,24 @@ export default function App() {
               <HomeView
                 wishlist={wishlist}
                 reviews={reviews}
+                siteSettings={siteSettings}
                 onSubmitReview={handleSubmitReview}
                 onToggleWishlist={handleToggleWishlist}
                 onAddToCart={handleAddToCart}
                 onSelectProduct={handleOpenProduct}
                 onNavigate={handleNavigate}
                 onSelectCategory={handleSelectCategory}
-                onOpenCatering={() => setModal('catering')}
+                onOpenCatering={() => handleNavigate('catering')}
                 onOpenPolicy={(policyId) => setModal(policyId)}
+              />
+            )}
+
+            {activeTab === 'catering' && (
+              <CateringView
+                cateringMenu={cateringMenu}
+                onBookCatering={handleBookCatering}
+                onBack={() => handleNavigate('home')}
+                onShowToast={showToast}
               />
             )}
 
@@ -510,6 +589,8 @@ export default function App() {
 
             {activeTab === 'support' && (
               <SupportView
+                tickets={tickets}
+                onRaiseTicket={handleRaiseTicket}
                 onBack={() => handleNavigate('home')}
                 onOpenOrders={() => handleNavigate('orders')}
                 onShowToast={showToast}

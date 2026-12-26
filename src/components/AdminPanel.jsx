@@ -6,14 +6,11 @@ import {
   Boxes,
   ShoppingCart,
   Users,
-  Truck,
   CreditCard,
   BadgePercent,
-  Image as ImageIcon,
   UtensilsCrossed,
   Headphones,
   Star,
-  Bell,
   BarChart3,
   UserCog,
   Settings,
@@ -33,12 +30,12 @@ import {
   Trash2,
   Pencil,
   Upload,
+  ShieldCheck,
+  CheckCircle2,
 } from 'lucide-react';
 import {
   ALL_CATEGORIES,
   AVAILABLE_COUPONS,
-  BUSINESS_INFO,
-  DELIVERY_LOCATIONS,
   PRODUCTS,
 } from '../data/mockData';
 
@@ -49,14 +46,11 @@ const ADMIN_NAV = [
   { id: 'inventory', label: 'Inventory', icon: Boxes },
   { id: 'orders', label: 'Orders', icon: ShoppingCart, badge: 24 },
   { id: 'customers', label: 'Customers', icon: Users },
-  { id: 'delivery', label: 'Delivery Management', icon: Truck },
   { id: 'payments', label: 'Payments & Transactions', icon: CreditCard },
   { id: 'offers', label: 'Offers & Coupons', icon: BadgePercent },
-  { id: 'banners', label: 'Home Page & Banners', icon: ImageIcon },
   { id: 'catering', label: 'Catering Management', icon: UtensilsCrossed },
   { id: 'support', label: 'Customer Support', icon: Headphones },
   { id: 'reviews', label: 'Ratings & Reviews', icon: Star },
-  { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'staff', label: 'Staff Management', icon: UserCog },
   { id: 'settings', label: 'Website Settings', icon: Settings },
@@ -93,12 +87,6 @@ const INITIAL_SECTION_DATA = {
     { id: 'cust-2', title: 'Ananya Reddy', subtitle: 'ananya@gmail.com • 8 Orders • Gachibowli', image: '/images/avatar-priya.jpg' },
     { id: 'cust-3', title: 'Karthik Rao', subtitle: 'karthik@gmail.com • 5 Orders • Kondapur', image: '/images/avatar-priya.jpg' },
   ],
-  delivery: DELIVERY_LOCATIONS.map((loc, idx) => ({
-    id: `del-${idx}`,
-    title: loc,
-    subtitle: 'Standard (2–3 Days) • Active Zone',
-    image: '/images/hero-bg.png',
-  })),
   payments: [
     { id: 'pay-1', title: 'TXN #UPI99412 • ₹520', subtitle: 'Google Pay (UPI) • Success • #OB1287', image: '/images/prod-brown-rice.jpg' },
     { id: 'pay-2', title: 'TXN #UPI99409 • ₹760', subtitle: 'PhonePe (UPI) • Success • #OB1286', image: '/images/prod-mixed-nuts.jpg' },
@@ -110,31 +98,32 @@ const INITIAL_SECTION_DATA = {
     subtitle: c.desc,
     image: '/images/cat-groceries.jpg',
   })),
-  banners: [
-    { id: 'ban-1', title: 'Home Hero Banner', subtitle: '100% Organic Food & Groceries', image: '/images/hero-bg.png' },
-    { id: 'ban-2', title: 'Organic Catering Banner', subtitle: 'Weddings • Parties • Corporate Events', image: '/images/catering-bg.png' },
-  ],
-  catering: [
-    { id: 'catg-1', title: 'Wedding Sadhya (100 Pax)', subtitle: 'Ramesh Naidu • 28 Dec 2026 • Confirmed', image: '/images/catering-bg.png' },
-    { id: 'catg-2', title: 'Corporate Wellness Lunch (50 Pax)', subtitle: 'Tech Park • 30 Dec 2026 • Pending', image: '/images/cat-catering.jpg' },
-  ],
-  notifications: [
-    { id: 'not-1', title: 'Fresh Harvest Arrived!', subtitle: 'Sent to all customers • 10m ago', image: '/images/hero-bg.png' },
-    { id: 'not-2', title: 'Weekend Offer ORGANIC20', subtitle: 'Active push notification', image: '/images/cat-groceries.jpg' },
-  ],
-  reports: [
-    { id: 'rep-1', title: 'Monthly Sales Report', subtitle: 'Total Sales: ₹3,80,250 • Profit: ₹3,29,950', image: '/images/hero-bg.png' },
-    { id: 'rep-2', title: 'Top Category: Organic Groceries', subtitle: '42% of total revenue', image: '/images/cat-groceries.jpg' },
-  ],
-  staff: [
-    { id: 'stf-1', title: 'Suresh Kumar • Store Manager', subtitle: 'Tellapur Hub • Active', image: '/images/avatar-priya.jpg' },
-    { id: 'stf-2', title: 'Ravi Teja • Delivery Lead', subtitle: 'Hyderabad West • Active', image: '/images/avatar-priya.jpg' },
-  ],
-  settings: [
-    { id: 'set-1', title: 'Store Name & Tagline', subtitle: `${BUSINESS_INFO.name} — ${BUSINESS_INFO.tagline}`, image: '/images/logo.png' },
-    { id: 'set-2', title: 'Contact & Hours', subtitle: `${BUSINESS_INFO.phone} • ${BUSINESS_INFO.hours}`, image: '/images/logo.png' },
-  ],
 };
+
+const STAFF_PERMISSIONS = [
+  'Manage Products',
+  'Manage Orders',
+  'View Analytics',
+  'Customer Support',
+  'Website Settings',
+];
+
+const INITIAL_STAFF = [
+  {
+    id: 'stf-1',
+    name: 'Suresh Kumar',
+    contact: '+91 98480 11223',
+    role: 'Store Manager',
+    permissions: ['Manage Products', 'Manage Orders', 'View Analytics'],
+  },
+  {
+    id: 'stf-2',
+    name: 'Kavya Reddy',
+    contact: 'support@organicbandi.in',
+    role: 'Support Executive',
+    permissions: ['Customer Support', 'Manage Orders'],
+  },
+];
 
 const SALES_POINTS = {
   Week: [14, 19, 15.5, 22, 30, 27.5, 22],
@@ -144,6 +133,13 @@ const SALES_POINTS = {
 
 export default function AdminPanel({
   reviews,
+  tickets,
+  onResolveTicket,
+  cateringMenu,
+  onUpdateCateringMenu,
+  cateringBookings,
+  siteSettings,
+  onUpdateSettings,
   onExitAdmin,
   onShowToast,
 }) {
@@ -162,7 +158,7 @@ export default function AdminPanel({
     })),
   }));
 
-  // Modal state for Upload New & Edit across all sections
+  // Generic Upload New / Edit Modal state
   const [crudModalOpen, setCrudModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formTitle, setFormTitle] = useState('');
@@ -170,8 +166,22 @@ export default function AdminPanel({
   const [formCategory, setFormCategory] = useState('Groceries');
   const [formImage, setFormImage] = useState('');
 
-  // Support Chat state
+  // Catering Menu form state
+  const [catName, setCatName] = useState('');
+  const [catPrice, setCatPrice] = useState('');
+  const [catDesc, setCatDesc] = useState('');
+  const [catImg, setCatImg] = useState('/images/catering-bg.png');
+
+  // Staff Management state
+  const [staffList, setStaffList] = useState(INITIAL_STAFF);
+  const [staffName, setStaffName] = useState('');
+  const [staffContact, setStaffContact] = useState('');
+  const [staffRole, setStaffRole] = useState('Store Manager');
+  const [staffPerms, setStaffPerms] = useState(['Manage Products', 'Manage Orders']);
+
+  // Support Chat & Ticket Resolve state
   const [chatReply, setChatReply] = useState('');
+  const [ticketAnswers, setTicketAnswers] = useState({});
   const [supportMessages, setSupportMessages] = useState(() => {
     try {
       const saved = localStorage.getItem('organic_bandi_support_chat');
@@ -190,15 +200,14 @@ export default function AdminPanel({
     }
   });
 
+  // Website Settings local draft
+  const [draftSettings, setDraftSettings] = useState(siteSettings);
+
   const handleNavClick = (id) => {
     setSection(id);
     setSidebarOpen(false);
     setCrudModalOpen(false);
     setEditingId(null);
-    setFormTitle('');
-    setFormSubtitle('');
-    setFormCategory('Groceries');
-    setFormImage('');
   };
 
   const openUploadModal = () => {
@@ -210,13 +219,13 @@ export default function AdminPanel({
     setCrudModalOpen(true);
   };
 
-  const handleImageUpload = (e) => {
+  const handleImageFile = (e, setter) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setFormImage(reader.result);
+        setter(reader.result);
       }
     };
     reader.readAsDataURL(file);
@@ -256,9 +265,6 @@ export default function AdminPanel({
 
     setCrudModalOpen(false);
     setEditingId(null);
-    setFormTitle('');
-    setFormSubtitle('');
-    setFormImage('');
   };
 
   const handleEditItem = (item) => {
@@ -275,13 +281,48 @@ export default function AdminPanel({
       ...prev,
       [section]: (prev[section] || []).filter((item) => item.id !== id),
     }));
-    if (editingId === id) {
-      setEditingId(null);
-      setFormTitle('');
-      setFormSubtitle('');
-      setFormImage('');
-    }
     onShowToast('Item deleted');
+  };
+
+  const handleAddCateringItem = (e) => {
+    e.preventDefault();
+    if (!catName.trim() || !catPrice) return;
+    const nextItem = {
+      id: `cm-${Date.now()}`,
+      name: catName.trim(),
+      desc: catDesc.trim() || '100% Organic freshly prepared catering menu',
+      pricePerPlate: Number(catPrice),
+      image: catImg || '/images/catering-bg.png',
+    };
+    onUpdateCateringMenu([nextItem, ...cateringMenu]);
+    setCatName('');
+    setCatPrice('');
+    setCatDesc('');
+    onShowToast('Catering menu item added!');
+  };
+
+  const toggleStaffPerm = (perm) => {
+    setStaffPerms((prev) =>
+      prev.includes(perm) ? prev.filter((p) => p !== perm) : [...prev, perm]
+    );
+  };
+
+  const handleCreateStaff = (e) => {
+    e.preventDefault();
+    if (!staffName.trim()) return;
+    setStaffList((prev) => [
+      {
+        id: `stf-${Date.now()}`,
+        name: staffName.trim(),
+        contact: staffContact.trim() || 'staff@organicbandi.in',
+        role: staffRole,
+        permissions: staffPerms,
+      },
+      ...prev,
+    ]);
+    setStaffName('');
+    setStaffContact('');
+    onShowToast('Staff member created with role-based access!');
   };
 
   const handleSendAdminChat = (e) => {
@@ -320,7 +361,7 @@ export default function AdminPanel({
       <aside className={`adm-sidebar ${sidebarOpen ? 'open' : ''}`}>
         <div className="adm-sb-logo-box">
           <img
-            src="/images/logo-clean.png"
+            src={siteSettings.logo || '/images/logo-clean.png'}
             onError={(e) => {
               e.currentTarget.src = '/images/logo.png';
             }}
@@ -358,7 +399,7 @@ export default function AdminPanel({
 
         <div className="adm-sb-footer-card">
           <img
-            src="/images/logo-clean.png"
+            src={siteSettings.logo || '/images/logo-clean.png'}
             onError={(e) => {
               e.currentTarget.src = '/images/logo.png';
             }}
@@ -389,15 +430,6 @@ export default function AdminPanel({
           <div className="adm-tb-right">
             <button
               type="button"
-              className="adm-tb-bell"
-              onClick={() => handleNavClick('notifications')}
-              aria-label="Notifications"
-            >
-              <Bell size={20} color="#673b11" />
-              <span className="adm-tb-dot" />
-            </button>
-            <button
-              type="button"
               className="adm-profile-pill"
               onClick={() => handleNavClick('staff')}
             >
@@ -408,7 +440,7 @@ export default function AdminPanel({
         </header>
 
         <main className="adm-content">
-          {section === 'dashboard' ? (
+          {section === 'dashboard' && (
             <>
               <div className="adm-page-head">
                 <div>
@@ -564,9 +596,9 @@ export default function AdminPanel({
                       <span>Manage Orders</span>
                       <ChevronRight size={16} />
                     </button>
-                    <button type="button" className="adm-qa-btn" onClick={() => handleNavClick('banners')}>
-                      <ImageIcon size={17} color="#3b7a1e" />
-                      <span>Update Banners</span>
+                    <button type="button" className="adm-qa-btn" onClick={() => handleNavClick('settings')}>
+                      <Settings size={17} color="#3b7a1e" />
+                      <span>Website Settings</span>
                       <ChevronRight size={16} />
                     </button>
                   </div>
@@ -651,36 +683,468 @@ export default function AdminPanel({
                 </button>
               </div>
             </>
-          ) : section === 'support' ? (
+          )}
+
+          {/* Catering Management: Menu List + Event Bookings */}
+          {section === 'catering' && (
+            <div className="adm-stack">
+              <div className="adm-panel-card">
+                <div className="adm-panel-head">
+                  <span><UtensilsCrossed size={16} /> Catering Menu Items ({cateringMenu.length})</span>
+                  <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
+                </div>
+
+                <form className="adm-crud-form" onSubmit={handleAddCateringItem}>
+                  <input
+                    required
+                    value={catName}
+                    onChange={(e) => setCatName(e.target.value)}
+                    placeholder="Catering Menu Name..."
+                    className="addr-input"
+                  />
+                  <input
+                    required
+                    type="number"
+                    value={catPrice}
+                    onChange={(e) => setCatPrice(e.target.value)}
+                    placeholder="Price / Plate (₹)"
+                    className="addr-input"
+                  />
+                  <input
+                    value={catDesc}
+                    onChange={(e) => setCatDesc(e.target.value)}
+                    placeholder="Menu items included..."
+                    className="addr-input"
+                  />
+                  <label className="adm-upload-btn">
+                    <Upload size={14} />
+                    <span>Upload Image</span>
+                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageFile(e, setCatImg)} />
+                  </label>
+                  <button type="submit" className="adm-grow-btn">
+                    <PlusCircle size={14} /> Add Menu Item
+                  </button>
+                </form>
+
+                <div className="adm-table-list">
+                  {cateringMenu.map((item) => (
+                    <div key={item.id} className="adm-list-row">
+                      <img src={item.image} alt={item.name} className="adm-row-img" />
+                      <div style={{ flex: 1 }}>
+                        <strong className="adm-row-title">{item.name}</strong>
+                        <div className="adm-sub">₹{item.pricePerPlate}/plate &bull; {item.desc}</div>
+                      </div>
+                      <button
+                        type="button"
+                        className="adm-del-btn"
+                        onClick={() => {
+                          onUpdateCateringMenu(cateringMenu.filter((x) => x.id !== item.id));
+                          onShowToast('Catering item removed');
+                        }}
+                      >
+                        <Trash2 size={14} /> Delete
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="adm-panel-card">
+                <div className="adm-panel-head">
+                  <span>Event Bookings ({cateringBookings.length})</span>
+                </div>
+                <div className="adm-table-list">
+                  {cateringBookings.map((b) => (
+                    <div key={b.id} className="adm-list-row">
+                      <div style={{ flex: 1 }}>
+                        <strong className="adm-row-title">#{b.id} &bull; {b.eventType} ({b.guests} Guests)</strong>
+                        <div className="adm-sub">
+                          {b.eventDate} at {b.eventTime} &bull; {b.venue} &bull; Advance Paid: ₹{b.advanceAmount}
+                        </div>
+                      </div>
+                      <span className="addr-default-badge">Booked</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Staff Management: Create Staff & Role-Based Access */}
+          {section === 'staff' && (
             <div className="adm-panel-card">
               <div className="adm-panel-head">
-                <span><Headphones size={16} /> Customer Support Live Chat</span>
+                <span><UserCog size={16} /> Staff Management &amp; Role-Based Access ({staffList.length})</span>
                 <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
               </div>
-              <div className="adm-chat-box">
-                {supportMessages.map((m) => (
-                  <div key={m.id} className={`sup-bubble-row ${m.sender === 'admin' ? 'user' : 'admin'}`}>
-                    <div className={`sup-bubble ${m.sender === 'admin' ? 'user' : 'admin'}`}>
-                      <div>{m.text}</div>
-                      <div className="sup-bubble-meta">{m.sender.toUpperCase()} &bull; {m.time}</div>
+
+              <form className="adm-staff-form" onSubmit={handleCreateStaff}>
+                <div className="adm-inline-form" style={{ marginBottom: 8 }}>
+                  <input
+                    required
+                    value={staffName}
+                    onChange={(e) => setStaffName(e.target.value)}
+                    placeholder="Staff Full Name"
+                    className="addr-input"
+                  />
+                  <input
+                    value={staffContact}
+                    onChange={(e) => setStaffContact(e.target.value)}
+                    placeholder="Phone or Email"
+                    className="addr-input"
+                  />
+                  <select
+                    value={staffRole}
+                    onChange={(e) => setStaffRole(e.target.value)}
+                    className="addr-input"
+                  >
+                    <option>Super Admin</option>
+                    <option>Store Manager</option>
+                    <option>Order &amp; Packing Staff</option>
+                    <option>Support Executive</option>
+                    <option>Delivery Partner</option>
+                  </select>
+                </div>
+
+                <div className="adm-perm-title">
+                  <ShieldCheck size={14} color="#3b7a1e" /> Role Permissions:
+                </div>
+                <div className="adm-perm-grid">
+                  {STAFF_PERMISSIONS.map((perm) => (
+                    <label key={perm} className="adm-perm-chip">
+                      <input
+                        type="checkbox"
+                        checked={staffPerms.includes(perm)}
+                        onChange={() => toggleStaffPerm(perm)}
+                      />
+                      <span>{perm}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <button type="submit" className="adm-grow-btn" style={{ marginTop: 8 }}>
+                  <PlusCircle size={14} /> Create Staff Member
+                </button>
+              </form>
+
+              <div className="adm-table-list">
+                {staffList.map((s) => (
+                  <div key={s.id} className="adm-list-row">
+                    <div style={{ flex: 1 }}>
+                      <strong className="adm-row-title">{s.name} &bull; <span className="addr-default-badge">{s.role}</span></strong>
+                      <div className="adm-sub">{s.contact}</div>
+                      <div className="adm-perm-tags">
+                        {s.permissions.map((p) => (
+                          <span key={p} className="adm-perm-pill">{p}</span>
+                        ))}
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      className="adm-del-btn"
+                      onClick={() => {
+                        setStaffList((prev) => prev.filter((x) => x.id !== s.id));
+                        onShowToast('Staff removed');
+                      }}
+                    >
+                      <Trash2 size={14} /> Remove
+                    </button>
                   </div>
                 ))}
               </div>
-              <form className="adm-inline-form" onSubmit={handleSendAdminChat}>
-                <input
-                  value={chatReply}
-                  onChange={(e) => setChatReply(e.target.value)}
-                  placeholder="Reply to customer as Admin..."
-                  className="addr-input"
-                />
-                <button type="submit" className="adm-grow-btn">
-                  <Send size={14} /> Send
+            </div>
+          )}
+
+          {/* Customer Support: Live Chat + Issue Tickets with Resolve & Answer */}
+          {section === 'support' && (
+            <div className="adm-stack">
+              <div className="adm-panel-card">
+                <div className="adm-panel-head">
+                  <span><Headphones size={16} /> Customer Support Live Chat</span>
+                  <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
+                </div>
+                <div className="adm-chat-box">
+                  {supportMessages.map((m) => (
+                    <div key={m.id} className={`sup-bubble-row ${m.sender === 'admin' ? 'user' : 'admin'}`}>
+                      <div className={`sup-bubble ${m.sender === 'admin' ? 'user' : 'admin'}`}>
+                        <div>{m.text}</div>
+                        <div className="sup-bubble-meta">{m.sender.toUpperCase()} &bull; {m.time}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <form className="adm-inline-form" onSubmit={handleSendAdminChat}>
+                  <input
+                    value={chatReply}
+                    onChange={(e) => setChatReply(e.target.value)}
+                    placeholder="Reply to customer as Admin..."
+                    className="addr-input"
+                  />
+                  <button type="submit" className="adm-grow-btn">
+                    <Send size={14} /> Send
+                  </button>
+                </form>
+              </div>
+
+              <div className="adm-panel-card">
+                <div className="adm-panel-head">
+                  <span>Issue Related Tickets ({tickets.length})</span>
+                </div>
+                <div className="adm-table-list">
+                  {tickets.map((t) => (
+                    <div key={t.id} className="adm-list-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                        <strong className="adm-row-title">{t.id} &bull; {t.subject}</strong>
+                        <span className="addr-default-badge">{t.status}</span>
+                      </div>
+                      {t.answer ? (
+                        <div className="adm-sub" style={{ color: '#3b7a1e', fontWeight: 600 }}>
+                          <CheckCircle2 size={12} style={{ display: 'inline', marginRight: 4 }} />
+                          Answer: {t.answer}
+                        </div>
+                      ) : (
+                        <div className="adm-inline-form" style={{ marginBottom: 0, marginTop: 6 }}>
+                          <input
+                            value={ticketAnswers[t.id] || ''}
+                            onChange={(e) =>
+                              setTicketAnswers((prev) => ({ ...prev, [t.id]: e.target.value }))
+                            }
+                            placeholder="Write answer to resolve this issue..."
+                            className="addr-input"
+                          />
+                          <button
+                            type="button"
+                            className="adm-grow-btn"
+                            onClick={() => {
+                              const ans = (ticketAnswers[t.id] || '').trim() || 'Issue resolved by Organic Bandi Admin.';
+                              onResolveTicket(t.id, ans);
+                              onShowToast(`Ticket ${t.id} resolved!`);
+                            }}
+                          >
+                            Resolve &amp; Answer
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Reports & Analytics (Real Metrics, No Generic Upload/Edit/Delete) */}
+          {section === 'reports' && (
+            <div className="adm-stack">
+              <div className="adm-panel-card">
+                <div className="adm-panel-head">
+                  <span><BarChart3 size={16} /> Store Reports &amp; Analytics</span>
+                  <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
+                </div>
+                <div className="adm-ba-grid">
+                  <div className="adm-ba-box green">
+                    <div className="adm-ba-val">₹3,80,250</div>
+                    <div className="adm-ba-lbl">Gross Revenue</div>
+                    <div className="adm-kpi-trend up">&uarr; 16%</div>
+                  </div>
+                  <div className="adm-ba-box cream">
+                    <div className="adm-ba-val">₹3,29,950</div>
+                    <div className="adm-ba-lbl">Net Profit</div>
+                    <div className="adm-kpi-trend up">&uarr; 18%</div>
+                  </div>
+                  <div className="adm-ba-box green">
+                    <div className="adm-ba-val">₹450</div>
+                    <div className="adm-ba-lbl">Avg. Order Value</div>
+                    <div className="adm-kpi-trend up">&uarr; 5%</div>
+                  </div>
+                  <div className="adm-ba-box cream">
+                    <div className="adm-ba-val">4.8 / 5</div>
+                    <div className="adm-ba-lbl">Customer Satisfaction</div>
+                    <div className="adm-kpi-trend up">&uarr; 96% Positive</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="adm-panel-card">
+                <div className="adm-panel-head">
+                  <span>Category Revenue Breakdown</span>
+                </div>
+                <div className="adm-rep-bars">
+                  {[
+                    { name: 'Organic Groceries', pct: 42, amt: '₹1,59,705' },
+                    { name: 'Oils, Ghee & Bottles', pct: 26, amt: '₹98,865' },
+                    { name: 'Organic Snacks', pct: 16, amt: '₹60,840' },
+                    { name: 'Organic Catering', pct: 16, amt: '₹60,840' },
+                  ].map((row) => (
+                    <div key={row.name} className="adm-rep-row">
+                      <div className="adm-rep-top">
+                        <strong>{row.name}</strong>
+                        <span>{row.amt} ({row.pct}%)</span>
+                      </div>
+                      <div className="adm-rep-track">
+                        <div className="adm-rep-fill" style={{ width: `${row.pct}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Website Settings (Simple Unified: Logo, Banner Post Content, Footer Address, Socials, Mail) */}
+          {section === 'settings' && (
+            <div className="adm-panel-card">
+              <div className="adm-panel-head">
+                <span><Settings size={16} /> Website Settings</span>
+                <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
+              </div>
+
+              <form
+                className="adm-modal-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  onUpdateSettings(draftSettings);
+                  onShowToast('Website settings updated!');
+                }}
+              >
+                <div className="adm-modal-img-row">
+                  <img
+                    src={draftSettings.logo || '/images/logo-clean.png'}
+                    alt="Logo Preview"
+                    className="adm-modal-preview"
+                  />
+                  <label className="adm-upload-btn">
+                    <Upload size={14} />
+                    <span>Update Logo</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) =>
+                        handleImageFile(e, (url) => setDraftSettings((s) => ({ ...s, logo: url })))
+                      }
+                    />
+                  </label>
+                </div>
+
+                <div className="adm-modal-img-row">
+                  <img
+                    src={draftSettings.heroImage || '/images/hero-bg.png'}
+                    alt="Banner Preview"
+                    className="adm-modal-preview"
+                    style={{ width: 96, objectFit: 'cover' }}
+                  />
+                  <label className="adm-upload-btn">
+                    <Upload size={14} />
+                    <span>Update Banner Image</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={(e) =>
+                        handleImageFile(e, (url) =>
+                          setDraftSettings((s) => ({ ...s, heroImage: url }))
+                        )
+                      }
+                    />
+                  </label>
+                </div>
+
+                <label className="adm-modal-lbl">
+                  <span>Banner Heading &amp; Post Content</span>
+                  <input
+                    value={draftSettings.heroTitleGreen}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroTitleGreen: e.target.value }))
+                    }
+                    placeholder="Hero Title Line 1"
+                    className="addr-input"
+                  />
+                  <input
+                    value={draftSettings.heroTitleBrown}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroTitleBrown: e.target.value }))
+                    }
+                    placeholder="Hero Title Line 2"
+                    className="addr-input"
+                  />
+                  <input
+                    value={draftSettings.heroSubtitle}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, heroSubtitle: e.target.value }))
+                    }
+                    placeholder="Banner Post Tagline"
+                    className="addr-input"
+                  />
+                </label>
+
+                <label className="adm-modal-lbl">
+                  <span>Update Footer Address</span>
+                  <input
+                    value={draftSettings.footerAddress}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, footerAddress: e.target.value }))
+                    }
+                    className="addr-input"
+                  />
+                </label>
+
+                <label className="adm-modal-lbl">
+                  <span>Update Mail</span>
+                  <input
+                    type="email"
+                    value={draftSettings.supportEmail}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, supportEmail: e.target.value }))
+                    }
+                    className="addr-input"
+                  />
+                </label>
+
+                <label className="adm-modal-lbl">
+                  <span>Update Social Media Links</span>
+                  <input
+                    value={draftSettings.instagram}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, instagram: e.target.value }))
+                    }
+                    placeholder="Instagram URL"
+                    className="addr-input"
+                  />
+                  <input
+                    value={draftSettings.facebook}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, facebook: e.target.value }))
+                    }
+                    placeholder="Facebook URL"
+                    className="addr-input"
+                  />
+                  <input
+                    value={draftSettings.youtube}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, youtube: e.target.value }))
+                    }
+                    placeholder="YouTube URL"
+                    className="addr-input"
+                  />
+                  <input
+                    value={draftSettings.whatsapp}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, whatsapp: e.target.value }))
+                    }
+                    placeholder="WhatsApp URL"
+                    className="addr-input"
+                  />
+                </label>
+
+                <button type="submit" className="adm-grow-btn" style={{ alignSelf: 'flex-start' }}>
+                  Save Website Settings
                 </button>
               </form>
             </div>
-          ) : (
-            /* Dedicated Section View with Upload New Popup, Edit Popup & Delete */
+          )}
+
+          {/* Standard CRUD Sections (Categories, Products, Inventory, Orders, Customers, Payments, Offers, Reviews) */}
+          {!['dashboard', 'catering', 'staff', 'support', 'reports', 'settings'].includes(section) && (
             <div className="adm-panel-card">
               <div className="adm-panel-head">
                 <span>{activeNavMeta?.label} ({currentItems.length})</span>
@@ -697,7 +1161,6 @@ export default function AdminPanel({
                 </div>
               </div>
 
-              {/* Section Items List with Edit & Delete */}
               <div className="adm-table-list">
                 {currentItems.map((item) => (
                   <div key={item.id} className="adm-list-row">
@@ -711,7 +1174,6 @@ export default function AdminPanel({
                         type="button"
                         className="adm-edit-btn"
                         onClick={() => handleEditItem(item)}
-                        aria-label="Edit item"
                       >
                         <Pencil size={14} /> Edit
                       </button>
@@ -719,7 +1181,6 @@ export default function AdminPanel({
                         type="button"
                         className="adm-del-btn"
                         onClick={() => handleDeleteItem(item.id)}
-                        aria-label="Delete item"
                       >
                         <Trash2 size={14} /> Delete
                       </button>
@@ -731,6 +1192,7 @@ export default function AdminPanel({
           )}
         </main>
       </div>
+
       {/* Upload New / Edit Popup Modal */}
       {crudModalOpen && (
         <div className="adm-modal-backdrop" onClick={() => setCrudModalOpen(false)}>
@@ -757,7 +1219,12 @@ export default function AdminPanel({
                 <label className="adm-upload-btn">
                   <Upload size={14} />
                   <span>{editingId ? 'Change Image' : 'Upload Image'}</span>
-                  <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleImageUpload} />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={(e) => handleImageFile(e, setFormImage)}
+                  />
                 </label>
               </div>
 

@@ -22,6 +22,7 @@ import HomeFooter from './HomeFooter';
 export default function HomeView({
   wishlist,
   reviews,
+  siteSettings,
   onSubmitReview,
   onToggleWishlist,
   onAddToCart,
@@ -79,12 +80,12 @@ export default function HomeView({
       {/* 2. Hero Banner */}
       <section
         className="hero-banner"
-        style={{ backgroundImage: "url('/images/hero-bg.png')" }}
+        style={{ backgroundImage: `url('${siteSettings?.heroImage || '/images/hero-bg.png'}')` }}
       >
         <div className="hero-content">
-          <div className="hero-title-green">100% Organic</div>
-          <div className="hero-title-brown">Food &amp; Groceries</div>
-          <p className="hero-subtitle">Fresh &bull; Natural &bull; Healthy</p>
+          <div className="hero-title-green">{siteSettings?.heroTitleGreen || '100% Organic'}</div>
+          <div className="hero-title-brown">{siteSettings?.heroTitleBrown || 'Food & Groceries'}</div>
+          <p className="hero-subtitle">{siteSettings?.heroSubtitle || 'Fresh • Natural • Healthy'}</p>
           <button className="hero-cta" onClick={() => onNavigate('shop')}>
             Shop Now <ArrowRight size={14} />
           </button>
@@ -376,6 +377,7 @@ export default function HomeView({
 
       {/* 10. Premium Footer (Home Page ONLY) */}
       <HomeFooter
+        siteSettings={siteSettings}
         onNavigate={onNavigate}
         onSelectCategory={onSelectCategory}
         onOpenPolicy={onOpenPolicy}
