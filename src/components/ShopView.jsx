@@ -1,48 +1,29 @@
 import { useState } from 'react';
-import {
-  LayoutGrid,
-  Wheat,
-  Cookie,
-  Soup,
-  Milk,
-  Flame,
-  Package,
-  Sprout,
-  Droplet,
-  CupSoda,
-  Utensils,
-} from 'lucide-react';
 import { PRODUCTS, SHOP_SUB_FILTERS, SHOP_TOP_CATEGORIES } from '../data/mockData';
 import ProductCard from './ProductCard';
 
-function TopCatIcon({ icon }) {
-  switch (icon) {
-    case 'grid':
-      return <LayoutGrid size={18} />;
-    case 'wheat':
-      return <Wheat size={18} />;
-    case 'cookie':
-      return <Cookie size={18} />;
-    case 'bowl':
-      return <Soup size={18} />;
-    case 'milk':
-      return <Milk size={18} />;
-    case 'mortar':
-      return <Flame size={18} />;
-    case 'jar':
-      return <Package size={18} />;
-    case 'grains':
-      return <Sprout size={18} />;
-    case 'droplet':
-      return <Droplet size={18} />;
-    case 'cup':
-      return <CupSoda size={18} />;
-    case 'utensils':
-      return <Utensils size={18} />;
-    default:
-      return <LayoutGrid size={18} />;
-  }
-}
+const CATEGORY_THUMBS = {
+  all: '/images/hero-bg.png',
+  groceries: '/images/cat-groceries.jpg',
+  snacks: '/images/cat-snacks.jpg',
+  'fresh-food': '/images/cat-fresh-food.jpg',
+  dairy: '/images/cat-dairy.png',
+  spices: '/images/cat-spices.png',
+  pickles: '/images/cat-pickles.jpg',
+  flours: '/images/cat-flours.jpg',
+  oils: '/images/cat-oils.jpg',
+  drinks: '/images/cat-drinks.jpg',
+  catering: '/images/cat-catering.jpg',
+};
+
+const SUBFILTER_THUMBS = {
+  All: '/images/hero-bg.png',
+  Rice: '/images/prod-brown-rice.jpg',
+  Pulses: '/images/prod-toor-dal.jpg',
+  Millets: '/images/cat-flours.jpg',
+  Oils: '/images/cat-oils.jpg',
+  Snacks: '/images/cat-snacks.jpg',
+};
 
 export default function ShopView({
   selectedCategory,
@@ -82,7 +63,7 @@ export default function ShopView({
         <img src="/images/cat-groceries.jpg" alt="Organic Groceries" className="shop-hero-img" />
       </div>
 
-      {/* 6-Item Category Icon Strip */}
+      {/* 3-Column Category Cards with Related Pics */}
       <div className="shop-cat-strip">
         {SHOP_TOP_CATEGORIES.map((item) => (
           <button
@@ -93,7 +74,11 @@ export default function ShopView({
               setSubFilter('All');
             }}
           >
-            <TopCatIcon icon={item.icon} />
+            <img
+              src={CATEGORY_THUMBS[item.id] || '/images/cat-groceries.jpg'}
+              alt={item.label.replace(/\n/g, ' ')}
+              className="shop-cat-thumb"
+            />
             <span>{item.label}</span>
           </button>
         ))}
@@ -117,7 +102,7 @@ export default function ShopView({
         </div>
       </div>
 
-      {/* Sub-filter Pills */}
+      {/* 3-Column Sub-filter Pills with Related Pics */}
       <div className="subfilter-strip">
         {SHOP_SUB_FILTERS.map((pill) => (
           <button
@@ -125,7 +110,12 @@ export default function ShopView({
             className={`subfilter-pill ${subFilter === pill ? 'active' : ''}`}
             onClick={() => setSubFilter(pill)}
           >
-            {pill}
+            <img
+              src={SUBFILTER_THUMBS[pill] || '/images/hero-bg.png'}
+              alt={pill}
+              className="subfilter-thumb"
+            />
+            <span>{pill}</span>
           </button>
         ))}
       </div>
