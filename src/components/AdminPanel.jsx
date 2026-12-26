@@ -167,6 +167,7 @@ export default function AdminPanel({
   const [formImage, setFormImage] = useState('');
 
   // Catering Menu form state
+  const [editingCatId, setEditingCatId] = useState(null);
   const [catName, setCatName] = useState('');
   const [catPrice, setCatPrice] = useState('');
   const [catDesc, setCatDesc] = useState('');
@@ -287,18 +288,44 @@ export default function AdminPanel({
   const handleAddCateringItem = (e) => {
     e.preventDefault();
     if (!catName.trim() || !catPrice) return;
-    const nextItem = {
-      id: `cm-${Date.now()}`,
-      name: catName.trim(),
-      desc: catDesc.trim() || '100% Organic freshly prepared catering menu',
-      pricePerPlate: Number(catPrice),
-      image: catImg || '/images/catering-bg.png',
-    };
-    onUpdateCateringMenu([nextItem, ...cateringMenu]);
+    if (editingCatId) {
+      const updated = cateringMenu.map((item) =>
+        item.id === editingCatId
+          ? {
+              ...item,
+              name: catName.trim(),
+              desc: catDesc.trim() || item.desc,
+              pricePerPlate: Number(catPrice),
+              image: catImg || item.image,
+            }
+          : item
+      );
+      onUpdateCateringMenu(updated);
+      setEditingCatId(null);
+      onShowToast('Catering menu item updated!');
+    } else {
+      const nextItem = {
+        id: `cm-${Date.now()}`,
+        name: catName.trim(),
+        desc: catDesc.trim() || '100% Organic freshly prepared catering menu',
+        pricePerPlate: Number(catPrice),
+        image: catImg || '/images/catering-bg.png',
+      };
+      onUpdateCateringMenu([nextItem, ...cateringMenu]);
+      onShowToast('Catering menu item added!');
+    }
     setCatName('');
     setCatPrice('');
     setCatDesc('');
-    onShowToast('Catering menu item added!');
+    setCatImg('/images/catering-bg.png');
+  };
+
+  const handleEditCateringItem = (item) => {
+    setEditingCatId(item.id);
+    setCatName(item.name);
+    setCatPrice(String(item.pricePerPlate));
+    setCatDesc(item.desc || '');
+    setCatImg(item.image || '/images/catering-bg.png');
   };
 
   const toggleStaffPerm = (perm) => {
@@ -718,12 +745,27 @@ export default function AdminPanel({
                   />
                   <label className="adm-upload-btn">
                     <Upload size={14} />
-                    <span>Upload Image</span>
+                    <span>{editingCatId ? 'Change Image' : 'Upload Image'}</span>
                     <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageFile(e, setCatImg)} />
                   </label>
                   <button type="submit" className="adm-grow-btn">
-                    <PlusCircle size={14} /> Add Menu Item
+                    <PlusCircle size={14} /> {editingCatId ? 'Save Changes' : 'Add Menu Item'}
                   </button>
+                  {editingCatId && (
+                    <button
+                      type="button"
+                      className="adm-cancel-btn"
+                      onClick={() => {
+                        setEditingCatId(null);
+                        setCatName('');
+                        setCatPrice('');
+                        setCatDesc('');
+                        setCatImg('/images/catering-bg.png');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </form>
 
                 <div className="adm-table-list">
@@ -734,16 +776,26 @@ export default function AdminPanel({
                         <strong className="adm-row-title">{item.name}</strong>
                         <div className="adm-sub">₹{item.pricePerPlate}/plate &bull; {item.desc}</div>
                       </div>
-                      <button
-                        type="button"
-                        className="adm-del-btn"
-                        onClick={() => {
-                          onUpdateCateringMenu(cateringMenu.filter((x) => x.id !== item.id));
-                          onShowToast('Catering item removed');
-                        }}
-                      >
-                        <Trash2 size={14} /> Delete
-                      </button>
+                      <div className="adm-row-actions">
+                        <button
+                          type="button"
+                          className="adm-edit-btn"
+                          onClick={() => handleEditCateringItem(item)}
+                        >
+                          <Pencil size={14} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="adm-del-btn"
+                          onClick={() => {
+                            onUpdateCateringMenu(cateringMenu.filter((x) => x.id !== item.id));
+                            if (editingCatId === item.id) setEditingCatId(null);
+                            onShowToast('Catering item removed');
+                          }}
+                        >
+                          <Trash2 size={14} /> Delete
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
