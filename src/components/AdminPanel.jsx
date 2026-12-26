@@ -63,7 +63,6 @@ const ADMIN_NAV = [
   { id: 'catering', label: 'Catering Management', icon: UtensilsCrossed },
   { id: 'support', label: 'Customer Support', icon: Headphones },
   { id: 'reviews', label: 'Ratings & Reviews', icon: Star },
-  { id: 'reports', label: 'Reports & Analytics', icon: BarChart3 },
   { id: 'staff', label: 'Staff Management', icon: UserCog },
   { id: 'settings', label: 'Website Settings', icon: Settings },
 ];
@@ -919,7 +918,7 @@ export default function AdminPanel({
                 <button
                   type="button"
                   className="adm-grow-btn"
-                  onClick={() => handleNavClick('reports')}
+                  onClick={() => handleNavClick('orders')}
                 >
                   Grow Together &rarr;
                 </button>
@@ -1168,97 +1167,6 @@ export default function AdminPanel({
             </div>
           )}
 
-          {/* Reports & Analytics (Calendar-wise Date Range + PDF & Excel Download) */}
-          {section === 'reports' && (
-            <div className="adm-stack">
-              <div className="adm-panel-card">
-                <div className="adm-panel-head">
-                  <span><BarChart3 size={16} /> Store Reports &amp; Analytics</span>
-                  <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
-                </div>
-
-                {/* Calendar Filter + PDF & Excel Export */}
-                <div className="adm-rep-toolbar">
-                  <div className="adm-rep-dates">
-                    <label className="adm-modal-lbl">
-                      <span>From Date</span>
-                      <input
-                        type="date"
-                        value={repFrom}
-                        onChange={(e) => setRepFrom(e.target.value)}
-                        className="addr-input"
-                      />
-                    </label>
-                    <label className="adm-modal-lbl">
-                      <span>To Date</span>
-                      <input
-                        type="date"
-                        value={repTo}
-                        onChange={(e) => setRepTo(e.target.value)}
-                        className="addr-input"
-                      />
-                    </label>
-                  </div>
-                  <div className="adm-rep-exports">
-                    <button type="button" className="adm-edit-btn" style={{ padding: '8px 14px', fontSize: 12 }} onClick={handleDownloadPdf}>
-                      <Download size={14} /> Download PDF
-                    </button>
-                    <button type="button" className="adm-grow-btn" onClick={handleDownloadExcel}>
-                      <FileSpreadsheet size={14} /> Download Excel
-                    </button>
-                  </div>
-                </div>
-
-                <div className="adm-ba-grid">
-                  <div className="adm-ba-box green">
-                    <div className="adm-ba-val">₹3,80,250</div>
-                    <div className="adm-ba-lbl">Gross Revenue</div>
-                    <div className="adm-kpi-trend up">&uarr; 16%</div>
-                  </div>
-                  <div className="adm-ba-box cream">
-                    <div className="adm-ba-val">₹3,29,950</div>
-                    <div className="adm-ba-lbl">Net Profit</div>
-                    <div className="adm-kpi-trend up">&uarr; 18%</div>
-                  </div>
-                  <div className="adm-ba-box green">
-                    <div className="adm-ba-val">₹450</div>
-                    <div className="adm-ba-lbl">Avg. Order Value</div>
-                    <div className="adm-kpi-trend up">&uarr; 5%</div>
-                  </div>
-                  <div className="adm-ba-box cream">
-                    <div className="adm-ba-val">4.8 / 5</div>
-                    <div className="adm-ba-lbl">Customer Satisfaction</div>
-                    <div className="adm-kpi-trend up">&uarr; 96% Positive</div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="adm-panel-card">
-                <div className="adm-panel-head">
-                  <span>Category Revenue Breakdown</span>
-                </div>
-                <div className="adm-rep-bars">
-                  {[
-                    { name: 'Organic Groceries', pct: 42, amt: '₹1,59,705' },
-                    { name: 'Oils, Ghee & Bottles', pct: 26, amt: '₹98,865' },
-                    { name: 'Organic Snacks', pct: 16, amt: '₹60,840' },
-                    { name: 'Organic Catering', pct: 16, amt: '₹60,840' },
-                  ].map((row) => (
-                    <div key={row.name} className="adm-rep-row">
-                      <div className="adm-rep-top">
-                        <strong>{row.name}</strong>
-                        <span>{row.amt} ({row.pct}%)</span>
-                      </div>
-                      <div className="adm-rep-track">
-                        <div className="adm-rep-fill" style={{ width: `${row.pct}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Website Settings (image 48) */}
           {section === 'settings' && (
             <WebsiteSettingsAdmin
@@ -1272,7 +1180,7 @@ export default function AdminPanel({
           )}
 
           {/* Remaining CRUD Sections (Orders) */}
-          {!['dashboard', 'categories', 'products', 'customers', 'payments', 'catering', 'staff', 'support', 'reviews', 'reports', 'settings', 'offers'].includes(section) && (
+          {!['dashboard', 'categories', 'products', 'customers', 'payments', 'catering', 'staff', 'support', 'reviews', 'settings', 'offers'].includes(section) && (
             <div className="adm-panel-card">
               <div className="adm-panel-head">
                 <span>{activeNavMeta?.label} ({currentItems.length})</span>
