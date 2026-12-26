@@ -32,6 +32,9 @@ import {
   Upload,
   ShieldCheck,
   CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Tag,
 } from 'lucide-react';
 import {
   ALL_CATEGORIES,
@@ -201,55 +204,33 @@ export default function AdminPanel({
     }
   });
 
-  // Website Settings local draft + Banners & Posts CRUD inside Website Settings
+  // Offers & Coupons dedicated state
+  const [coupons, setCoupons] = useState(() =>
+    AVAILABLE_COUPONS.map((c, idx) => ({
+      id: `cpn-${idx}`,
+      code: c.code,
+      discountType: 'Flat ₹',
+      discountValue: c.discount,
+      minOrder: idx === 1 ? 499 : 199,
+      expiry: '2026-12-31',
+      desc: c.desc,
+      active: true,
+    }))
+  );
+  const [editingCouponId, setEditingCouponId] = useState(null);
+  const [cpnCode, setCpnCode] = useState('');
+  const [cpnType, setCpnType] = useState('Flat ₹');
+  const [cpnValue, setCpnValue] = useState('');
+  const [cpnMinOrder, setCpnMinOrder] = useState('199');
+  const [cpnExpiry, setCpnExpiry] = useState('2026-12-31');
+  const [cpnDesc, setCpnDesc] = useState('');
+
+  // Reports Calendar state
+  const [repFrom, setRepFrom] = useState('2026-12-01');
+  const [repTo, setRepTo] = useState('2026-12-26');
+
+  // Website Settings local draft
   const [draftSettings, setDraftSettings] = useState(siteSettings);
-  const [siteBanners, setSiteBanners] = useState([
-    { id: 'sb-1', title: 'Home Hero Banner', subtitle: '100% Organic Food & Groceries', image: '/images/hero-bg.png' },
-    { id: 'sb-2', title: 'Organic Catering Banner', subtitle: 'Weddings • Parties • Corporate Events', image: '/images/catering-bg.png' },
-  ]);
-  const [banTitle, setBanTitle] = useState('');
-  const [banSub, setBanSub] = useState('');
-  const [banImg, setBanImg] = useState('/images/hero-bg.png');
-  const [editingBanId, setEditingBanId] = useState(null);
-
-  const handlePolicyFileUpload = (e, fieldKey) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setDraftSettings((s) => ({ ...s, [fieldKey]: reader.result }));
-        onShowToast(`${file.name} loaded into ${fieldKey}`);
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = '';
-  };
-
-  const handleSaveSiteBanner = (e) => {
-    e.preventDefault();
-    if (!banTitle.trim()) return;
-    if (editingBanId) {
-      setSiteBanners((prev) =>
-        prev.map((b) =>
-          b.id === editingBanId
-            ? { ...b, title: banTitle.trim(), subtitle: banSub.trim() || b.subtitle, image: banImg || b.image }
-            : b
-        )
-      );
-      setEditingBanId(null);
-      onShowToast('Banner updated!');
-    } else {
-      setSiteBanners((prev) => [
-        { id: `sb-${Date.now()}`, title: banTitle.trim(), subtitle: banSub.trim() || 'Website Post', image: banImg },
-        ...prev,
-      ]);
-      onShowToast('New banner uploaded!');
-    }
-    setBanTitle('');
-    setBanSub('');
-    setBanImg('/images/hero-bg.png');
-  };
 
   const handleNavClick = (id) => {
     setSection(id);
@@ -415,6 +396,80 @@ export default function AdminPanel({
     }
     setChatReply('');
     onShowToast('Reply sent to customer!');
+  };
+
+  const handleSaveCoupon = (e) => {
+    e.preventDefault();
+    if (!cpnCode.trim() || !cpnValue) return;
+    if (editingCouponId) {
+      setCoupons((prev) =>
+        prev.map((c) =>
+          c.id === editingCouponId
+            ? {
+                ...c,
+                code: cpnCode.trim().toUpperCase(),
+                discountType: cpnType,
+                discountValue: Number(cpnValue),
+                minOrder: Number(cpnMinOrder) || 0,
+                expiry: cpnExpiry,
+                desc: cpnDesc.trim() || c.desc,
+              }
+            : c
+        )
+      );
+      setEditingCouponId(null);
+      onShowToast('Coupon updated!');
+    } else {
+      setCoupons((prev) => [
+        {
+          id: `cpn-${Date.now()}`,
+          code: cpnCode.trim().toUpperCase(),
+          discountType: cpnType,
+          discountValue: Number(cpnValue),
+          minOrder: Number(cpnMinOrder) || 0,
+          expiry: cpnExpiry,
+          desc: cpnDesc.trim() || 'Special Organic Bandi discount',
+          active: true,
+        },
+        ...prev,
+      ]);
+      onShowToast('New coupon created!');
+    }
+    setCpnCode('');
+    setCpnValue('');
+    setCpnDesc('');
+  };
+
+  const handleDownloadExcel = () => {
+    const csvRows = [
+      ['Organic Bandi Sales Report', `${repFrom} to ${repTo}`],
+      [],
+      ['Metric', 'Value'],
+      ['Gross Revenue', 'Rs. 3,80,250'],
+      ['Net Profit', 'Rs. 3,29,950'],
+      ['Avg. Order Value', 'Rs. 450'],
+      ['Customer Satisfaction', '4.8 / 5'],
+      [],
+      ['Category', 'Revenue', 'Share'],
+      ['Organic Groceries', 'Rs. 1,59,705', '42%'],
+      ['Oils, Ghee & Bottles', 'Rs. 98,865', '26%'],
+      ['Organic Snacks', 'Rs. 60,840', '16%'],
+      ['Organic Catering', 'Rs. 60,840', '16%'],
+    ];
+    const csvContent = csvRows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `organic-bandi-report-${repFrom}-to-${repTo}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onShowToast('Excel (CSV) report downloaded!');
+  };
+
+  const handleDownloadPdf = () => {
+    window.print();
+    onShowToast('Opening PDF print dialog...');
   };
 
   const pts = SALES_POINTS[timeframe] || SALES_POINTS.Week;
@@ -1031,7 +1086,123 @@ export default function AdminPanel({
             </div>
           )}
 
-          {/* Reports & Analytics (Real Metrics, No Generic Upload/Edit/Delete) */}
+          {/* Offers & Coupons (Proper Coupon Management) */}
+          {section === 'offers' && (
+            <div className="adm-panel-card">
+              <div className="adm-panel-head">
+                <span><BadgePercent size={16} /> Offers &amp; Coupons ({coupons.length})</span>
+                <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
+              </div>
+
+              <form className="adm-crud-form" onSubmit={handleSaveCoupon}>
+                <input
+                  required
+                  value={cpnCode}
+                  onChange={(e) => setCpnCode(e.target.value.toUpperCase())}
+                  placeholder="Coupon Code (e.g. ORGANIC20)"
+                  className="addr-input"
+                />
+                <select
+                  value={cpnType}
+                  onChange={(e) => setCpnType(e.target.value)}
+                  className="addr-input"
+                >
+                  <option>Flat ₹</option>
+                  <option>Percentage %</option>
+                </select>
+                <input
+                  required
+                  type="number"
+                  value={cpnValue}
+                  onChange={(e) => setCpnValue(e.target.value)}
+                  placeholder="Discount Value"
+                  className="addr-input"
+                />
+                <input
+                  type="number"
+                  value={cpnMinOrder}
+                  onChange={(e) => setCpnMinOrder(e.target.value)}
+                  placeholder="Min Order (₹)"
+                  className="addr-input"
+                />
+                <input
+                  type="date"
+                  value={cpnExpiry}
+                  onChange={(e) => setCpnExpiry(e.target.value)}
+                  className="addr-input"
+                />
+                <input
+                  value={cpnDesc}
+                  onChange={(e) => setCpnDesc(e.target.value)}
+                  placeholder="Offer description..."
+                  className="addr-input"
+                />
+                <button type="submit" className="adm-grow-btn">
+                  <PlusCircle size={14} /> {editingCouponId ? 'Update Coupon' : 'Create Coupon'}
+                </button>
+                {editingCouponId && (
+                  <button
+                    type="button"
+                    className="adm-cancel-btn"
+                    onClick={() => {
+                      setEditingCouponId(null);
+                      setCpnCode('');
+                      setCpnValue('');
+                      setCpnDesc('');
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </form>
+
+              <div className="adm-table-list">
+                {coupons.map((c) => (
+                  <div key={c.id} className="adm-coupon-card">
+                    <div className="adm-coupon-badge">
+                      <Tag size={14} color="#3b7a1e" />
+                      <span>{c.code}</span>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <strong className="adm-row-title">
+                        {c.discountType === 'Flat ₹' ? `₹${c.discountValue} OFF` : `${c.discountValue}% OFF`} &bull; Min ₹{c.minOrder}
+                      </strong>
+                      <div className="adm-sub">{c.desc} &bull; Valid till {c.expiry}</div>
+                    </div>
+                    <div className="adm-row-actions">
+                      <button
+                        type="button"
+                        className="adm-edit-btn"
+                        onClick={() => {
+                          setEditingCouponId(c.id);
+                          setCpnCode(c.code);
+                          setCpnType(c.discountType);
+                          setCpnValue(String(c.discountValue));
+                          setCpnMinOrder(String(c.minOrder));
+                          setCpnExpiry(c.expiry);
+                          setCpnDesc(c.desc);
+                        }}
+                      >
+                        <Pencil size={14} /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="adm-del-btn"
+                        onClick={() => {
+                          setCoupons((prev) => prev.filter((x) => x.id !== c.id));
+                          onShowToast('Coupon deleted');
+                        }}
+                      >
+                        <Trash2 size={14} /> Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Reports & Analytics (Calendar-wise Date Range + PDF & Excel Download) */}
           {section === 'reports' && (
             <div className="adm-stack">
               <div className="adm-panel-card">
@@ -1039,6 +1210,39 @@ export default function AdminPanel({
                   <span><BarChart3 size={16} /> Store Reports &amp; Analytics</span>
                   <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
                 </div>
+
+                {/* Calendar Filter + PDF & Excel Export */}
+                <div className="adm-rep-toolbar">
+                  <div className="adm-rep-dates">
+                    <label className="adm-modal-lbl">
+                      <span>From Date</span>
+                      <input
+                        type="date"
+                        value={repFrom}
+                        onChange={(e) => setRepFrom(e.target.value)}
+                        className="addr-input"
+                      />
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>To Date</span>
+                      <input
+                        type="date"
+                        value={repTo}
+                        onChange={(e) => setRepTo(e.target.value)}
+                        className="addr-input"
+                      />
+                    </label>
+                  </div>
+                  <div className="adm-rep-exports">
+                    <button type="button" className="adm-edit-btn" style={{ padding: '8px 14px', fontSize: 12 }} onClick={handleDownloadPdf}>
+                      <Download size={14} /> Download PDF
+                    </button>
+                    <button type="button" className="adm-grow-btn" onClick={handleDownloadExcel}>
+                      <FileSpreadsheet size={14} /> Download Excel
+                    </button>
+                  </div>
+                </div>
+
                 <div className="adm-ba-grid">
                   <div className="adm-ba-box green">
                     <div className="adm-ba-val">₹3,80,250</div>
@@ -1235,144 +1439,104 @@ export default function AdminPanel({
                   />
                 </label>
 
-                {/* Privacy Policy, Terms & Conditions, Refund & Return Policy Upload/Edit */}
-                <div className="adm-policy-box">
-                  <div className="adm-modal-lbl" style={{ marginBottom: 6 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span>Privacy Policy</span>
-                      <label className="adm-upload-btn" style={{ padding: '3px 9px', fontSize: 11 }}>
-                        <Upload size={12} /> Upload File
-                        <input type="file" accept=".txt,.md" style={{ display: 'none' }} onChange={(e) => handlePolicyFileUpload(e, 'privacyPolicy')} />
-                      </label>
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={draftSettings.privacyPolicy || ''}
-                      onChange={(e) => setDraftSettings((s) => ({ ...s, privacyPolicy: e.target.value }))}
-                      className="addr-input"
+                <label className="adm-modal-lbl">
+                  <span>Privacy Policy (Edit or Upload .txt)</span>
+                  <textarea
+                    rows={3}
+                    value={draftSettings.privacyPolicy}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, privacyPolicy: e.target.value }))
+                    }
+                    className="addr-input"
+                  />
+                  <label className="adm-upload-btn" style={{ alignSelf: 'flex-start' }}>
+                    <Upload size={13} /> Upload Privacy Policy File
+                    <input
+                      type="file"
+                      accept=".txt,.md"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        f.text().then((txt) => setDraftSettings((s) => ({ ...s, privacyPolicy: txt })));
+                      }}
                     />
-                  </div>
+                  </label>
+                </label>
 
-                  <div className="adm-modal-lbl" style={{ marginBottom: 6 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span>Terms &amp; Conditions</span>
-                      <label className="adm-upload-btn" style={{ padding: '3px 9px', fontSize: 11 }}>
-                        <Upload size={12} /> Upload File
-                        <input type="file" accept=".txt,.md" style={{ display: 'none' }} onChange={(e) => handlePolicyFileUpload(e, 'termsPolicy')} />
-                      </label>
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={draftSettings.termsPolicy || ''}
-                      onChange={(e) => setDraftSettings((s) => ({ ...s, termsPolicy: e.target.value }))}
-                      className="addr-input"
+                <label className="adm-modal-lbl">
+                  <span>Terms &amp; Conditions (Edit or Upload .txt)</span>
+                  <textarea
+                    rows={3}
+                    value={draftSettings.termsConditions}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, termsConditions: e.target.value }))
+                    }
+                    className="addr-input"
+                  />
+                  <label className="adm-upload-btn" style={{ alignSelf: 'flex-start' }}>
+                    <Upload size={13} /> Upload Terms &amp; Conditions File
+                    <input
+                      type="file"
+                      accept=".txt,.md"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        f.text().then((txt) => setDraftSettings((s) => ({ ...s, termsConditions: txt })));
+                      }}
                     />
-                  </div>
+                  </label>
+                </label>
 
-                  <div className="adm-modal-lbl">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span>Refund &amp; Return Policy</span>
-                      <label className="adm-upload-btn" style={{ padding: '3px 9px', fontSize: 11 }}>
-                        <Upload size={12} /> Upload File
-                        <input type="file" accept=".txt,.md" style={{ display: 'none' }} onChange={(e) => handlePolicyFileUpload(e, 'refundPolicy')} />
-                      </label>
-                    </div>
-                    <textarea
-                      rows={2}
-                      value={draftSettings.refundPolicy || ''}
-                      onChange={(e) => setDraftSettings((s) => ({ ...s, refundPolicy: e.target.value }))}
-                      className="addr-input"
+                <label className="adm-modal-lbl">
+                  <span>Refund &amp; Return Policy (Edit or Upload .txt)</span>
+                  <textarea
+                    rows={3}
+                    value={draftSettings.refundPolicy}
+                    onChange={(e) =>
+                      setDraftSettings((s) => ({ ...s, refundPolicy: e.target.value }))
+                    }
+                    className="addr-input"
+                  />
+                  <label className="adm-upload-btn" style={{ alignSelf: 'flex-start' }}>
+                    <Upload size={13} /> Upload Refund &amp; Return File
+                    <input
+                      type="file"
+                      accept=".txt,.md"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        f.text().then((txt) => setDraftSettings((s) => ({ ...s, refundPolicy: txt })));
+                      }}
                     />
-                  </div>
-                </div>
+                  </label>
+                </label>
 
                 <button type="submit" className="adm-grow-btn" style={{ alignSelf: 'flex-start' }}>
                   Save Website Settings
                 </button>
               </form>
-
-              {/* Website Banners & Posts (Upload New, Edit, Delete inside Website Settings) */}
-              <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid #ebe3cc' }}>
-                <div className="adm-panel-head" style={{ marginBottom: 8 }}>
-                  <span>Website Banners &amp; Posts ({siteBanners.length})</span>
-                </div>
-                <form className="adm-crud-form" onSubmit={handleSaveSiteBanner}>
-                  <input
-                    required
-                    value={banTitle}
-                    onChange={(e) => setBanTitle(e.target.value)}
-                    placeholder="Banner / Post Title..."
-                    className="addr-input"
-                  />
-                  <input
-                    value={banSub}
-                    onChange={(e) => setBanSub(e.target.value)}
-                    placeholder="Banner Subtitle / Content..."
-                    className="addr-input"
-                  />
-                  <label className="adm-upload-btn">
-                    <Upload size={14} />
-                    <span>{editingBanId ? 'Change Image' : 'Upload Image'}</span>
-                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={(e) => handleImageFile(e, setBanImg)} />
-                  </label>
-                  <button type="submit" className="adm-grow-btn">
-                    <PlusCircle size={14} /> {editingBanId ? 'Update Banner' : 'Upload New'}
-                  </button>
-                </form>
-
-                <div className="adm-table-list">
-                  {siteBanners.map((b) => (
-                    <div key={b.id} className="adm-list-row">
-                      <img src={b.image} alt={b.title} className="adm-row-img" style={{ objectFit: 'cover' }} />
-                      <div style={{ flex: 1 }}>
-                        <strong className="adm-row-title">{b.title}</strong>
-                        <div className="adm-sub">{b.subtitle}</div>
-                      </div>
-                      <div className="adm-row-actions">
-                        <button
-                          type="button"
-                          className="adm-edit-btn"
-                          onClick={() => {
-                            setEditingBanId(b.id);
-                            setBanTitle(b.title);
-                            setBanSub(b.subtitle);
-                            setBanImg(b.image);
-                          }}
-                        >
-                          <Pencil size={14} /> Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="adm-del-btn"
-                          onClick={() => {
-                            setSiteBanners((prev) => prev.filter((x) => x.id !== b.id));
-                            onShowToast('Banner deleted');
-                          }}
-                        >
-                          <Trash2 size={14} /> Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
             </div>
           )}
 
-          {/* Standard CRUD Sections (Categories, Products, Inventory, Orders, Customers, Payments, Offers, Reviews) */}
-          {!['dashboard', 'catering', 'staff', 'support', 'reports', 'settings'].includes(section) && (
+          {/* Standard CRUD Sections (Hide Upload New on Payments & Transactions) */}
+          {!['dashboard', 'catering', 'staff', 'support', 'reports', 'settings', 'offers'].includes(section) && (
             <div className="adm-panel-card">
               <div className="adm-panel-head">
                 <span>{activeNavMeta?.label} ({currentItems.length})</span>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <button
-                    type="button"
-                    className="adm-grow-btn"
-                    style={{ color: '#fff' }}
-                    onClick={openUploadModal}
-                  >
-                    <PlusCircle size={14} /> Upload New
-                  </button>
+                  {section !== 'payments' && (
+                    <button
+                      type="button"
+                      className="adm-grow-btn"
+                      style={{ color: '#fff' }}
+                      onClick={openUploadModal}
+                    >
+                      <PlusCircle size={14} /> Upload New
+                    </button>
+                  )}
                   <button type="button" onClick={() => handleNavClick('dashboard')}>&larr; Dashboard</button>
                 </div>
               </div>

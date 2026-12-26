@@ -948,3 +948,52 @@
   background: linear-gradient(90deg, #3b7a1e 0%, #68b434 100%);
   border-radius: 999px;
 }
+
+.adm-coupon-card {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px dashed #3b7a1e;
+  border-radius: 12px;
+  background: #f6fbef;
+}
+
+.adm-coupon-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fffa9c;
+  color: #673b11;
+  border: 1px solid #673b11;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+
+.adm-rep-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: #faf7ed;
+  border: 1px solid #ebe3cc;
+  border-radius: 12px;
+}
+
+.adm-rep-dates {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.adm-rep-exports {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
