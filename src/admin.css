@@ -1744,3 +1744,76 @@
   border-radius: 999px;
   background: #2f6915;
 }
+
+
+.adms-kpi6 {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+.adms-kpi-tile.blue { background: #e6f2fe; }
+
+.adms-cust-initials {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.adms-item-thumbs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.adms-item-thumbs img {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  object-fit: cover;
+  border: 1px solid #ece7d5;
+}
+
+.adms-item-more {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5c6356;
+  background: #f3f1e4;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+
+.adms-ord-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.adms-ord-pill.pending { background: #fef3c7; color: #92400e; }
+.adms-ord-pill.processing { background: #f2eefc; color: #5b21b6; }
+.adms-ord-pill.shipping { background: #e0f2fe; color: #075985; }
+.adms-ord-pill.delivered { background: #e2f3d8; color: #255810; }
+.adms-ord-pill.cancelled { background: #fdeeee; color: #b91c1c; }
+
+@media (max-width: 1100px) {
+  .adms-kpi6 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .adms-kpi6 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -50,6 +50,7 @@ import {
   ReviewsAdmin,
   StaffAdmin,
   WebsiteSettingsAdmin,
+  OrdersAdmin,
 } from './AdminSections';
 
 const ADMIN_NAV = [
@@ -965,6 +966,9 @@ export default function AdminPanel({
             />
           )}
 
+          {/* Orders Management */}
+          {section === 'orders' && <OrdersAdmin />}
+
           {/* Customers (image 38 & 39) */}
           {section === 'customers' && (
             <CustomersAdmin
@@ -1179,8 +1183,8 @@ export default function AdminPanel({
             />
           )}
 
-          {/* Remaining CRUD Sections (Orders) */}
-          {!['dashboard', 'categories', 'products', 'customers', 'payments', 'catering', 'staff', 'support', 'reviews', 'settings', 'offers'].includes(section) && (
+          {/* Remaining CRUD Sections */}
+          {!['dashboard', 'categories', 'products', 'orders', 'customers', 'payments', 'catering', 'staff', 'support', 'reviews', 'settings', 'offers'].includes(section) && (
             <div className="adm-panel-card">
               <div className="adm-panel-head">
                 <span>{activeNavMeta?.label} ({currentItems.length})</span>

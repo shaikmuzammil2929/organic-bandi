@@ -2392,3 +2392,413 @@ export function WebsiteSettingsAdmin({ settings, onSaveSettings, onPreviewSite }
     </div>
   );
 }
+
+
+/* ================= 10. Orders Management (Orders Page) ================= */
+const DEFAULT_ADMIN_ORDERS = [
+  {
+    id: 'ORD-10456',
+    customer: 'Priya Reddy',
+    initials: 'PR',
+    avatarBg: '#f3d6d6',
+    avatarColor: '#a83232',
+    phone: '+91 98765 43210',
+    items: ['/images/prod-brown-rice.jpg', '/images/prod-toor-dal.jpg', '/images/prod-desi-ghee.jpg'],
+    extraCount: 3,
+    amount: 1250,
+    payment: 'UPI',
+    location: 'Hyderabad',
+    date: '26 Dec 2026, 11:42 AM',
+    status: 'Pending',
+  },
+  {
+    id: 'ORD-10455',
+    customer: 'Rahul Kumar',
+    initials: 'RK',
+    avatarBg: '#cdeeed',
+    avatarColor: '#166e6b',
+    phone: '+91 91234 56789',
+    items: ['/images/prod-mixed-nuts.jpg', '/images/prod-brown-rice.jpg', '/images/cat-snacks.jpg'],
+    extraCount: 2,
+    amount: 850,
+    payment: 'Credit Card',
+    location: 'Secunderabad',
+    date: '26 Dec 2026, 10:28 AM',
+    status: 'Processing',
+  },
+  {
+    id: 'ORD-10454',
+    customer: 'Sneha Varma',
+    initials: 'SV',
+    avatarBg: '#e4d8f8',
+    avatarColor: '#6b3fa0',
+    phone: '+91 99887 66554',
+    items: ['/images/prod-desi-ghee.jpg', '/images/prod-toor-dal.jpg', '/images/cat-groceries.jpg'],
+    extraCount: 4,
+    amount: 2430,
+    payment: 'Net Banking',
+    location: 'Gachibowli',
+    date: '26 Dec 2026, 09:56 AM',
+    status: 'Out for Delivery',
+  },
+  {
+    id: 'ORD-10453',
+    customer: 'Arjun Sai',
+    initials: 'AS',
+    avatarBg: '#fde4c8',
+    avatarColor: '#a65d08',
+    phone: '+91 98765 12345',
+    items: ['/images/prod-brown-rice.jpg', '/images/prod-mixed-nuts.jpg', '/images/prod-toor-dal.jpg'],
+    extraCount: 3,
+    amount: 680,
+    payment: 'Wallet',
+    location: 'Kukatpally',
+    date: '25 Dec 2026, 08:14 PM',
+    status: 'Delivered',
+  },
+  {
+    id: 'ORD-10452',
+    customer: 'Megha Reddy',
+    initials: 'MR',
+    avatarBg: '#f9d6df',
+    avatarColor: '#a82c50',
+    phone: '+91 91230 44556',
+    items: ['/images/cat-snacks.jpg', '/images/prod-desi-ghee.jpg', '/images/prod-brown-rice.jpg'],
+    extraCount: 5,
+    amount: 1999,
+    payment: 'UPI',
+    location: 'Madhapur',
+    date: '25 Dec 2026, 06:47 PM',
+    status: 'Cancelled',
+  },
+];
+
+function OrderStatusBadge({ status }) {
+  const s = (status || 'Pending').toLowerCase();
+  if (s === 'delivered') {
+    return <span className="adms-ord-pill delivered"><CheckCircle2 size={12} /> Delivered</span>;
+  }
+  if (s === 'out for delivery') {
+    return <span className="adms-ord-pill shipping"><Truck size={12} /> Out for Delivery</span>;
+  }
+  if (s === 'processing' || s === 'packed') {
+    return <span className="adms-ord-pill processing"><Package size={12} /> {status}</span>;
+  }
+  if (s === 'cancelled') {
+    return <span className="adms-ord-pill cancelled"><XCircle size={12} /> Cancelled</span>;
+  }
+  return <span className="adms-ord-pill pending"><Clock size={12} /> {status}</span>;
+}
+
+export function OrdersAdmin() {
+  const [orders, setOrders] = useState(DEFAULT_ADMIN_ORDERS);
+  const [tab, setTab] = useState('All Orders');
+  const [query, setQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState('All Dates');
+  const [payFilter, setPayFilter] = useState('All Payment Methods');
+  const [locFilter, setLocFilter] = useState('All Locations');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [viewing, setViewing] = useState(null);
+
+  const filtered = orders.filter((o) => {
+    const tabMatch = tab === 'All Orders' || o.status === tab;
+    const qMatch =
+      o.id.toLowerCase().includes(query.toLowerCase()) ||
+      o.customer.toLowerCase().includes(query.toLowerCase()) ||
+      o.phone.toLowerCase().includes(query.toLowerCase());
+    const pMatch = payFilter === 'All Payment Methods' || o.payment === payFilter;
+    const lMatch = locFilter === 'All Locations' || o.location === locFilter;
+    const sMatch = statusFilter === 'All Status' || o.status === statusFilter;
+    return tabMatch && qMatch && pMatch && lMatch && sMatch;
+  });
+
+  const cycleStatus = (id) => {
+    const seq = ['Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'];
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === id ? { ...o, status: seq[(seq.indexOf(o.status) + 1) % seq.length] } : o
+      )
+    );
+  };
+
+  const handleExport = () => {
+    exportRowsToCsv(
+      'organic-bandi-orders.csv',
+      ['Order ID', 'Customer', 'Phone', 'Amount', 'Payment', 'Location', 'Order Date', 'Status'],
+      filtered.map((o) => [
+        o.id,
+        o.customer,
+        o.phone,
+        `₹${o.amount.toLocaleString('en-IN')}.00`,
+        o.payment,
+        o.location,
+        o.date,
+        o.status,
+      ])
+    );
+  };
+
+  return (
+    <div className="adms-wrap">
+      <HeroBanner
+        title="Orders Management"
+        subtitle="Track, manage and process customer orders efficiently."
+      />
+
+      <div className="adms-kpi6">
+        {[
+          { label: 'Total Orders', value: '2,485', tint: 'green', icon: ShoppingCart },
+          { label: 'Pending', value: '142', tint: 'purple', icon: Clock },
+          { label: 'Processing', value: '218', tint: 'amber', icon: Package },
+          { label: 'Out for Delivery', value: '356', tint: 'blue', icon: Truck },
+          { label: 'Delivered', value: '1,752', tint: 'mint', icon: CheckCircle2 },
+          { label: 'Cancelled', value: '17', tint: 'rose', icon: XCircle },
+        ].map((k, idx) => {
+          const Icon = k.icon;
+          return (
+            <div key={idx} className={`adms-kpi-tile ${k.tint}`}>
+              <div className={`adms-kpi-circle ${k.tint}`}>
+                <Icon size={18} />
+              </div>
+              <div>
+                <div className="adms-kpi-num">{k.value}</div>
+                <div className="adms-kpi-sub">{k.label}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="adms-toolbar">
+        <div className="adms-seg-tabs">
+          {[
+            { id: 'All Orders', icon: ShoppingCart },
+            { id: 'Pending', icon: Clock },
+            { id: 'Processing', icon: Package },
+            { id: 'Packed', icon: Boxes },
+            { id: 'Out for Delivery', icon: Truck },
+            { id: 'Delivered', icon: CheckCircle2 },
+            { id: 'Cancelled', icon: XCircle },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`adms-seg-btn ${tab === t.id ? 'active' : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                <Icon size={13} /> {t.id}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="adms-filter-row">
+        <div className="adms-search-box" style={{ flex: 1, minWidth: 200 }}>
+          <Search size={14} color="#7a8272" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by order ID, customer, mobile..."
+          />
+        </div>
+        <FilterDropdown
+          icon={Calendar}
+          value={dateFilter}
+          onChange={setDateFilter}
+          options={['All Dates', 'Today', 'This Week', 'This Month']}
+          ariaLabel="Filter order dates"
+        />
+        <FilterDropdown
+          icon={IndianRupee}
+          value={payFilter}
+          onChange={setPayFilter}
+          options={['All Payment Methods', 'UPI', 'Credit Card', 'Net Banking', 'Wallet', 'COD']}
+          ariaLabel="Filter payment methods"
+        />
+        <FilterDropdown
+          icon={MapPin}
+          value={locFilter}
+          onChange={setLocFilter}
+          options={['All Locations', 'Hyderabad', 'Secunderabad', 'Gachibowli', 'Kukatpally', 'Madhapur']}
+          ariaLabel="Filter locations"
+        />
+        <FilterDropdown
+          icon={Filter}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={['All Status', 'Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled']}
+          ariaLabel="Filter order status"
+        />
+        <button type="button" className="adms-outline-btn" onClick={handleExport}>
+          <Download size={14} /> Export
+        </button>
+      </div>
+
+      {/* Desktop Table */}
+      <div className="adms-table-wrap adms-desktop-only">
+        <table className="adms-table">
+          <thead>
+            <tr>
+              <th>Order ID</th>
+              <th>Customer</th>
+              <th>Items</th>
+              <th>Order Amount</th>
+              <th>Payment</th>
+              <th>Location</th>
+              <th>Order Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((o) => (
+              <tr key={o.id}>
+                <td><strong>{o.id}</strong></td>
+                <td>
+                  <div className="adms-tbl-prod">
+                    <span
+                      className="adms-cust-initials"
+                      style={{ background: o.avatarBg, color: o.avatarColor }}
+                    >
+                      {o.initials}
+                    </span>
+                    <div>
+                      <strong>{o.customer}</strong>
+                      <span>{o.phone}</span>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div className="adms-item-thumbs">
+                    {o.items.map((src, i) => (
+                      <img key={i} src={src} alt="Item" />
+                    ))}
+                    <span className="adms-item-more">+{o.extraCount}</span>
+                  </div>
+                </td>
+                <td><strong>₹{o.amount.toLocaleString('en-IN')}.00</strong></td>
+                <td><span className="adms-cat-pill">{o.payment}</span></td>
+                <td>
+                  <span style={{ fontSize: 12 }}>
+                    <MapPin size={12} style={{ verticalAlign: 'middle', marginRight: 3 }} />
+                    {o.location}
+                  </span>
+                </td>
+                <td style={{ fontSize: 11.5 }}>{o.date}</td>
+                <td><OrderStatusBadge status={o.status} /></td>
+                <td>
+                  <div className="adms-icon-acts">
+                    <button
+                      type="button"
+                      className="adms-act view"
+                      aria-label="View order"
+                      onClick={() =>
+                        setViewing({
+                          'Order ID': o.id,
+                          Customer: `${o.customer} (${o.phone})`,
+                          Amount: `₹${o.amount.toLocaleString('en-IN')}.00`,
+                          Payment: o.payment,
+                          Location: o.location,
+                          Date: o.date,
+                          Status: o.status,
+                        })
+                      }
+                    >
+                      <Eye size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="adms-act edit"
+                      aria-label="Update order status"
+                      title="Click to cycle status"
+                      onClick={() => cycleStatus(o.id)}
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="adms-act del"
+                      aria-label="Delete order"
+                      onClick={() => setOrders((prev) => prev.filter((x) => x.id !== o.id))}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile Cards */}
+      <div className="adms-mobile-cards adms-mobile-only">
+        {filtered.map((o) => (
+          <div key={o.id} className="adms-mcard">
+            <div className="adms-mcard-top">
+              <span
+                className="adms-cust-initials"
+                style={{ background: o.avatarBg, color: o.avatarColor }}
+              >
+                {o.initials}
+              </span>
+              <div className="adms-mcard-id">
+                <strong>{o.id} &bull; {o.customer}</strong>
+                <span>{o.phone}</span>
+                <span><MapPin size={11} /> {o.location} &bull; {o.date}</span>
+              </div>
+              <OrderStatusBadge status={o.status} />
+            </div>
+            <div className="adms-mcard-stats">
+              <div className="adms-item-thumbs">
+                {o.items.map((src, i) => (
+                  <img key={i} src={src} alt="Item" />
+                ))}
+                <span className="adms-item-more">+{o.extraCount}</span>
+              </div>
+              <span className="adms-mstat"><strong>₹{o.amount.toLocaleString('en-IN')}.00</strong></span>
+              <span className="adms-cat-pill">{o.payment}</span>
+            </div>
+            <div className="adms-mcard-foot">
+              <span style={{ fontSize: 11.5, color: '#6b7265' }}>Tap pencil to update status</span>
+              <div className="adms-icon-acts">
+                <button
+                  type="button"
+                  className="adms-act view"
+                  onClick={() =>
+                    setViewing({
+                      'Order ID': o.id,
+                      Customer: `${o.customer} (${o.phone})`,
+                      Amount: `₹${o.amount.toLocaleString('en-IN')}.00`,
+                      Payment: o.payment,
+                      Location: o.location,
+                      Date: o.date,
+                      Status: o.status,
+                    })
+                  }
+                >
+                  <Eye size={13} />
+                </button>
+                <button type="button" className="adms-act edit" onClick={() => cycleStatus(o.id)}>
+                  <Pencil size={13} />
+                </button>
+                <button
+                  type="button"
+                  className="adms-act del"
+                  onClick={() => setOrders((prev) => prev.filter((x) => x.id !== o.id))}
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <DetailModal title="Order Details" data={viewing} onClose={() => setViewing(null)} />
+    </div>
+  );
+}
