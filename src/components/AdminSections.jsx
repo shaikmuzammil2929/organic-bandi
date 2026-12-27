@@ -45,6 +45,8 @@ import {
   X,
   FileText,
   ShoppingCart,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { ALL_CATEGORIES, BUSINESS_INFO } from '../data/mockData';
 
@@ -2056,10 +2058,52 @@ export function WebsiteSettingsAdmin({ settings, onSaveSettings, onPreviewSite }
   const [tab, setTab] = useState('Banner');
   const [draft, setDraft] = useState(settings);
   const [banners, setBanners] = useState([
-    { id: 'b1', title: 'Fresh & Organic Products', link: '/shop', active: true, img: '/images/hero-bg.png' },
-    { id: 'b2', title: 'Catering Services', link: '/catering', active: true, img: '/images/catering-bg.png' },
-    { id: 'b3', title: 'Special Offers', link: '/offers', active: true, img: '/images/cat-groceries.jpg' },
+    {
+      id: 'b1',
+      title: 'Fresh & Organic Products',
+      subtitle: 'Direct from farmers to your home.',
+      link: '/shop',
+      active: true,
+      img: settings.heroImage || '/images/hero-bg.png',
+    },
+    {
+      id: 'b2',
+      title: 'Organic Catering Services',
+      subtitle: 'Pure & traditional buffets for all occasions.',
+      link: '/catering',
+      active: true,
+      img: '/images/catering-bg.png',
+    },
+    {
+      id: 'b3',
+      title: 'Special Farm Offers',
+      subtitle: 'Up to 30% OFF on fresh organic groceries.',
+      link: '/offers',
+      active: true,
+      img: '/images/cat-groceries.jpg',
+    },
   ]);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [showAddBanner, setShowAddBanner] = useState(false);
+  const [editingBannerId, setEditingBannerId] = useState(null);
+  const [bTitle, setBTitle] = useState('');
+  const [bSub, setBSub] = useState('');
+  const [bLink, setBLink] = useState('/shop');
+  const [bImg, setBImg] = useState('/images/hero-bg.png');
+  const [viewingBanner, setViewingBanner] = useState(null);
+
+  const safeIdx = banners.length ? slideIdx % banners.length : 0;
+  const activeSlide = banners[safeIdx] || banners[0];
+
+  const handlePrevSlide = () => {
+    if (!banners.length) return;
+    setSlideIdx((prev) => (prev - 1 + banners.length) % banners.length);
+  };
+
+  const handleNextSlide = () => {
+    if (!banners.length) return;
+    setSlideIdx((prev) => (prev + 1) % banners.length);
+  };
 
   const handleFile = (e, key) => {
     const f = e.target.files?.[0];
@@ -2067,6 +2111,46 @@ export function WebsiteSettingsAdmin({ settings, onSaveSettings, onPreviewSite }
     const r = new FileReader();
     r.onload = () => typeof r.result === 'string' && setDraft((d) => ({ ...d, [key]: r.result }));
     r.readAsDataURL(f);
+  };
+
+  const handleBannerImg = (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => typeof r.result === 'string' && setBImg(r.result);
+    r.readAsDataURL(f);
+  };
+
+  const handleSaveBanner = (e) => {
+    e.preventDefault();
+    if (!bTitle.trim()) return;
+    if (editingBannerId) {
+      setBanners((prev) =>
+        prev.map((b) =>
+          b.id === editingBannerId
+            ? { ...b, title: bTitle.trim(), subtitle: bSub.trim() || b.subtitle, link: bLink.trim() || '/shop', img: bImg || b.img }
+            : b
+        )
+      );
+      setEditingBannerId(null);
+    } else {
+      setBanners((prev) => [
+        ...prev,
+        {
+          id: `b-${Date.now()}`,
+          title: bTitle.trim(),
+          subtitle: bSub.trim() || '100% Pure & Organic',
+          link: bLink.trim() || '/shop',
+          active: true,
+          img: bImg || '/images/hero-bg.png',
+        },
+      ]);
+    }
+    setBTitle('');
+    setBSub('');
+    setBLink('/shop');
+    setBImg('/images/hero-bg.png');
+    setShowAddBanner(false);
   };
 
   return (
@@ -2090,26 +2174,134 @@ export function WebsiteSettingsAdmin({ settings, onSaveSettings, onPreviewSite }
         <div className="adm-panel-card">
           {tab === 'Banner' && (
             <div className="adm-stack">
-              <div className="adm-panel-head"><span>Banner Management</span></div>
-              <div className="adms-banner-preview-box">
-                <img src={draft.heroImage || '/images/hero-bg.png'} alt="Hero Banner" />
-                <div className="adms-bp-overlay">
-                  <strong>{draft.heroTitleGreen}</strong>
-                  <span>{draft.heroTitleBrown}</span>
-                </div>
+              <div className="adm-panel-head">
+                <span>Banner Management ({banners.length})</span>
+                <button
+                  type="button"
+                  className="adms-green-btn"
+                  style={{ color: '#fff' }}
+                  onClick={() => {
+                    setEditingBannerId(null);
+                    setBTitle('');
+                    setBSub('');
+                    setBLink('/shop');
+                    setBImg('/images/hero-bg.png');
+                    setShowAddBanner((v) => !v);
+                  }}
+                >
+                  <Plus size={14} /> Add Banner
+                </button>
               </div>
+
+              {/* 3 Hero Section Pics Carousel with Left / Right Side Arrow Buttons */}
+              {activeSlide && (
+                <div className="adms-hero-slider">
+                  <div className="adms-banner-preview-box">
+                    <img src={activeSlide.img} alt={activeSlide.title} />
+                    <div className="adms-bp-overlay">
+                      <span className="adms-slide-badge">Slide {safeIdx + 1} of {banners.length}</span>
+                      <strong>{activeSlide.title}</strong>
+                      <span>{activeSlide.subtitle}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="adms-slide-arrow left"
+                      onClick={handlePrevSlide}
+                      aria-label="Previous hero banner"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="adms-slide-arrow right"
+                      onClick={handleNextSlide}
+                      aria-label="Next hero banner"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                  <div className="adms-slide-dots">
+                    {banners.map((b, i) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        className={`adms-slide-dot ${i === safeIdx ? 'active' : ''}`}
+                        onClick={() => setSlideIdx(i)}
+                        aria-label={`Show slide ${i + 1}: ${b.title}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {showAddBanner && (
+                <form className="adm-crud-form" onSubmit={handleSaveBanner}>
+                  <input required value={bTitle} onChange={(e) => setBTitle(e.target.value)} placeholder="Banner Title..." className="addr-input" />
+                  <input value={bSub} onChange={(e) => setBSub(e.target.value)} placeholder="Banner Subtitle..." className="addr-input" />
+                  <input value={bLink} onChange={(e) => setBLink(e.target.value)} placeholder="Link (/shop)" className="addr-input" />
+                  <label className="adm-upload-btn">
+                    <Upload size={14} /> Upload Pic
+                    <input type="file" accept="image/*" style={{ display: 'none' }} onChange={handleBannerImg} />
+                  </label>
+                  <button type="submit" className="adms-green-btn">
+                    {editingBannerId ? 'Update Banner' : 'Save Banner'}
+                  </button>
+                </form>
+              )}
+
               <div className="adms-card-list">
-                {banners.map((b) => (
+                {banners.map((b, idx) => (
                   <div key={b.id} className="adms-row-card">
                     <img src={b.img} alt={b.title} className="adms-row-thumb" />
                     <div className="adms-row-main">
-                      <strong>{b.title}</strong>
-                      <span>{b.link}</span>
+                      <strong>#{idx + 1} &bull; {b.title}</strong>
+                      <span>{b.link} &bull; {b.subtitle}</span>
                     </div>
                     <StatusSwitch
                       active={b.active}
                       onToggle={() => setBanners((prev) => prev.map((x) => (x.id === b.id ? { ...x, active: !x.active } : x)))}
                     />
+                    <div className="adms-icon-acts">
+                      <button
+                        type="button"
+                        className="adms-act view"
+                        aria-label="Preview banner"
+                        onClick={() => {
+                          setSlideIdx(idx);
+                          setViewingBanner({
+                            Title: b.title,
+                            Subtitle: b.subtitle,
+                            Link: b.link,
+                            Status: b.active ? 'Active' : 'Inactive',
+                          });
+                        }}
+                      >
+                        <Eye size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="adms-act edit"
+                        aria-label="Edit banner"
+                        onClick={() => {
+                          setEditingBannerId(b.id);
+                          setBTitle(b.title);
+                          setBSub(b.subtitle || '');
+                          setBLink(b.link);
+                          setBImg(b.img);
+                          setShowAddBanner(true);
+                        }}
+                      >
+                        <Pencil size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="adms-act del"
+                        aria-label="Delete banner"
+                        onClick={() => setBanners((prev) => prev.filter((x) => x.id !== b.id))}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2196,6 +2388,7 @@ export function WebsiteSettingsAdmin({ settings, onSaveSettings, onPreviewSite }
           </div>
         </div>
       </div>
+      <DetailModal title="Banner Details" data={viewingBanner} onClose={() => setViewingBanner(null)} />
     </div>
   );
 }
