@@ -31,7 +31,7 @@ import ShopView from './components/ShopView';
 import OrdersView from './components/OrdersView';
 import AccountView from './components/AccountView';
 import ProductDetailView from './components/ProductDetailView';
-import CheckoutView from './components/CheckoutView';
+import LoginView from './components/LoginView';
 import AboutView from './components/AboutView';
 import ContactView from './components/ContactView';
 import AddressView from './components/AddressView';
@@ -52,7 +52,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedProduct, setSelectedProduct] = useState(null);
-  const [checkoutItems, setCheckoutItems] = useState(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => {
+    try {
+      return localStorage.getItem('organic_bandi_logged_in') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [location, setLocation] = useState(DELIVERY_LOCATIONS[0]);
   const [wishlist, setWishlist] = useState(['brown-rice', 'mixed-nuts', 'toor-dal', 'desi-ghee']);
   const [cart, setCart] = useState([
@@ -190,7 +196,7 @@ export default function App() {
     });
 
     return () => observer.disconnect();
-  }, [splashState, activeTab, selectedCategory, selectedProduct, checkoutItems]);
+  }, [splashState, activeTab, selectedCategory, selectedProduct, isLoggedIn]);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
 
@@ -316,23 +322,14 @@ export default function App() {
     showToast(`${entries.length} products added to cart!`);
   };
 
-  const handleUpdateCheckoutQty = (key, delta) => {
-    const updater = (list) =>
-      list
-        .map((item) =>
-          `${item.id}__${item.weight}` === key
-            ? { ...item, qty: Math.max(1, item.qty + delta) }
-            : item
-        );
-    setCheckoutItems((prev) => (prev ? updater(prev) : prev));
-    setCart((prev) => updater(prev));
-  };
-
-  const handleRemoveCheckoutItem = (key) => {
-    const filterer = (list) =>
-      list.filter((item) => `${item.id}__${item.weight}` !== key);
-    setCheckoutItems((prev) => (prev ? filterer(prev) : prev));
-    setCart((prev) => filterer(prev));
+  const handleUpdateCartQty = (key, delta) => {
+    setCart((prev) =>
+      prev.map((item) =>
+        `${item.id}__${item.weight}` === key
+          ? { ...item, qty: Math.max(1, item.qty + delta) }
+          : item
+      )
+    );
   };
 
   const handleSaveAddress = (newAddr, makeDefault) => {
@@ -360,53 +357,88 @@ export default function App() {
     showToast('Address removed');
   };
 
+  const handleLogin = (identifier) => {
+    setIsLoggedIn(true);
+    try {
+      localStorage.setItem('organic_bandi_logged_in', 'true');
+    } catch { /* ignore */ }
+    if (identifier.includes('@')) {
+      setProfile((p) => ({ ...p, email: identifier }));
+    } else {
+      setProfile((p) => ({ ...p, phone: identifier }));
+    }
+    showToast('Logged in successfully!');
+  };
+
   const handleOpenProduct = (product) => {
-    setCheckoutItems(null);
     setSelectedProduct(product);
   };
 
   const handleBuyNow = (product, qty = 1) => {
-    setSelectedProduct(null);
-    setCheckoutItems([{ ...product, qty }]);
-  };
-
-  const handleProceedToCheckout = () => {
-    if (cart.length === 0) return;
-    setModal(null);
-    setSelectedProduct(null);
-    setCheckoutItems(cart);
-  };
-
-  const handlePlaceOrder = ({ orderId, totalPayable }) => {
+    if (!isLoggedIn) {
+      setSelectedProduct(null);
+      setActiveTab('account');
+      showToast('Please login first to place an order');
+      return;
+    }
+    const orderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
+    const totalPayable = product.price * qty;
     const newOrder = {
       id: orderId,
       date: 'Just now',
       status: 'Processing',
-      mainImage: checkoutItems[0]?.image || '/images/prod-brown-rice.jpg',
-      thumbs: checkoutItems.slice(1, 4).map((i) => i.image),
-      extraCount: Math.max(0, checkoutItems.length - 4),
+      mainImage: product.image || '/images/prod-brown-rice.jpg',
+      thumbs: [],
+      extraCount: 0,
       total: `₹${totalPayable}`,
-      subtitle: `(${checkoutItems.reduce((s, i) => s + i.qty, 0)} Items)`,
+      subtitle: `(${qty} Item${qty > 1 ? 's' : ''})`,
       actionLabel: 'Order Details',
       actionIcon: 'clock',
     };
     setOrders((prev) => [newOrder, ...prev]);
-    if (checkoutItems === cart) {
-      setCart([]);
+    setSelectedProduct(null);
+    setActiveTab('orders');
+    showToast(`Order #${orderId} placed!`);
+  };
+
+  const handlePlaceCartOrder = () => {
+    if (cart.length === 0) return;
+    if (!isLoggedIn) {
+      setModal(null);
+      setSelectedProduct(null);
+      setActiveTab('account');
+      showToast('Please login first to place an order');
+      return;
     }
+    const orderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
+    const totalPayable = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const newOrder = {
+      id: orderId,
+      date: 'Just now',
+      status: 'Processing',
+      mainImage: cart[0]?.image || '/images/prod-brown-rice.jpg',
+      thumbs: cart.slice(1, 4).map((i) => i.image),
+      extraCount: Math.max(0, cart.length - 4),
+      total: `₹${totalPayable}`,
+      subtitle: `(${cart.reduce((s, i) => s + i.qty, 0)} Items)`,
+      actionLabel: 'Order Details',
+      actionIcon: 'clock',
+    };
+    setOrders((prev) => [newOrder, ...prev]);
+    setCart([]);
+    setModal(null);
+    setActiveTab('orders');
     showToast(`Order #${orderId} confirmed!`);
   };
 
   const handleSelectCategory = (catId) => {
     setSelectedProduct(null);
-    setCheckoutItems(null);
     setSelectedCategory(catId);
     setActiveTab('shop');
   };
 
   const handleNavigate = (tab) => {
     setSelectedProduct(null);
-    setCheckoutItems(null);
     setActiveTab(tab);
   };
 
@@ -467,35 +499,7 @@ export default function App() {
       />
 
       <main className="main-content">
-        {checkoutItems ? (
-          <CheckoutView
-            items={checkoutItems}
-            addresses={addresses}
-            selectedAddressId={defaultAddressId}
-            onSelectAddress={(id) => {
-              setDefaultAddressId(id);
-              const found = addresses.find((a) => a.id === id);
-              if (found) setLocation(found.address);
-            }}
-            onUpdateQty={handleUpdateCheckoutQty}
-            onRemoveItem={handleRemoveCheckoutItem}
-            onAddMoreItems={() => {
-              setCheckoutItems(null);
-              handleNavigate('shop');
-            }}
-            onManageAddresses={() => {
-              setCheckoutItems(null);
-              handleNavigate('addresses');
-            }}
-            onPlaceOrder={handlePlaceOrder}
-            onBack={() => setCheckoutItems(null)}
-            onViewOrders={() => {
-              setCheckoutItems(null);
-              handleNavigate('orders');
-            }}
-            onShowToast={showToast}
-          />
-        ) : selectedProduct ? (
+        {selectedProduct ? (
           <ProductDetailView
             product={selectedProduct}
             isWishlisted={wishlist.includes(selectedProduct.id)}
@@ -571,45 +575,57 @@ export default function App() {
             )}
 
             {activeTab === 'orders' && (
-              <OrdersView orders={orders} onOrderAction={handleOrderAction} />
+              isLoggedIn ? (
+                <OrdersView orders={orders} onOrderAction={handleOrderAction} />
+              ) : (
+                <LoginView onLogin={handleLogin} />
+              )
             )}
 
             {activeTab === 'account' && (
-              <AccountView
-                profile={profile}
-                ordersCount={orders.length}
-                wishlistCount={wishlist.length}
-                onEditProfile={() => setModal('editProfile')}
-                onChangeAvatar={handleChangeAvatar}
-                onNavigate={handleNavigate}
-                onOpenSection={(sectionId) => {
-                  if (sectionId === 'addresses') {
-                    handleNavigate('addresses');
-                  } else if (sectionId === 'support') {
-                    handleNavigate('support');
-                  } else {
-                    setModal(sectionId);
-                  }
-                }}
-                onShowToast={showToast}
-              />
+              isLoggedIn ? (
+                <AccountView
+                  profile={profile}
+                  ordersCount={orders.length}
+                  wishlistCount={wishlist.length}
+                  onEditProfile={() => setModal('editProfile')}
+                  onChangeAvatar={handleChangeAvatar}
+                  onNavigate={handleNavigate}
+                  onOpenSection={(sectionId) => {
+                    if (sectionId === 'addresses') {
+                      handleNavigate('addresses');
+                    } else if (sectionId === 'support') {
+                      handleNavigate('support');
+                    } else {
+                      setModal(sectionId);
+                    }
+                  }}
+                  onShowToast={showToast}
+                />
+              ) : (
+                <LoginView onLogin={handleLogin} />
+              )
             )}
 
             {activeTab === 'addresses' && (
-              <AddressView
-                addresses={addresses}
-                defaultAddressId={defaultAddressId}
-                onSaveAddress={handleSaveAddress}
-                onDeleteAddress={handleDeleteAddress}
-                onSetDefault={(id) => {
-                  setDefaultAddressId(id);
-                  const found = addresses.find((a) => a.id === id);
-                  if (found) setLocation(found.address);
-                  showToast('Default delivery address updated');
-                }}
-                onBack={() => handleNavigate('home')}
-                onShowToast={showToast}
-              />
+              isLoggedIn ? (
+                <AddressView
+                  addresses={addresses}
+                  defaultAddressId={defaultAddressId}
+                  onSaveAddress={handleSaveAddress}
+                  onDeleteAddress={handleDeleteAddress}
+                  onSetDefault={(id) => {
+                    setDefaultAddressId(id);
+                    const found = addresses.find((a) => a.id === id);
+                    if (found) setLocation(found.address);
+                    showToast('Default delivery address updated');
+                  }}
+                  onBack={() => handleNavigate('home')}
+                  onShowToast={showToast}
+                />
+              ) : (
+                <LoginView onLogin={handleLogin} />
+              )
             )}
 
             {activeTab === 'support' && (
@@ -628,7 +644,7 @@ export default function App() {
       <BottomNav activeTab={activeTab} onChangeTab={handleNavigate} />
 
       {/* Hanging Floating Cart Icon */}
-      {cartCount > 0 && !checkoutItems && (
+      {cartCount > 0 && (
         <button
           type="button"
           className={`floating-cart-btn ${cartBump ? 'bump' : ''}`}
@@ -798,7 +814,7 @@ export default function App() {
                           <div className="co-qty-pill" style={{ padding: '2px 6px', gap: 6 }}>
                             <button
                               type="button"
-                              onClick={() => handleUpdateCheckoutQty(key, -1)}
+                              onClick={() => handleUpdateCartQty(key, -1)}
                               aria-label="Decrease"
                             >
                               -
@@ -806,7 +822,7 @@ export default function App() {
                             <span>{item.qty}</span>
                             <button
                               type="button"
-                              onClick={() => handleUpdateCheckoutQty(key, 1)}
+                              onClick={() => handleUpdateCartQty(key, 1)}
                               aria-label="Increase"
                             >
                               +
@@ -828,9 +844,9 @@ export default function App() {
                     <button
                       className="add-cart-btn"
                       style={{ marginTop: 6, padding: '10px 14px', fontSize: 13.5 }}
-                      onClick={handleProceedToCheckout}
+                      onClick={handlePlaceCartOrder}
                     >
-                      Proceed to Checkout &bull; ₹{cart.reduce((s, i) => s + i.price * i.qty, 0)}
+                      {isLoggedIn ? 'Place Order' : 'Login to Order'} &bull; ₹{cart.reduce((s, i) => s + i.price * i.qty, 0)}
                     </button>
                   </div>
                 )}
@@ -915,32 +931,30 @@ export default function App() {
                 <div className="grand-menu-list">
                   {[
                     { id: 'home', label: 'Home', desc: 'Explore fresh organic collections', icon: Home },
-                    { id: 'products', label: 'Products', desc: 'View all organic products', icon: Package, target: 'shop' },
                     { id: 'categories', label: 'Categories', desc: 'Shop by product categories', icon: LayoutGrid },
                     { id: 'shop', label: 'Shop', desc: 'Browse all 60+ organic products', icon: ShoppingBag },
-                    { id: 'orders', label: 'My Orders', desc: 'Track & manage your orders', icon: ShoppingCart },
-                    { id: 'checkout', label: 'Checkout', desc: 'Review cart, address & UPI payment', icon: ShoppingBag, isCheckout: true },
-                    { id: 'addresses', label: 'My Address', desc: 'Manage your delivery addresses', icon: MapPinned },
+                    ...(isLoggedIn
+                      ? [
+                          { id: 'orders', label: 'My Orders', desc: 'Track & manage your orders', icon: ShoppingCart },
+                          { id: 'addresses', label: 'My Address', desc: 'Manage your delivery addresses', icon: MapPinned },
+                        ]
+                      : [
+                          { id: 'account', label: 'Login / Sign In', desc: 'Sign in to view Orders & Addresses', icon: LogOut },
+                        ]),
                     { id: 'about', label: 'About Us', desc: 'The Journey of Organic Bandi', icon: Info },
                     { id: 'support', label: 'Support', desc: 'Get help, raise a query & more', icon: LifeBuoy },
                   ].map((nav) => {
                     const Icon = nav.icon;
                     const targetTab = nav.target || nav.id;
-                    const isActive = activeTab === targetTab && nav.id !== 'products' && !nav.isCheckout;
+                    const isActive = activeTab === targetTab;
                     return (
                       <button
                         key={nav.id}
                         type="button"
                         className={`grand-menu-item ${isActive ? 'active' : ''}`}
                         onClick={() => {
-                          if (nav.isCheckout) {
-                            setModal(null);
-                            setSelectedProduct(null);
-                            setCheckoutItems(cart.length > 0 ? cart : [PRODUCTS[0]]);
-                          } else {
-                            handleNavigate(targetTab);
-                            setModal(null);
-                          }
+                          handleNavigate(targetTab);
+                          setModal(null);
                         }}
                       >
                         <div className="grand-menu-icon">
@@ -1165,8 +1179,12 @@ export default function App() {
                   </button>
                   <button
                     onClick={() => {
+                      setIsLoggedIn(false);
+                      try {
+                        localStorage.removeItem('organic_bandi_logged_in');
+                      } catch { /* ignore */ }
                       setModal(null);
-                      handleNavigate('home');
+                      handleNavigate('account');
                       showToast('Logged out successfully');
                     }}
                     style={{ padding: 10, borderRadius: 999, background: '#d62d26', color: '#fff', fontWeight: 700, fontSize: 13 }}
