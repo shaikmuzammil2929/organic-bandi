@@ -122,7 +122,7 @@ const INITIAL_SECTION_DATA = {
       email: 'karthik@gmail.com',
       orders: 5,
       spent: '₹4,120',
-      type: 'Returning',
+      type: 'Loyal',
       active: true,
       subtitle: 'karthik@gmail.com • 5 Orders • Kondapur',
       image: '/images/avatar-priya.jpg',

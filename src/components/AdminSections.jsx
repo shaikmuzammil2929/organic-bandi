@@ -20,13 +20,45 @@ import {
   IndianRupee,
   UtensilsCrossed,
   Headphones,
-  UserCog,
   ShieldCheck,
   Upload,
   Globe,
   MessageSquare,
+  Calendar,
+  Filter,
+  ListFilter,
+  Crown,
+  RefreshCw,
+  UserPlus,
+  Award,
+  Heart,
+  Building2,
+  Cake,
+  Gem,
+  MapPin,
+  Tag,
+  Layers,
+  ChefHat,
+  Truck,
+  UserCheck,
+  Package,
+  X,
+  FileText,
+  ShoppingCart,
 } from 'lucide-react';
 import { ALL_CATEGORIES, BUSINESS_INFO } from '../data/mockData';
+
+function exportRowsToCsv(filename, headers, rows) {
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
 
 function HeroBanner({ title, subtitle, img = '/images/hero-bg.png' }) {
   return (
@@ -75,6 +107,50 @@ function StatusSwitch({ active, onToggle }) {
       <span className="adms-switch-knob" />
       <span className="adms-switch-txt">{active ? 'Active' : 'Inactive'}</span>
     </button>
+  );
+}
+
+function FilterDropdown({ icon: Icon, value, onChange, options, ariaLabel }) {
+  return (
+    <div className="adms-pill-select">
+      {Icon && <Icon size={14} className="adms-ps-ico" />}
+      <select value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel}>
+        {options.map((opt) => (
+          <option key={opt.value ?? opt} value={opt.value ?? opt}>
+            {opt.label ?? opt}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function DetailModal({ title, data, onClose }) {
+  if (!data) return null;
+  return (
+    <div className="adm-modal-backdrop" onClick={onClose}>
+      <div className="adm-modal" onClick={(e) => e.stopPropagation()}>
+        <div className="adm-modal-head">
+          <h3>{title}</h3>
+          <button type="button" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+        <div className="adms-detail-list">
+          {Object.entries(data).map(([k, v]) => (
+            <div key={k} className="adms-detail-row">
+              <span>{k}</span>
+              <strong>{String(v ?? '—')}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="adm-modal-actions">
+          <button type="button" className="adms-green-btn" onClick={onClose}>
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -127,15 +203,13 @@ export function CategoriesAdmin({ items, onOpenModal, onToggleActive, onEdit, on
         </div>
 
         <div className="adms-tools-right">
-          <select
+          <FilterDropdown
+            icon={ListFilter}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="adms-select"
-          >
-            <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-          </select>
+            onChange={setStatusFilter}
+            options={['All', 'Active', 'Inactive']}
+            ariaLabel="Filter category status"
+          />
           <div className="adms-search-box">
             <Search size={14} color="#7a8272" />
             <input
@@ -244,12 +318,16 @@ export function ProductsAdmin({ items, onOpenModal, onToggleActive, onEdit, onDe
         </div>
 
         <div className="adms-tools-right">
-          <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="adms-select">
-            <option value="All">All Categories</option>
-            {ALL_CATEGORIES.map((c) => (
-              <option key={c.id} value={c.id}>{c.title.replace(/\n/g, ' ')}</option>
-            ))}
-          </select>
+          <FilterDropdown
+            icon={Filter}
+            value={catFilter}
+            onChange={setCatFilter}
+            options={[
+              { value: 'All', label: 'All Categories' },
+              ...ALL_CATEGORIES.map((c) => ({ value: c.id, label: c.title.replace(/\n/g, ' ') })),
+            ]}
+            ariaLabel="Filter category"
+          />
           <div className="adms-search-box">
             <Search size={14} color="#7a8272" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search products..." />
@@ -328,61 +406,168 @@ export function ProductsAdmin({ items, onOpenModal, onToggleActive, onEdit, onDe
 }
 
 /* ================= 3. Customers Section (image 38 & 39) ================= */
+function CustomerTypeBadge({ type }) {
+  const t = (type || 'Loyal').toLowerCase();
+  if (t.includes('vip')) {
+    return (
+      <span className="adms-type-badge gold">
+        <Crown size={12} /> VIP
+      </span>
+    );
+  }
+  if (t.includes('loyal')) {
+    return (
+      <span className="adms-type-badge gold">
+        <Award size={12} /> Loyal
+      </span>
+    );
+  }
+  if (t.includes('repeat') || t.includes('return')) {
+    return (
+      <span className="adms-type-badge green">
+        <RefreshCw size={12} /> {type}
+      </span>
+    );
+  }
+  return (
+    <span className="adms-type-badge purple">
+      <UserPlus size={12} /> {type || 'New'}
+    </span>
+  );
+}
+
 export function CustomersAdmin({ items, onOpenModal, onToggleActive, onEdit, onDelete }) {
   const [tab, setTab] = useState('All');
   const [query, setQuery] = useState('');
+  const [monthFilter, setMonthFilter] = useState('This Month');
+  const [typeFilter, setTypeFilter] = useState('All');
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [viewing, setViewing] = useState(null);
 
   const filtered = items.filter((c) => {
-    const qMatch = c.title.toLowerCase().includes(query.toLowerCase());
-    if (tab === 'Top') return qMatch && (c.type === 'Loyal' || c.type === 'Repeat');
-    if (tab === 'Inactive') return qMatch && !c.active;
-    return qMatch;
+    const qMatch =
+      c.title.toLowerCase().includes(query.toLowerCase()) ||
+      (c.phone || '').toLowerCase().includes(query.toLowerCase()) ||
+      (c.email || '').toLowerCase().includes(query.toLowerCase());
+    const tabMatch =
+      tab === 'All' ||
+      (tab === 'Top' && ['Loyal', 'VIP', 'Repeat', 'Returning'].includes(c.type)) ||
+      (tab === 'Inactive' && !c.active);
+    const typeMatch =
+      typeFilter === 'All' || (c.type || '').toLowerCase() === typeFilter.toLowerCase();
+    const statusMatch =
+      statusFilter === 'All' || (statusFilter === 'Active' ? c.active : !c.active);
+    return qMatch && tabMatch && typeMatch && statusMatch;
   });
+
+  const handleExport = () => {
+    exportRowsToCsv(
+      'organic-bandi-customers.csv',
+      ['Customer', 'Phone', 'Email', 'Orders', 'Total Spent', 'Type', 'Status'],
+      filtered.map((c) => [
+        c.title,
+        c.phone || '+91 98765 43210',
+        c.email || 'customer@gmail.com',
+        c.orders || 1,
+        c.spent || '₹500',
+        c.type || 'Loyal',
+        c.active ? 'Active' : 'Inactive',
+      ])
+    );
+  };
 
   return (
     <div className="adms-wrap">
-      <HeroBanner title="Customers" subtitle="Manage your store customers, view their details, orders and activity." />
+      <HeroBanner
+        title="Customers"
+        subtitle="Manage your store customers, view their details, orders and activity."
+      />
       <KpiRow
         items={[
           { label: 'Total Customers', value: '2,485', tint: 'green', icon: Users },
-          { label: 'New Customers (This Month)', value: '124', tint: 'purple', icon: Users },
-          { label: 'Repeat Customers', value: '1,920', tint: 'amber', icon: ShoppingBag },
-          { label: 'Loyal Customers', value: '368', tint: 'rose', icon: Star },
+          { label: 'New Customers (This Month)', value: '124', tint: 'purple', icon: UserPlus },
+          { label: 'Repeat Customers', value: '1,920', tint: 'amber', icon: ShoppingCart },
+          { label: 'Loyal Customers', value: '368', tint: 'rose', icon: Award },
         ]}
       />
 
       <div className="adms-toolbar">
         <div className="adms-seg-tabs">
-          {['All', 'Top', 'Inactive'].map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={`adms-seg-btn ${tab === t ? 'active' : ''}`}
-              onClick={() => setTab(t)}
-            >
-              {t === 'All' ? 'All Customers' : t === 'Top' ? 'Top Customers' : 'Inactive'}
-            </button>
-          ))}
+          {[
+            { id: 'All', label: 'All Customers', icon: Users },
+            { id: 'Top', label: 'Top Customers', icon: Star },
+            { id: 'Inactive', label: 'Inactive', icon: XCircle },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`adms-seg-btn ${tab === t.id ? 'active' : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                <Icon size={13} /> {t.label}
+              </button>
+            );
+          })}
         </div>
         <div className="adms-tools-right">
           <div className="adms-search-box">
             <Search size={14} color="#7a8272" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search customers..." />
           </div>
+          <button type="button" className="adms-outline-btn" onClick={handleExport}>
+            <Download size={14} /> Export
+          </button>
           <button type="button" className="adms-green-btn" onClick={onOpenModal}>
             <Plus size={15} /> Add Customer
           </button>
         </div>
       </div>
 
-      <div className="adms-table-wrap">
+      {/* Filter Pills Bar (This Month + Customer Type + All Status) */}
+      <div className="adms-filter-row">
+        <FilterDropdown
+          icon={Calendar}
+          value={monthFilter}
+          onChange={setMonthFilter}
+          options={['This Month', 'Last 7 Days', 'This Year', 'All Time']}
+          ariaLabel="Filter by timeframe"
+        />
+        <FilterDropdown
+          icon={Filter}
+          value={typeFilter}
+          onChange={setTypeFilter}
+          options={[
+            { value: 'All', label: 'Customer Type' },
+            { value: 'Loyal', label: 'Loyal' },
+            { value: 'VIP', label: 'VIP' },
+            { value: 'Returning', label: 'Returning' },
+            { value: 'Repeat', label: 'Repeat' },
+            { value: 'New', label: 'New' },
+          ]}
+          ariaLabel="Filter by customer type"
+        />
+        <FilterDropdown
+          icon={ListFilter}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={['All', 'Active', 'Inactive']}
+          ariaLabel="Filter by status"
+        />
+      </div>
+
+      {/* Desktop Table */}
+      <div className="adms-table-wrap adms-desktop-only">
         <table className="adms-table">
           <thead>
             <tr>
               <th>Customer</th>
               <th>Contact Details</th>
-              <th>Orders &amp; Spent</th>
-              <th>Type</th>
+              <th>Total Orders</th>
+              <th>Total Spent</th>
+              <th>Last Order</th>
+              <th>Customer Type</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -399,14 +584,51 @@ export function CustomersAdmin({ items, onOpenModal, onToggleActive, onEdit, onD
                     </div>
                   </div>
                 </td>
-                <td><span style={{ fontSize: 12 }}>{c.phone || '+91 98765 43210'}<br />{c.email || 'customer@gmail.com'}</span></td>
-                <td><strong>{c.orders || 12} Orders</strong><br /><span style={{ fontSize: 11.5 }}>{c.spent || '₹4,860'}</span></td>
-                <td><span className="adms-cat-pill">{c.type || 'Loyal'}</span></td>
+                <td>
+                  <span style={{ fontSize: 12 }}>
+                    {c.phone || '+91 98765 43210'}
+                    <br />
+                    {c.email || 'customer@gmail.com'}
+                  </span>
+                </td>
+                <td><strong>{c.orders || 12} Orders</strong></td>
+                <td><strong>{c.spent || '₹4,860'}</strong></td>
+                <td>
+                  <span style={{ fontSize: 12 }}>
+                    <Calendar size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                    {c.lastOrder || '24 Dec 2026'}
+                  </span>
+                </td>
+                <td><CustomerTypeBadge type={c.type || 'Loyal'} /></td>
                 <td><StatusSwitch active={c.active} onToggle={() => onToggleActive(c.id)} /></td>
                 <td>
                   <div className="adms-icon-acts">
-                    <button type="button" className="adms-act edit" onClick={() => onEdit(c)}><Pencil size={13} /></button>
-                    <button type="button" className="adms-act del" onClick={() => onDelete(c.id)}><Trash2 size={13} /></button>
+                    <button
+                      type="button"
+                      className="adms-act view"
+                      aria-label="View customer"
+                      onClick={() =>
+                        setViewing({
+                          Customer: c.title,
+                          ID: `#CUST-${1001 + idx}`,
+                          Phone: c.phone || '+91 98765 43210',
+                          Email: c.email || 'customer@gmail.com',
+                          Orders: `${c.orders || 12} Orders`,
+                          'Total Spent': c.spent || '₹4,860',
+                          'Customer Type': c.type || 'Loyal',
+                          'Last Order': c.lastOrder || '24 Dec 2026',
+                          Status: c.active ? 'Active' : 'Inactive',
+                        })
+                      }
+                    >
+                      <Eye size={13} />
+                    </button>
+                    <button type="button" className="adms-act edit" aria-label="Edit customer" onClick={() => onEdit(c)}>
+                      <Pencil size={13} />
+                    </button>
+                    <button type="button" className="adms-act del" aria-label="Delete customer" onClick={() => onDelete(c.id)}>
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -414,6 +636,66 @@ export function CustomersAdmin({ items, onOpenModal, onToggleActive, onEdit, onD
           </tbody>
         </table>
       </div>
+
+      {/* Mobile Cards (image 39) */}
+      <div className="adms-mobile-cards adms-mobile-only">
+        {filtered.map((c, idx) => (
+          <div key={c.id} className="adms-mcard">
+            <div className="adms-mcard-top">
+              <img src={c.image} alt={c.title} className="adms-mcard-avatar" />
+              <div className="adms-mcard-id">
+                <strong>{c.title}</strong>
+                <span>#CUST-{1001 + idx}</span>
+                <span>{c.phone || '+91 98765 43210'}</span>
+                <span>{c.email || 'customer@gmail.com'}</span>
+              </div>
+              <CustomerTypeBadge type={c.type || 'Loyal'} />
+            </div>
+            <div className="adms-mcard-stats">
+              <span className="adms-mstat">
+                <ShoppingCart size={13} color="#3b7a1e" /> <strong>{c.orders || 12} Orders</strong>
+              </span>
+              <span className="adms-mstat">
+                <strong>{c.spent || '₹4,860'}</strong>
+              </span>
+              <span className="adms-mstat">
+                <Calendar size={12} color="#673b11" /> {c.lastOrder || '24 Dec 2026'}
+              </span>
+            </div>
+            <div className="adms-mcard-foot">
+              <StatusSwitch active={c.active} onToggle={() => onToggleActive(c.id)} />
+              <div className="adms-icon-acts">
+                <button
+                  type="button"
+                  className="adms-act view"
+                  aria-label="View"
+                  onClick={() =>
+                    setViewing({
+                      Customer: c.title,
+                      Phone: c.phone || '+91 98765 43210',
+                      Email: c.email || 'customer@gmail.com',
+                      Orders: `${c.orders || 12} Orders`,
+                      Spent: c.spent || '₹4,860',
+                      Type: c.type || 'Loyal',
+                      Status: c.active ? 'Active' : 'Inactive',
+                    })
+                  }
+                >
+                  <Eye size={13} />
+                </button>
+                <button type="button" className="adms-act edit" aria-label="Edit" onClick={() => onEdit(c)}>
+                  <Pencil size={13} />
+                </button>
+                <button type="button" className="adms-act del" aria-label="Delete" onClick={() => onDelete(c.id)}>
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <DetailModal title="Customer Details" data={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
@@ -422,11 +704,16 @@ export function CustomersAdmin({ items, onOpenModal, onToggleActive, onEdit, onD
 export function PaymentsAdmin({ items, onExportCsv }) {
   const [tab, setTab] = useState('All');
   const [query, setQuery] = useState('');
+  const [monthFilter, setMonthFilter] = useState('This Month');
+  const [viewing, setViewing] = useState(null);
 
   const filtered = items.filter((t) => {
-    const qMatch = t.title.toLowerCase().includes(query.toLowerCase()) || t.subtitle.toLowerCase().includes(query.toLowerCase());
-    if (tab === 'Payments') return qMatch && t.status === 'Successful';
-    if (tab === 'Refunds') return qMatch && t.status === 'Refunded';
+    const qMatch =
+      (t.title || '').toLowerCase().includes(query.toLowerCase()) ||
+      (t.txnId || '').toLowerCase().includes(query.toLowerCase()) ||
+      (t.customer || '').toLowerCase().includes(query.toLowerCase());
+    if (tab === 'Payments') return qMatch && (t.status === 'Paid' || t.status === 'Successful');
+    if (tab === 'Refunds') return qMatch && (t.status === 'Failed' || t.status === 'Refunded');
     return qMatch;
   });
 
@@ -451,6 +738,13 @@ export function PaymentsAdmin({ items, onExportCsv }) {
           ))}
         </div>
         <div className="adms-tools-right">
+          <FilterDropdown
+            icon={Calendar}
+            value={monthFilter}
+            onChange={setMonthFilter}
+            options={['This Month', 'Last 7 Days', 'This Year', 'All Time']}
+            ariaLabel="Filter payment month"
+          />
           <div className="adms-search-box">
             <Search size={14} color="#7a8272" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search transaction ID, order ID..." />
@@ -471,6 +765,7 @@ export function PaymentsAdmin({ items, onExportCsv }) {
               <th>Method</th>
               <th>Status</th>
               <th>Date &amp; Time</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -478,24 +773,120 @@ export function PaymentsAdmin({ items, onExportCsv }) {
               <tr key={t.id}>
                 <td><strong>{t.txnId || t.id}</strong></td>
                 <td>{t.customer || t.title}</td>
-                <td><strong>{t.amount || '₹1,250'}</strong></td>
+                <td><strong>₹{t.amount || 520}</strong></td>
                 <td><span className="adms-cat-pill">{t.method || 'UPI'}</span></td>
                 <td>
-                  <span className={`adms-stock-pill ${t.status === 'Refunded' ? 'low' : 'ok'}`}>
-                    {t.status || 'Successful'}
+                  <span className={`adms-stock-pill ${t.status === 'Failed' || t.status === 'Refunded' ? 'low' : 'ok'}`}>
+                    {t.status || 'Paid'}
                   </span>
                 </td>
                 <td style={{ fontSize: 11.5 }}>{t.date || '26 Dec 2026, 11:42 AM'}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="adms-act view"
+                    aria-label="View transaction"
+                    onClick={() =>
+                      setViewing({
+                        'Transaction ID': t.txnId || t.id,
+                        Customer: t.customer || t.title,
+                        Amount: `₹${t.amount || 520}`,
+                        Method: t.method || 'UPI',
+                        Status: t.status || 'Paid',
+                        Date: t.date || '26 Dec 2026',
+                      })
+                    }
+                  >
+                    <Eye size={13} />
+                  </button>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <DetailModal title="Transaction Details" data={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
 
 /* ================= 5. Catering Management (image 42 & 43) ================= */
+function EventTypeBadge({ eventType }) {
+  const e = (eventType || '').toLowerCase();
+  if (e.includes('wedding')) {
+    return <span className="adms-type-badge gold"><Heart size={12} /> {eventType}</span>;
+  }
+  if (e.includes('corporate')) {
+    return <span className="adms-type-badge blue"><Building2 size={12} /> {eventType}</span>;
+  }
+  if (e.includes('birthday')) {
+    return <span className="adms-type-badge rose"><Cake size={12} /> {eventType}</span>;
+  }
+  if (e.includes('engage')) {
+    return <span className="adms-type-badge gold"><Gem size={12} /> {eventType}</span>;
+  }
+  return <span className="adms-type-badge green"><Calendar size={12} /> {eventType || 'Event'}</span>;
+}
+
+const DEFAULT_CATERING_ORDERS = [
+  {
+    id: 'CAT-10056',
+    customer: 'Priya Reddy',
+    phone: '+91 98765 43210',
+    eventType: 'Wedding',
+    eventDate: '28 Dec 2026',
+    eventTime: '12:30 PM',
+    location: 'Tellapur',
+    guests: 500,
+    pkg: 'Premium Vegetarian',
+    advanceAmount: 150000,
+    status: 'Confirmed',
+    image: '/images/catering-bg.png',
+  },
+  {
+    id: 'CAT-10055',
+    customer: 'Rahul Kumar',
+    phone: '+91 91234 56789',
+    eventType: 'Corporate',
+    eventDate: '22 Dec 2026',
+    eventTime: '01:00 PM',
+    location: 'Gachibowli',
+    guests: 150,
+    pkg: 'Corporate Meal',
+    advanceAmount: 45000,
+    status: 'In Progress',
+    image: '/images/catering-bg.png',
+  },
+  {
+    id: 'CAT-10054',
+    customer: 'Sneha Varma',
+    phone: '+91 99887 66554',
+    eventType: 'Birthday',
+    eventDate: '20 Dec 2026',
+    eventTime: '07:00 PM',
+    location: 'Kondapur',
+    guests: 80,
+    pkg: 'Birthday Special',
+    advanceAmount: 24000,
+    status: 'Confirmed',
+    image: '/images/catering-bg.png',
+  },
+  {
+    id: 'CAT-10053',
+    customer: 'Arjun Sai',
+    phone: '+91 98765 12345',
+    eventType: 'Engagement',
+    eventDate: '18 Dec 2026',
+    eventTime: '11:00 AM',
+    location: 'Madhapur',
+    guests: 200,
+    pkg: 'Traditional Veg Menu',
+    advanceAmount: 72000,
+    status: 'Pending',
+    image: '/images/catering-bg.png',
+  },
+];
+
 export function CateringAdmin({
   cateringMenu,
   bookings,
@@ -504,10 +895,37 @@ export function CateringAdmin({
   onDeleteMenu,
 }) {
   const [tab, setTab] = useState('orders');
+  const [query, setQuery] = useState('');
+  const [dateFilter, setDateFilter] = useState('All Dates');
+  const [locFilter, setLocFilter] = useState('All Locations');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [orders, setOrders] = useState(() => [
+    ...(bookings || []).map((b) => ({
+      ...b,
+      customer: b.customerName || 'Customer',
+      phone: b.phone || '+91 8179993229',
+      location: b.location || 'Hyderabad',
+      pkg: b.packageName || 'Organic Feast',
+      status: b.status || 'Confirmed',
+      image: '/images/catering-bg.png',
+    })),
+    ...DEFAULT_CATERING_ORDERS,
+  ]);
+  const [viewing, setViewing] = useState(null);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [desc, setDesc] = useState('');
   const [editId, setEditId] = useState(null);
+
+  const filteredOrders = orders.filter((o) => {
+    const qMatch =
+      (o.id || '').toLowerCase().includes(query.toLowerCase()) ||
+      (o.customer || '').toLowerCase().includes(query.toLowerCase()) ||
+      (o.eventType || '').toLowerCase().includes(query.toLowerCase());
+    const lMatch = locFilter === 'All Locations' || o.location === locFilter;
+    const sMatch = statusFilter === 'All Status' || o.status === statusFilter;
+    return qMatch && lMatch && sMatch;
+  });
 
   const handleSubmitMenu = (e) => {
     e.preventDefault();
@@ -523,6 +941,32 @@ export function CateringAdmin({
     setDesc('');
   };
 
+  const handleExport = () => {
+    exportRowsToCsv(
+      'organic-bandi-catering.csv',
+      ['Order ID', 'Customer', 'Event Type', 'Event Date', 'Guests', 'Package', 'Amount', 'Status'],
+      filteredOrders.map((o) => [
+        o.id,
+        o.customer,
+        o.eventType,
+        o.eventDate,
+        o.guests,
+        o.pkg,
+        `₹${o.advanceAmount}`,
+        o.status,
+      ])
+    );
+  };
+
+  const cycleStatus = (id) => {
+    const seq = ['Pending', 'Confirmed', 'In Progress', 'Completed'];
+    setOrders((prev) =>
+      prev.map((o) =>
+        o.id === id ? { ...o, status: seq[(seq.indexOf(o.status) + 1) % seq.length] } : o
+      )
+    );
+  };
+
   return (
     <div className="adms-wrap">
       <HeroBanner
@@ -532,55 +976,230 @@ export function CateringAdmin({
       />
       <KpiRow
         items={[
-          { label: 'Total Requests', value: 56 + bookings.length, tint: 'green', icon: UtensilsCrossed },
+          { label: 'Total Requests', value: 52 + orders.length, tint: 'green', icon: UtensilsCrossed },
           { label: 'Confirmed Orders', value: '42', tint: 'purple', icon: CheckCircle2 },
-          { label: 'In Progress', value: '8', tint: 'amber', icon: Clock },
+          { label: 'In Progress', value: '8', tint: 'amber', icon: Truck },
           { label: 'Completed (This Month)', value: '6', tint: 'rose', icon: CheckCircle2 },
         ]}
       />
 
       <div className="adms-toolbar">
         <div className="adms-seg-tabs">
-          <button type="button" className={`adms-seg-btn ${tab === 'orders' ? 'active' : ''}`} onClick={() => setTab('orders')}>
-            Catering Orders
+          {[
+            { id: 'orders', label: 'Catering Orders', icon: UtensilsCrossed },
+            { id: 'menu', label: `Menu & Packages (${cateringMenu.length})`, icon: FileText },
+            { id: 'events', label: 'Event Types', icon: Calendar },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`adms-seg-btn ${tab === t.id ? 'active' : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                <Icon size={13} /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="adms-tools-right">
+          <button type="button" className="adms-outline-btn" onClick={handleExport}>
+            <Download size={14} /> Export
           </button>
-          <button type="button" className={`adms-seg-btn ${tab === 'menu' ? 'active' : ''}`} onClick={() => setTab('menu')}>
-            Menu &amp; Packages ({cateringMenu.length})
+          <button type="button" className="adms-green-btn" onClick={() => setTab('menu')}>
+            <Plus size={15} /> Create Catering Order
           </button>
         </div>
-        <button type="button" className="adms-green-btn" onClick={() => setTab('menu')}>
-          <Plus size={15} /> Create Menu Item
-        </button>
       </div>
 
-      {tab === 'orders' ? (
-        <div className="adms-table-wrap">
-          <table className="adms-table">
-            <thead>
-              <tr>
-                <th>Order ID</th>
-                <th>Event Type</th>
-                <th>Date &amp; Time</th>
-                <th>Guests</th>
-                <th>Advance Paid</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bookings.map((b) => (
-                <tr key={b.id}>
-                  <td><strong>#{b.id}</strong></td>
-                  <td><span className="adms-cat-pill">{b.eventType}</span></td>
-                  <td>{b.eventDate} &bull; {b.eventTime}</td>
-                  <td>{b.guests} Guests</td>
-                  <td><strong>₹{b.advanceAmount}</strong></td>
-                  <td><span className="adms-stock-pill ok">Confirmed</span></td>
+      {tab === 'orders' && (
+        <>
+          <div className="adms-filter-row">
+            <div className="adms-search-box" style={{ flex: 1, minWidth: 200 }}>
+              <Search size={14} color="#7a8272" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by order ID, customer, event..."
+              />
+            </div>
+            <FilterDropdown
+              icon={Calendar}
+              value={dateFilter}
+              onChange={setDateFilter}
+              options={['All Dates', 'This Week', 'This Month', 'Next Month']}
+              ariaLabel="Filter dates"
+            />
+            <FilterDropdown
+              icon={MapPin}
+              value={locFilter}
+              onChange={setLocFilter}
+              options={['All Locations', 'Tellapur', 'Gachibowli', 'Kondapur', 'Madhapur']}
+              ariaLabel="Filter locations"
+            />
+            <FilterDropdown
+              icon={ListFilter}
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={['All Status', 'Confirmed', 'In Progress', 'Pending', 'Completed']}
+              ariaLabel="Filter status"
+            />
+          </div>
+
+          <div className="adms-table-wrap adms-desktop-only">
+            <table className="adms-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Event Type</th>
+                  <th>Event Date</th>
+                  <th>Guests</th>
+                  <th>Package / Menu</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {filteredOrders.map((b) => (
+                  <tr key={b.id}>
+                    <td><strong>{b.id}</strong></td>
+                    <td>
+                      <strong>{b.customer}</strong>
+                      <div style={{ fontSize: 11.5, color: '#6b7265' }}>{b.phone}</div>
+                    </td>
+                    <td><EventTypeBadge eventType={b.eventType} /></td>
+                    <td>
+                      <Calendar size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                      {b.eventDate}
+                    </td>
+                    <td><Users size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />{b.guests}</td>
+                    <td>{b.pkg}</td>
+                    <td><strong>₹{Number(b.advanceAmount || 0).toLocaleString('en-IN')}</strong></td>
+                    <td>
+                      <span className={`adms-stock-pill ${b.status === 'Pending' ? 'low' : 'ok'}`}>
+                        {b.status}
+                      </span>
+                    </td>
+                    <td>
+                      <div className="adms-icon-acts">
+                        <button
+                          type="button"
+                          className="adms-act view"
+                          aria-label="View order"
+                          onClick={() =>
+                            setViewing({
+                              'Order ID': b.id,
+                              Customer: `${b.customer} (${b.phone})`,
+                              Event: b.eventType,
+                              Date: `${b.eventDate} • ${b.eventTime || ''}`,
+                              Location: b.location || 'Hyderabad',
+                              Guests: `${b.guests} Guests`,
+                              Package: b.pkg,
+                              Amount: `₹${Number(b.advanceAmount || 0).toLocaleString('en-IN')}`,
+                              Status: b.status,
+                            })
+                          }
+                        >
+                          <Eye size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="adms-act edit"
+                          aria-label="Update status"
+                          title="Cycle status"
+                          onClick={() => cycleStatus(b.id)}
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="adms-act del"
+                          aria-label="Delete order"
+                          onClick={() => setOrders((prev) => prev.filter((x) => x.id !== b.id))}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="adms-mobile-cards adms-mobile-only">
+            {filteredOrders.map((b) => (
+              <div key={b.id} className="adms-mcard">
+                <div className="adms-mcard-top">
+                  <img src={b.image || '/images/catering-bg.png'} alt={b.eventType} className="adms-row-thumb" />
+                  <div className="adms-mcard-id">
+                    <strong>{b.id}</strong>
+                    <span>{b.customer}</span>
+                    <span><Calendar size={11} /> {b.eventDate}</span>
+                    <span><Users size={11} /> {b.guests} Guests</span>
+                  </div>
+                  <span className={`adms-stock-pill ${b.status === 'Pending' ? 'low' : 'ok'}`}>{b.status}</span>
+                </div>
+                <div className="adms-mcard-foot">
+                  <div>
+                    <EventTypeBadge eventType={b.eventType} />
+                    <div style={{ fontSize: 12, fontWeight: 700, marginTop: 4 }}>
+                      {b.pkg} &bull; ₹{Number(b.advanceAmount || 0).toLocaleString('en-IN')}
+                    </div>
+                  </div>
+                  <div className="adms-icon-acts">
+                    <button
+                      type="button"
+                      className="adms-act view"
+                      onClick={() =>
+                        setViewing({
+                          'Order ID': b.id,
+                          Customer: b.customer,
+                          Event: b.eventType,
+                          Date: b.eventDate,
+                          Guests: b.guests,
+                          Package: b.pkg,
+                          Amount: `₹${b.advanceAmount}`,
+                          Status: b.status,
+                        })
+                      }
+                    >
+                      <Eye size={13} />
+                    </button>
+                    <button type="button" className="adms-act edit" onClick={() => cycleStatus(b.id)}>
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="adms-act del"
+                      onClick={() => setOrders((prev) => prev.filter((x) => x.id !== b.id))}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {tab === 'events' && (
+        <div className="adms-cat-grid">
+          {['Wedding', 'Corporate', 'Birthday', 'Engagement', 'Housewarming'].map((ev) => (
+            <div key={ev} className="adms-cat-card" style={{ padding: 14 }}>
+              <EventTypeBadge eventType={ev} />
+              <div className="adms-cat-name" style={{ marginTop: 8 }}>{ev} Catering</div>
+              <div className="adms-cat-count">Custom 100% organic buffets &amp; live counters</div>
+            </div>
+          ))}
         </div>
-      ) : (
+      )}
+
+      {tab === 'menu' && (
         <div className="adm-panel-card">
           <form className="adm-crud-form" onSubmit={handleSubmitMenu}>
             <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Menu Package Name..." className="addr-input" />
@@ -620,6 +1239,8 @@ export function CateringAdmin({
           </div>
         </div>
       )}
+
+      <DetailModal title="Catering Order Details" data={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
@@ -627,32 +1248,125 @@ export function CateringAdmin({
 /* ================= 6. Customer Support (image 44 & 45) ================= */
 export function SupportAdmin({ tickets, onResolveTicket, supportMessages, onSendChat }) {
   const [tab, setTab] = useState('All');
+  const [query, setQuery] = useState('');
+  const [timeFilter, setTimeFilter] = useState('All Time');
+  const [catFilter, setCatFilter] = useState('All Categories');
+  const [prioFilter, setPrioFilter] = useState('All Priority');
   const [answers, setAnswers] = useState({});
   const [chatText, setChatText] = useState('');
+  const [viewing, setViewing] = useState(null);
+  const [localTickets, setLocalTickets] = useState([]);
+  const [showNewTicket, setShowNewTicket] = useState(false);
+  const [newSubj, setNewSubj] = useState('');
+  const [newCat, setNewCat] = useState('Order');
+  const [newPrio, setNewPrio] = useState('High');
 
-  const filtered = tickets.filter((t) => tab === 'All' || t.status === tab);
+  const mergedTickets = [...localTickets, ...tickets].map((t, idx) => ({
+    ...t,
+    customer: t.customer || ['Priya Reddy', 'Rahul Kumar', 'Sneha Varma'][idx % 3],
+    phone: t.phone || '+91 98765 43210',
+    category: t.category || ['Order', 'Product', 'Refund', 'Delivery'][idx % 4],
+    priority: t.priority || ['High', 'Medium', 'Low'][idx % 3],
+    assignedTo: t.assignedTo || ['Anitha', 'Vikram', 'Suresh'][idx % 3],
+    createdAt: t.createdAt || '26 Dec 2026, 10:24 AM',
+  }));
+
+  const filtered = mergedTickets.filter((t) => {
+    const tMatch = tab === 'All' || tab === 'Live Chat' || t.status === tab;
+    const qMatch =
+      (t.id || '').toLowerCase().includes(query.toLowerCase()) ||
+      (t.subject || '').toLowerCase().includes(query.toLowerCase()) ||
+      (t.customer || '').toLowerCase().includes(query.toLowerCase());
+    const cMatch = catFilter === 'All Categories' || t.category === catFilter;
+    const pMatch = prioFilter === 'All Priority' || t.priority === prioFilter;
+    return tMatch && qMatch && cMatch && pMatch;
+  });
+
+  const handleExport = () => {
+    exportRowsToCsv(
+      'organic-bandi-support-tickets.csv',
+      ['Ticket ID', 'Customer', 'Subject', 'Category', 'Priority', 'Status', 'Assigned To', 'Created On'],
+      filtered.map((t) => [t.id, t.customer, t.subject, t.category, t.priority, t.status, t.assignedTo, t.createdAt])
+    );
+  };
+
+  const handleCreateTicket = (e) => {
+    e.preventDefault();
+    if (!newSubj.trim()) return;
+    setLocalTickets((prev) => [
+      {
+        id: `SUP-${Math.floor(10250 + Math.random() * 500)}`,
+        subject: newSubj.trim(),
+        category: newCat,
+        priority: newPrio,
+        status: 'Open',
+        customer: 'Priya Reddy',
+        assignedTo: 'Anitha',
+        createdAt: 'Just now',
+      },
+      ...prev,
+    ]);
+    setNewSubj('');
+    setShowNewTicket(false);
+  };
 
   return (
     <div className="adms-wrap">
       <HeroBanner title="Customer Support" subtitle="Manage customer queries, complaints, and service requests efficiently." />
       <KpiRow
         items={[
-          { label: 'Total Tickets', value: tickets.length + 245, tint: 'green', icon: Headphones },
-          { label: 'Resolved', value: tickets.filter((t) => t.status === 'Resolved').length + 205, trend: '82.9%', tint: 'purple', icon: CheckCircle2 },
-          { label: 'In Progress', value: '28', tint: 'amber', icon: Clock },
-          { label: 'Open', value: tickets.filter((t) => t.status === 'Open').length, tint: 'rose', icon: AlertTriangle },
+          { label: 'Total Tickets', value: mergedTickets.length + 245, tint: 'green', icon: Headphones },
+          { label: 'Resolved', value: mergedTickets.filter((t) => t.status === 'Resolved').length + 205, trend: '82.9%', tint: 'purple', icon: CheckCircle2 },
+          { label: 'In Progress', value: mergedTickets.filter((t) => t.status === 'In Progress').length + 27, tint: 'amber', icon: Clock },
+          { label: 'Open', value: mergedTickets.filter((t) => t.status === 'Open').length + 13, tint: 'rose', icon: AlertTriangle },
         ]}
       />
 
       <div className="adms-toolbar">
         <div className="adms-seg-tabs">
-          {['All', 'Open', 'Resolved', 'Live Chat'].map((t) => (
-            <button key={t} type="button" className={`adms-seg-btn ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
-              {t === 'All' ? 'All Tickets' : t}
-            </button>
-          ))}
+          {[
+            { id: 'All', label: 'All Tickets', icon: List },
+            { id: 'Open', label: 'Open', icon: AlertTriangle },
+            { id: 'In Progress', label: 'In Progress', icon: Clock },
+            { id: 'Resolved', label: 'Resolved', icon: CheckCircle2 },
+            { id: 'Live Chat', label: 'Live Chat', icon: MessageSquare },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button key={t.id} type="button" className={`adms-seg-btn ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+                <Icon size={13} /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="adms-tools-right">
+          <button type="button" className="adms-outline-btn" onClick={handleExport}>
+            <Download size={14} /> Export Report
+          </button>
+          <button type="button" className="adms-green-btn" onClick={() => setShowNewTicket((s) => !s)}>
+            <Plus size={15} /> Create Ticket
+          </button>
         </div>
       </div>
+
+      {showNewTicket && (
+        <form className="adm-crud-form" onSubmit={handleCreateTicket}>
+          <input required value={newSubj} onChange={(e) => setNewSubj(e.target.value)} placeholder="Ticket Subject..." className="addr-input" />
+          <select value={newCat} onChange={(e) => setNewCat(e.target.value)} className="addr-input">
+            <option>Order</option>
+            <option>Product</option>
+            <option>Refund</option>
+            <option>Delivery</option>
+            <option>Catering</option>
+          </select>
+          <select value={newPrio} onChange={(e) => setNewPrio(e.target.value)} className="addr-input">
+            <option>High</option>
+            <option>Medium</option>
+            <option>Low</option>
+          </select>
+          <button type="submit" className="adms-green-btn">Save Ticket</button>
+        </form>
+      )}
 
       {tab === 'Live Chat' ? (
         <div className="adm-panel-card">
@@ -680,36 +1394,164 @@ export function SupportAdmin({ tickets, onResolveTicket, supportMessages, onSend
           </form>
         </div>
       ) : (
-        <div className="adms-card-list">
-          {filtered.map((t) => (
-            <div key={t.id} className="adms-row-card" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                <strong>{t.id} &bull; {t.subject}</strong>
-                <span className={`adms-stock-pill ${t.status === 'Resolved' ? 'ok' : 'low'}`}>{t.status}</span>
-              </div>
-              {t.answer ? (
-                <div style={{ fontSize: 12, color: '#3b7a1e', fontWeight: 600 }}>Admin Reply: {t.answer}</div>
-              ) : (
-                <div className="adm-inline-form" style={{ marginBottom: 0 }}>
-                  <input
-                    value={answers[t.id] || ''}
-                    onChange={(e) => setAnswers((p) => ({ ...p, [t.id]: e.target.value }))}
-                    placeholder="Type answer to resolve ticket..."
-                    className="addr-input"
-                  />
-                  <button
-                    type="button"
-                    className="adms-green-btn"
-                    onClick={() => onResolveTicket(t.id, (answers[t.id] || '').trim() || 'Resolved by Support Admin.')}
-                  >
-                    Resolve
-                  </button>
-                </div>
-              )}
+        <>
+          <div className="adms-filter-row">
+            <div className="adms-search-box" style={{ flex: 1, minWidth: 200 }}>
+              <Search size={14} color="#7a8272" />
+              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by ticket ID, customer, subject..." />
             </div>
-          ))}
-        </div>
+            <FilterDropdown
+              icon={Calendar}
+              value={timeFilter}
+              onChange={setTimeFilter}
+              options={['All Time', 'Today', 'This Week', 'This Month']}
+              ariaLabel="Filter ticket time"
+            />
+            <FilterDropdown
+              icon={Tag}
+              value={catFilter}
+              onChange={setCatFilter}
+              options={['All Categories', 'Order', 'Product', 'Refund', 'Delivery', 'Catering']}
+              ariaLabel="Filter ticket category"
+            />
+            <FilterDropdown
+              icon={Layers}
+              value={prioFilter}
+              onChange={setPrioFilter}
+              options={['All Priority', 'High', 'Medium', 'Low']}
+              ariaLabel="Filter ticket priority"
+            />
+          </div>
+
+          <div className="adms-table-wrap adms-desktop-only">
+            <table className="adms-table">
+              <thead>
+                <tr>
+                  <th>Ticket ID</th>
+                  <th>Customer</th>
+                  <th>Subject</th>
+                  <th>Category</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Assigned To</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((t) => (
+                  <tr key={t.id}>
+                    <td><strong>{t.id}</strong></td>
+                    <td>
+                      <strong>{t.customer}</strong>
+                      <div style={{ fontSize: 11.5, color: '#6b7265' }}>{t.phone}</div>
+                    </td>
+                    <td>
+                      <strong>{t.subject}</strong>
+                      {t.answer && <div style={{ fontSize: 11.5, color: '#3b7a1e' }}>Reply: {t.answer}</div>}
+                    </td>
+                    <td><span className="adms-cat-pill">{t.category}</span></td>
+                    <td>
+                      <span className={`adms-prio-pill ${t.priority.toLowerCase()}`}>
+                        {t.priority}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`adms-stock-pill ${t.status === 'Resolved' ? 'ok' : 'low'}`}>
+                        {t.status}
+                      </span>
+                    </td>
+                    <td>{t.assignedTo}</td>
+                    <td>
+                      <div className="adms-icon-acts">
+                        <button
+                          type="button"
+                          className="adms-act view"
+                          aria-label="View ticket"
+                          onClick={() =>
+                            setViewing({
+                              'Ticket ID': t.id,
+                              Customer: t.customer,
+                              Subject: t.subject,
+                              Category: t.category,
+                              Priority: t.priority,
+                              Status: t.status,
+                              'Assigned To': t.assignedTo,
+                              Reply: t.answer || 'Pending reply',
+                            })
+                          }
+                        >
+                          <Eye size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="adms-act edit"
+                          aria-label="Resolve ticket"
+                          onClick={() =>
+                            onResolveTicket(
+                              t.id,
+                              (answers[t.id] || '').trim() || 'Resolved by Support Admin.'
+                            )
+                          }
+                        >
+                          <Pencil size={13} />
+                        </button>
+                        <button
+                          type="button"
+                          className="adms-act del"
+                          aria-label="Delete ticket"
+                          onClick={() => setLocalTickets((p) => p.filter((x) => x.id !== t.id))}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="adms-mobile-cards adms-mobile-only">
+            {filtered.map((t) => (
+              <div key={t.id} className="adms-mcard">
+                <div className="adms-mcard-top" style={{ justifyContent: 'space-between' }}>
+                  <div>
+                    <strong>{t.id} &bull; {t.customer}</strong>
+                    <div style={{ fontSize: 12, color: '#673b11' }}>{t.subject}</div>
+                  </div>
+                  <span className={`adms-stock-pill ${t.status === 'Resolved' ? 'ok' : 'low'}`}>{t.status}</span>
+                </div>
+                <div className="adms-mcard-stats">
+                  <span className="adms-cat-pill">{t.category}</span>
+                  <span className={`adms-prio-pill ${t.priority.toLowerCase()}`}>{t.priority}</span>
+                  <span style={{ fontSize: 11.5, color: '#6b7265' }}><Clock size={11} /> {t.createdAt}</span>
+                </div>
+                {!t.answer ? (
+                  <div className="adm-inline-form" style={{ marginBottom: 0 }}>
+                    <input
+                      value={answers[t.id] || ''}
+                      onChange={(e) => setAnswers((p) => ({ ...p, [t.id]: e.target.value }))}
+                      placeholder="Type answer to resolve..."
+                      className="addr-input"
+                    />
+                    <button
+                      type="button"
+                      className="adms-green-btn"
+                      onClick={() => onResolveTicket(t.id, (answers[t.id] || '').trim() || 'Resolved by Admin.')}
+                    >
+                      Resolve
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12, color: '#3b7a1e', fontWeight: 600 }}>Reply: {t.answer}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
       )}
+
+      <DetailModal title="Support Ticket Details" data={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
@@ -717,6 +1559,38 @@ export function SupportAdmin({ tickets, onResolveTicket, supportMessages, onSend
 /* ================= 7. Ratings & Reviews (image 46) ================= */
 export function ReviewsAdmin({ reviews, onDeleteReview }) {
   const [tab, setTab] = useState('All');
+  const [query, setQuery] = useState('');
+  const [timeFilter, setTimeFilter] = useState('All Time');
+  const [starFilter, setStarFilter] = useState('All Ratings');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [reviewStates, setReviewStates] = useState({});
+  const [viewing, setViewing] = useState(null);
+
+  const enriched = reviews.map((r, idx) => ({
+    ...r,
+    product: r.product || ['Organic Tomatoes', 'Organic Spinach', 'Catering Service', 'Organic Bananas'][idx % 4],
+    status: reviewStates[r.id] || r.status || 'Published',
+    type: r.type || (idx % 3 === 2 ? 'Catering Reviews' : 'Product Reviews'),
+  }));
+
+  const filtered = enriched.filter((r) => {
+    const tabMatch = tab === 'All' || r.type === tab;
+    const qMatch =
+      r.name.toLowerCase().includes(query.toLowerCase()) ||
+      r.comment.toLowerCase().includes(query.toLowerCase()) ||
+      r.product.toLowerCase().includes(query.toLowerCase());
+    const starMatch = starFilter === 'All Ratings' || String(r.rating) === starFilter;
+    const sMatch = statusFilter === 'All Status' || r.status === statusFilter;
+    return tabMatch && qMatch && starMatch && sMatch;
+  });
+
+  const handleExport = () => {
+    exportRowsToCsv(
+      'organic-bandi-reviews.csv',
+      ['Customer', 'Product', 'Rating', 'Comment', 'Status'],
+      filtered.map((r) => [r.name, r.product, `${r.rating} Stars`, r.comment, r.status])
+    );
+  };
 
   return (
     <div className="adms-wrap">
@@ -767,43 +1641,168 @@ export function ReviewsAdmin({ reviews, onDeleteReview }) {
 
       <div className="adms-toolbar">
         <div className="adms-seg-tabs">
-          {['All', 'Product Reviews', 'Service Reviews', 'Catering Reviews'].map((t) => (
-            <button key={t} type="button" className={`adms-seg-btn ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
-              {t === 'All' ? 'All Reviews' : t}
-            </button>
-          ))}
+          {[
+            { id: 'All', label: 'All Reviews', icon: Star },
+            { id: 'Product Reviews', label: 'Product Reviews', icon: Package },
+            { id: 'Service Reviews', label: 'Service Reviews', icon: Headphones },
+            { id: 'Catering Reviews', label: 'Catering Reviews', icon: UtensilsCrossed },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button key={t.id} type="button" className={`adms-seg-btn ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+                <Icon size={13} /> {t.label}
+              </button>
+            );
+          })}
         </div>
+        <button type="button" className="adms-outline-btn" onClick={handleExport}>
+          <Download size={14} /> Export
+        </button>
+      </div>
+
+      <div className="adms-filter-row">
+        <div className="adms-search-box" style={{ flex: 1, minWidth: 200 }}>
+          <Search size={14} color="#7a8272" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by customer, product or review..." />
+        </div>
+        <FilterDropdown
+          icon={Calendar}
+          value={timeFilter}
+          onChange={setTimeFilter}
+          options={['All Time', 'This Month', 'Last 6 Months']}
+          ariaLabel="Filter review time"
+        />
+        <FilterDropdown
+          icon={Star}
+          value={starFilter}
+          onChange={setStarFilter}
+          options={[
+            { value: 'All Ratings', label: 'All Ratings' },
+            { value: '5', label: '5 ★' },
+            { value: '4', label: '4 ★' },
+            { value: '3', label: '3 ★' },
+            { value: '2', label: '2 ★' },
+            { value: '1', label: '1 ★' },
+          ]}
+          ariaLabel="Filter rating stars"
+        />
+        <FilterDropdown
+          icon={ListFilter}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={['All Status', 'Published', 'Pending']}
+          ariaLabel="Filter review status"
+        />
       </div>
 
       <div className="adms-card-list">
-        {reviews.map((r) => (
+        {filtered.map((r) => (
           <div key={r.id} className="adms-row-card">
             <img src="/images/avatar-priya.jpg" alt={r.name} className="adms-row-thumb" style={{ borderRadius: '50%' }} />
             <div className="adms-row-main">
-              <strong>{r.name} &bull; {'★'.repeat(r.rating)}</strong>
+              <strong>
+                {r.name} &bull; <span style={{ color: '#e69c00' }}>{'★'.repeat(r.rating)}</span>
+              </strong>
+              <span style={{ fontSize: 11.5, color: '#3b7a1e', fontWeight: 700 }}>{r.product} &bull; Verified Purchase</span>
               <span>{r.comment}</span>
             </div>
-            <span className="adms-stock-pill ok">Published</span>
-            <button type="button" className="adms-act del" onClick={() => onDeleteReview(r.id)}>
-              <Trash2 size={13} />
-            </button>
+            <span className={`adms-stock-pill ${r.status === 'Pending' ? 'low' : 'ok'}`}>{r.status}</span>
+            <div className="adms-icon-acts">
+              <button
+                type="button"
+                className="adms-act view"
+                aria-label="View review"
+                onClick={() =>
+                  setViewing({
+                    Customer: r.name,
+                    Product: r.product,
+                    Rating: `${r.rating} / 5 ★`,
+                    Comment: r.comment,
+                    Status: r.status,
+                  })
+                }
+              >
+                <Eye size={13} />
+              </button>
+              <button
+                type="button"
+                className="adms-act edit"
+                aria-label="Toggle publish status"
+                title="Toggle Published / Pending"
+                onClick={() =>
+                  setReviewStates((prev) => ({
+                    ...prev,
+                    [r.id]: r.status === 'Published' ? 'Pending' : 'Published',
+                  }))
+                }
+              >
+                <Pencil size={13} />
+              </button>
+              <button type="button" className="adms-act del" aria-label="Delete review" onClick={() => onDeleteReview(r.id)}>
+                <Trash2 size={13} />
+              </button>
+            </div>
           </div>
         ))}
       </div>
+      <DetailModal title="Review Details" data={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
 
 /* ================= 8. Staff Management /staff (image 47) ================= */
+function StaffRoleBadge({ role }) {
+  const r = (role || '').toLowerCase();
+  if (r.includes('manager')) {
+    return <span className="adms-type-badge purple"><Crown size={12} /> {role}</span>;
+  }
+  if (r.includes('sales')) {
+    return <span className="adms-type-badge blue"><UserCheck size={12} /> {role}</span>;
+  }
+  if (r.includes('chef')) {
+    return <span className="adms-type-badge gold"><ChefHat size={12} /> {role}</span>;
+  }
+  if (r.includes('delivery')) {
+    return <span className="adms-type-badge green"><Truck size={12} /> {role}</span>;
+  }
+  return <span className="adms-type-badge rose"><Headphones size={12} /> {role}</span>;
+}
+
 export function StaffAdmin({ staffList, onCreateStaff, onDeleteStaff }) {
   const [tab, setTab] = useState('All');
+  const [query, setQuery] = useState('');
+  const [deptFilter, setDeptFilter] = useState('All Departments');
+  const [roleFilter, setRoleFilter] = useState('All Roles');
+  const [statusFilter, setStatusFilter] = useState('All Status');
+  const [showForm, setShowForm] = useState(false);
+  const [viewing, setViewing] = useState(null);
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
-  const [role, setRole] = useState('Store Manager');
+  const [role, setRole] = useState('Manager');
   const [dept, setDept] = useState('Operations');
   const [perms, setPerms] = useState(['Manage Products', 'Manage Orders']);
 
   const ALL_PERMS = ['Manage Products', 'Manage Orders', 'View Analytics', 'Customer Support', 'Website Settings'];
+
+  const enriched = staffList.map((s) => ({
+    ...s,
+    status: s.status || 'Active',
+    dept: s.dept || 'Operations',
+    joined: s.joined || '15 Jan 2025',
+  }));
+
+  const filtered = enriched.filter((s) => {
+    const tabMatch =
+      tab === 'All' || tab === 'Roles & Permissions' || s.status === tab;
+    const qMatch =
+      s.name.toLowerCase().includes(query.toLowerCase()) ||
+      s.contact.toLowerCase().includes(query.toLowerCase()) ||
+      s.role.toLowerCase().includes(query.toLowerCase());
+    const dMatch = deptFilter === 'All Departments' || s.dept === deptFilter;
+    const rMatch = roleFilter === 'All Roles' || s.role.toLowerCase().includes(roleFilter.toLowerCase());
+    const sMatch = statusFilter === 'All Status' || s.status === statusFilter;
+    return tabMatch && qMatch && dMatch && rMatch && sMatch;
+  });
 
   const handleAdd = (e) => {
     e.preventDefault();
@@ -816,9 +1815,19 @@ export function StaffAdmin({ staffList, onCreateStaff, onDeleteStaff }) {
       dept,
       permissions: perms,
       status: 'Active',
+      joined: '26 Dec 2026',
     });
     setName('');
     setContact('');
+    setShowForm(false);
+  };
+
+  const handleExport = () => {
+    exportRowsToCsv(
+      'organic-bandi-staff.csv',
+      ['Staff ID', 'Name', 'Role', 'Department', 'Contact', 'Status'],
+      filtered.map((s) => [s.id, s.name, s.role, s.dept, s.contact, s.status])
+    );
   };
 
   return (
@@ -835,52 +1844,99 @@ export function StaffAdmin({ staffList, onCreateStaff, onDeleteStaff }) {
 
       <div className="adms-toolbar">
         <div className="adms-seg-tabs">
-          {['All', 'Active', 'Roles & Permissions'].map((t) => (
-            <button key={t} type="button" className={`adms-seg-btn ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>
-              {t === 'All' ? 'All Staff' : t}
-            </button>
-          ))}
+          {[
+            { id: 'All', label: 'All Staff', icon: Users },
+            { id: 'Active', label: 'Active', icon: CheckCircle2 },
+            { id: 'On Leave', label: 'On Leave', icon: Calendar },
+            { id: 'Inactive', label: 'Inactive', icon: XCircle },
+            { id: 'Roles & Permissions', label: 'Roles & Permissions', icon: ShieldCheck },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <button key={t.id} type="button" className={`adms-seg-btn ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+                <Icon size={13} /> {t.label}
+              </button>
+            );
+          })}
+        </div>
+        <div className="adms-tools-right">
+          <button type="button" className="adms-outline-btn" onClick={handleExport}>
+            <Download size={14} /> Export
+          </button>
+          <button type="button" className="adms-green-btn" onClick={() => setShowForm((v) => !v)}>
+            <Plus size={15} /> Add Staff
+          </button>
         </div>
       </div>
 
-      <form className="adm-staff-form" onSubmit={handleAdd}>
-        <div className="adm-inline-form" style={{ marginBottom: 8 }}>
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Staff Full Name" className="addr-input" />
-          <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Email or Phone" className="addr-input" />
-          <select value={role} onChange={(e) => setRole(e.target.value)} className="addr-input">
-            <option>Manager</option>
-            <option>Sales Executive</option>
-            <option>Chef</option>
-            <option>Delivery Executive</option>
-            <option>Support Executive</option>
-          </select>
-          <select value={dept} onChange={(e) => setDept(e.target.value)} className="addr-input">
-            <option>Operations</option>
-            <option>Sales</option>
-            <option>Catering</option>
-            <option>Delivery</option>
-            <option>Customer Support</option>
-          </select>
+      <div className="adms-filter-row">
+        <div className="adms-search-box" style={{ flex: 1, minWidth: 200 }}>
+          <Search size={14} color="#7a8272" />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, email, phone..." />
         </div>
-        <div className="adm-perm-title"><ShieldCheck size={14} color="#3b7a1e" /> Role-Based Permissions:</div>
-        <div className="adm-perm-grid">
-          {ALL_PERMS.map((p) => (
-            <label key={p} className="adm-perm-chip">
-              <input
-                type="checkbox"
-                checked={perms.includes(p)}
-                onChange={() => setPerms((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]))}
-              />
-              <span>{p}</span>
-            </label>
-          ))}
-        </div>
-        <button type="submit" className="adms-green-btn" style={{ marginTop: 8 }}>
-          <Plus size={14} /> Add Staff
-        </button>
-      </form>
+        <FilterDropdown
+          icon={Building2}
+          value={deptFilter}
+          onChange={setDeptFilter}
+          options={['All Departments', 'Operations', 'Sales', 'Catering', 'Delivery', 'Customer Support']}
+          ariaLabel="Filter department"
+        />
+        <FilterDropdown
+          icon={Users}
+          value={roleFilter}
+          onChange={setRoleFilter}
+          options={['All Roles', 'Manager', 'Sales Executive', 'Chef', 'Delivery Executive', 'Support Executive']}
+          ariaLabel="Filter role"
+        />
+        <FilterDropdown
+          icon={ListFilter}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={['All Status', 'Active', 'On Leave', 'Inactive']}
+          ariaLabel="Filter staff status"
+        />
+      </div>
 
-      <div className="adms-table-wrap">
+      {(showForm || tab === 'Roles & Permissions') && (
+        <form className="adm-staff-form" onSubmit={handleAdd}>
+          <div className="adm-inline-form" style={{ marginBottom: 8 }}>
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Staff Full Name" className="addr-input" />
+            <input value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Email or Phone" className="addr-input" />
+            <select value={role} onChange={(e) => setRole(e.target.value)} className="addr-input">
+              <option>Manager</option>
+              <option>Sales Executive</option>
+              <option>Chef</option>
+              <option>Delivery Executive</option>
+              <option>Support Executive</option>
+            </select>
+            <select value={dept} onChange={(e) => setDept(e.target.value)} className="addr-input">
+              <option>Operations</option>
+              <option>Sales</option>
+              <option>Catering</option>
+              <option>Delivery</option>
+              <option>Customer Support</option>
+            </select>
+          </div>
+          <div className="adm-perm-title"><ShieldCheck size={14} color="#3b7a1e" /> Role-Based Permissions:</div>
+          <div className="adm-perm-grid">
+            {ALL_PERMS.map((p) => (
+              <label key={p} className="adm-perm-chip">
+                <input
+                  type="checkbox"
+                  checked={perms.includes(p)}
+                  onChange={() => setPerms((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]))}
+                />
+                <span>{p}</span>
+              </label>
+            ))}
+          </div>
+          <button type="submit" className="adms-green-btn" style={{ marginTop: 8 }}>
+            <Plus size={14} /> Save Staff Member
+          </button>
+        </form>
+      )}
+
+      <div className="adms-table-wrap adms-desktop-only">
         <table className="adms-table">
           <thead>
             <tr>
@@ -888,12 +1944,13 @@ export function StaffAdmin({ staffList, onCreateStaff, onDeleteStaff }) {
               <th>Staff Member</th>
               <th>Role</th>
               <th>Department</th>
-              <th>Permissions</th>
+              <th>Joining Date</th>
+              <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {staffList.map((s) => (
+            {filtered.map((s) => (
               <tr key={s.id}>
                 <td><strong>{s.id}</strong></td>
                 <td>
@@ -905,25 +1962,91 @@ export function StaffAdmin({ staffList, onCreateStaff, onDeleteStaff }) {
                     </div>
                   </div>
                 </td>
-                <td><span className="adms-cat-pill">{s.role}</span></td>
-                <td>{s.dept || 'Operations'}</td>
+                <td><StaffRoleBadge role={s.role} /></td>
+                <td>{s.dept}</td>
+                <td><Calendar size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />{s.joined}</td>
                 <td>
-                  <div className="adm-perm-tags">
-                    {(s.permissions || []).map((p) => (
-                      <span key={p} className="adm-perm-pill">{p}</span>
-                    ))}
-                  </div>
+                  <span className={`adms-stock-pill ${s.status === 'Active' ? 'ok' : 'low'}`}>{s.status}</span>
                 </td>
                 <td>
-                  <button type="button" className="adms-act del" onClick={() => onDeleteStaff(s.id)}>
-                    <Trash2 size={13} />
-                  </button>
+                  <div className="adms-icon-acts">
+                    <button
+                      type="button"
+                      className="adms-act view"
+                      aria-label="View staff"
+                      onClick={() =>
+                        setViewing({
+                          'Staff ID': s.id,
+                          Name: s.name,
+                          Role: s.role,
+                          Department: s.dept,
+                          Contact: s.contact,
+                          Joined: s.joined,
+                          Status: s.status,
+                          Permissions: (s.permissions || []).join(', '),
+                        })
+                      }
+                    >
+                      <Eye size={13} />
+                    </button>
+                    <button type="button" className="adms-act edit" aria-label="Edit staff" onClick={() => setShowForm(true)}>
+                      <Pencil size={13} />
+                    </button>
+                    <button type="button" className="adms-act del" aria-label="Delete staff" onClick={() => onDeleteStaff(s.id)}>
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      <div className="adms-mobile-cards adms-mobile-only">
+        {filtered.map((s) => (
+          <div key={s.id} className="adms-mcard">
+            <div className="adms-mcard-top">
+              <img src="/images/avatar-priya.jpg" alt={s.name} className="adms-mcard-avatar" />
+              <div className="adms-mcard-id">
+                <strong>{s.name}</strong>
+                <span>{s.id} &bull; {s.dept}</span>
+                <span>{s.contact}</span>
+              </div>
+              <StaffRoleBadge role={s.role} />
+            </div>
+            <div className="adms-mcard-foot">
+              <span className={`adms-stock-pill ${s.status === 'Active' ? 'ok' : 'low'}`}>{s.status}</span>
+              <div className="adms-icon-acts">
+                <button
+                  type="button"
+                  className="adms-act view"
+                  onClick={() =>
+                    setViewing({
+                      'Staff ID': s.id,
+                      Name: s.name,
+                      Role: s.role,
+                      Department: s.dept,
+                      Contact: s.contact,
+                      Permissions: (s.permissions || []).join(', '),
+                    })
+                  }
+                >
+                  <Eye size={13} />
+                </button>
+                <button type="button" className="adms-act edit" onClick={() => setShowForm(true)}>
+                  <Pencil size={13} />
+                </button>
+                <button type="button" className="adms-act del" onClick={() => onDeleteStaff(s.id)}>
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <DetailModal title="Staff Member Details" data={viewing} onClose={() => setViewing(null)} />
     </div>
   );
 }
