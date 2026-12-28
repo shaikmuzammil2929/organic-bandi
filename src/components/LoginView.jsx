@@ -7,6 +7,10 @@ import {
   resetPasswordWithToken,
   fetchServerStore,
   saveServerStore,
+  apiRegisterCustomer,
+  apiLoginCustomer,
+  apiGoogleAuth,
+  setCustomerToken,
 } from '../utils/integrations';
 
 const GOOGLE_CLIENT_ID =
@@ -58,15 +62,23 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
         if (window.google.accounts.id && googleBtnRef.current) {
           window.google.accounts.id.initialize({
             client_id: GOOGLE_CLIENT_ID,
-            callback: (response) => {
+            callback: async (response) => {
               const payload = decodeJwtPayload(response?.credential || '');
               if (payload?.email) {
-                onLogin({
+                const gData = {
                   name: payload.name || payload.email.split('@')[0],
                   email: payload.email,
                   avatar: payload.picture || '',
-                  provider: 'google',
-                });
+                };
+                try {
+                  const apiRes = await apiGoogleAuth(gData);
+                  if (apiRes.ok && apiRes.token) {
+                    setCustomerToken(apiRes.token);
+                    onLogin({ ...apiRes.customer, addresses: apiRes.addresses, orders: apiRes.orders, provider: 'google' });
+                    return;
+                  }
+                } catch { /* fallback */ }
+                onLogin({ ...gData, provider: 'google' });
               }
             },
           });
@@ -92,12 +104,20 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
                 });
                 const info = await res.json();
                 if (info?.email) {
-                  onLogin({
+                  const gData = {
                     name: info.name || info.email.split('@')[0],
                     email: info.email,
                     avatar: info.picture || '',
-                    provider: 'google',
-                  });
+                  };
+                  try {
+                    const apiRes = await apiGoogleAuth(gData);
+                    if (apiRes.ok && apiRes.token) {
+                      setCustomerToken(apiRes.token);
+                      onLogin({ ...apiRes.customer, addresses: apiRes.addresses, orders: apiRes.orders, provider: 'google' });
+                      return;
+                    }
+                  } catch { /* fallback */ }
+                  onLogin({ ...gData, provider: 'google' });
                 }
               } catch {
                 setError('Google sign-in failed. Please try again.');
@@ -293,6 +313,19 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
           setLoading(false);
           return;
         }
+        try {
+          const apiRes = await apiRegisterCustomer({ fullName: fullName.trim(), email: cleanEmail, password });
+          if (apiRes.ok && apiRes.token) {
+            setCustomerToken(apiRes.token);
+            onLogin({ ...apiRes.customer, addresses: apiRes.addresses, orders: apiRes.orders, provider: 'email' });
+            return;
+          }
+          if (apiRes.status === 409) {
+            setError(apiRes.error);
+            setLoading(false);
+            return;
+          }
+        } catch { /* fallback if backend unreachable */ }
         const exists = users.find((u) => u.email === cleanEmail);
         if (exists) {
           setError('An account with this email already exists. Please login.');
@@ -305,7 +338,21 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
         return;
       }
 
-      // Login mode: if user exists in local or cloud store, strictly require matching password
+      try {
+        const apiRes = await apiLoginCustomer({ email: cleanEmail, password });
+        if (apiRes.ok && apiRes.token) {
+          setCustomerToken(apiRes.token);
+          onLogin({ ...apiRes.customer, addresses: apiRes.addresses, orders: apiRes.orders, provider: 'email' });
+          return;
+        }
+        if (apiRes.status === 401) {
+          setError(apiRes.error || 'Incorrect email or password.');
+          setLoading(false);
+          return;
+        }
+      } catch { /* fallback if backend unreachable */ }
+
+      // Fallback local check when backend is offline
       const matched = users.find((u) => u.email === cleanEmail);
       if (matched && matched.password !== password) {
         setError('Incorrect password. Please use your current password or click Forgot Password.');

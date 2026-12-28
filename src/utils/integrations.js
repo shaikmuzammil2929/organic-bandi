@@ -1,30 +1,233 @@
-// Frontend integrations for Razorpay Test Checkout, AWS S3 Upload, Shiprocket, and Live Store Sync
+import { io } from 'socket.io-client';
 
 export const RAZORPAY_TEST_KEY_ID = 'rzp_test_UHNo1kCQIb0FDG';
 export const S3_BUCKET_URL = 'https://organic-bandi-assets-2026.s3.ap-south-2.amazonaws.com';
 
-const API_BASE =
-  typeof window !== 'undefined' && window.location.hostname === 'localhost'
+export const API_BASE =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
+  (typeof window !== 'undefined' && window.location.hostname === 'localhost'
     ? 'http://localhost:5000'
-    : '';
+    : '');
 
-export async function uploadImageToS3(dataUrl, filename = `upload-${Date.now()}.png`, folder = 'products') {
+export function getCustomerToken() {
+  try {
+    return localStorage.getItem('organic_bandi_customer_token') || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setCustomerToken(token) {
+  try {
+    if (token) localStorage.setItem('organic_bandi_customer_token', token);
+    else localStorage.removeItem('organic_bandi_customer_token');
+  } catch { /* ignore */ }
+}
+
+export function getAdminToken() {
+  try {
+    return sessionStorage.getItem('organic_bandi_admin_token') || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAdminToken(token) {
+  try {
+    if (token) sessionStorage.setItem('organic_bandi_admin_token', token);
+    else sessionStorage.removeItem('organic_bandi_admin_token');
+  } catch { /* ignore */ }
+}
+
+async function apiRequest(path, { method = 'GET', body, token } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
+    headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const json = await res.json().catch(() => ({}));
+  return { ok: res.ok && json.ok !== false, status: res.status, ...json };
+}
+
+export function connectRealtimeSocket({ token, onStatusChange, onReconnectSync, onEvents }) {
+  if (!API_BASE && typeof window !== 'undefined' && window.location.hostname.includes('vercel.app')) {
+    onStatusChange?.('polling');
+    return () => {};
+  }
+  const socketUrl = API_BASE || (typeof window !== 'undefined' ? window.location.origin : '');
+  const socket = io(socketUrl, {
+    auth: { token },
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1500,
+    transports: ['websocket', 'polling'],
+  });
+
+  let hasConnectedOnce = false;
+
+  socket.on('connect', () => {
+    onStatusChange?.('connected');
+    if (hasConnectedOnce) {
+      onReconnectSync?.();
+    }
+    hasConnectedOnce = true;
+  });
+
+  socket.on('disconnect', () => {
+    onStatusChange?.('reconnecting');
+  });
+
+  socket.on('connect_error', () => {
+    onStatusChange?.('offline');
+  });
+
+  const eventNames = [
+    'customer:created',
+    'customer:updated',
+    'order:created',
+    'order:updated',
+    'order:status_changed',
+    'payment:updated',
+    'product:updated',
+  ];
+
+  eventNames.forEach((evt) => {
+    socket.on(evt, (payload) => {
+      onEvents?.[evt]?.(payload);
+    });
+  });
+
+  return () => {
+    socket.disconnect();
+  };
+}
+
+// Customer Auth & Profile APIs
+export const apiRegisterCustomer = (payload) =>
+  apiRequest('/api/auth/register', { method: 'POST', body: payload });
+
+export const apiLoginCustomer = (payload) =>
+  apiRequest('/api/auth/login', { method: 'POST', body: payload });
+
+export const apiGoogleAuth = (payload) =>
+  apiRequest('/api/auth/google', { method: 'POST', body: payload });
+
+export const apiFetchCustomerMe = () =>
+  apiRequest('/api/customer/me', { token: getCustomerToken() });
+
+export const apiUpdateCustomerMe = (payload) =>
+  apiRequest('/api/customer/me', { method: 'PUT', body: payload, token: getCustomerToken() });
+
+export const apiSaveCustomerAddress = (payload) =>
+  apiRequest('/api/customer/addresses', { method: 'POST', body: payload, token: getCustomerToken() });
+
+export const apiDeleteCustomerAddress = (id) =>
+  apiRequest(`/api/customer/addresses/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token: getCustomerToken(),
+  });
+
+export const apiPlaceOrder = (payload) =>
+  apiRequest('/api/orders', { method: 'POST', body: payload, token: getCustomerToken() });
+
+export const apiFetchCatalog = async () => {
+  try {
+    const [pRes, cRes] = await Promise.all([
+      apiRequest('/api/products'),
+      apiRequest('/api/categories'),
+    ]);
+    return {
+      products: pRes.ok ? pRes.products : null,
+      categories: cRes.ok ? cRes.categories : null,
+    };
+  } catch {
+    return { products: null, categories: null };
+  }
+};
+
+// Admin Auth & Management APIs
+export const apiAdminLogin = (passcode) =>
+  apiRequest('/api/admin/login', { method: 'POST', body: { passcode } });
+
+export const apiAdminFetchAll = async () => {
+  const token = getAdminToken();
+  if (!token) return null;
+  const [dash, ords, custs, pays] = await Promise.all([
+    apiRequest('/api/admin/dashboard', { token }),
+    apiRequest('/api/admin/orders', { token }),
+    apiRequest('/api/admin/customers', { token }),
+    apiRequest('/api/admin/payments', { token }),
+  ]);
+  if (!dash.ok) return null;
+  return {
+    stats: dash.stats,
+    notifications: dash.notifications || [],
+    orders: ords.ok ? ords.orders : [],
+    customers: custs.ok ? custs.customers : [],
+    payments: pays.ok ? pays.payments : [],
+  };
+};
+
+export const apiAdminUpdateOrderStatus = (orderId, status, note = '') =>
+  apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+    method: 'PATCH',
+    body: { status, note },
+    token: getAdminToken(),
+  });
+
+export const apiAdminDeleteOrder = (orderId) =>
+  apiRequest(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+    method: 'DELETE',
+    token: getAdminToken(),
+  });
+
+export const apiAdminSaveProduct = (product, isEdit = false) =>
+  apiRequest(
+    isEdit ? `/api/admin/products/${encodeURIComponent(product.id)}` : '/api/admin/products',
+    { method: isEdit ? 'PUT' : 'POST', body: product, token: getAdminToken() }
+  );
+
+export const apiAdminDeleteProduct = (id) =>
+  apiRequest(`/api/admin/products/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token: getAdminToken(),
+  });
+
+export const apiAdminSaveCategory = (cat) =>
+  apiRequest('/api/admin/categories', { method: 'POST', body: cat, token: getAdminToken() });
+
+export const apiAdminDeleteCategory = (id) =>
+  apiRequest(`/api/admin/categories/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    token: getAdminToken(),
+  });
+
+// S3 Upload
+export async function uploadImageToS3(
+  dataUrl,
+  filename = `upload-${Date.now()}.png`,
+  folder = 'products',
+  isPrivate = false
+) {
   try {
     const res = await fetch(`${API_BASE}/api/s3/upload`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dataUrl, filename, folder }),
+      body: JSON.stringify({ dataUrl, filename, folder, isPrivate }),
     });
     if (res.ok) {
       const json = await res.json();
       if (json.url) return json.url;
     }
   } catch {
-    // Fallback to local dataUrl when backend server is not running (e.g. static Vercel preview)
+    /* fallback to dataUrl if offline */
   }
   return dataUrl;
 }
 
+// Razorpay Test Checkout
 export async function openRazorpayPayment({
   amount,
   customerName,
@@ -49,11 +252,10 @@ export async function openRazorpayPayment({
       keyId = data.keyId || keyId;
     }
   } catch {
-    // Proceed with direct client-side test checkout if backend is offline
+    /* proceed with direct test checkout */
   }
 
   if (typeof window === 'undefined' || !window.Razorpay) {
-    // Fallback simulated test payment if Razorpay script failed to load
     onSuccess?.({
       razorpay_payment_id: `pay_test_${Date.now()}`,
       razorpay_order_id: orderId || `order_test_${Date.now()}`,
@@ -75,9 +277,7 @@ export async function openRazorpayPayment({
       email: customerEmail || 'customer@organicbandi.in',
       contact: String(customerPhone || '8179993229').replace(/\D/g, '').slice(-10),
     },
-    theme: {
-      color: '#2f6915',
-    },
+    theme: { color: '#2f6915' },
     handler: async (response) => {
       if (orderId && response.razorpay_signature) {
         try {
@@ -86,24 +286,18 @@ export async function openRazorpayPayment({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(response),
           });
-        } catch {
-          /* ignore */
-        }
+        } catch { /* ignore */ }
       }
       onSuccess?.(response);
     },
     modal: {
-      ondismiss: () => {
-        onFailure?.('Payment cancelled');
-      },
+      ondismiss: () => onFailure?.('Payment cancelled'),
     },
   };
 
   try {
     const rzp = new window.Razorpay(options);
-    rzp.on('payment.failed', (resp) => {
-      onFailure?.(resp?.error?.description || 'Payment failed');
-    });
+    rzp.on('payment.failed', (resp) => onFailure?.(resp?.error?.description || 'Payment failed'));
     rzp.open();
   } catch {
     onSuccess?.({
@@ -118,7 +312,10 @@ export async function createShiprocketShipment(orderPayload) {
   try {
     const res = await fetch(`${API_BASE}/api/shiprocket/create-order`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(getAdminToken() ? { Authorization: `Bearer ${getAdminToken()}` } : {}),
+      },
       body: JSON.stringify(orderPayload),
     });
     const json = await res.json();
@@ -130,10 +327,7 @@ export async function createShiprocketShipment(orderPayload) {
         status: json.data?.status || 'NEW',
       };
     }
-    return {
-      ok: false,
-      error: json.error || json.data?.message || 'Shiprocket API error',
-    };
+    return { ok: false, error: json.error || json.data?.message || 'Shiprocket API error' };
   } catch {
     return {
       ok: true,
@@ -152,17 +346,7 @@ export async function fetchServerStore() {
       const json = await res.json();
       if (json.data) return json.data;
     }
-  } catch {
-    /* fallback to direct public S3 JSON */
-  }
-  try {
-    const s3Res = await fetch(`${S3_BUCKET_URL}/store/live-store.json?t=${Date.now()}`);
-    if (s3Res.ok) {
-      return await s3Res.json();
-    }
-  } catch {
-    /* ignore */
-  }
+  } catch { /* ignore */ }
   return null;
 }
 
@@ -176,21 +360,16 @@ export async function saveServerStore(payload) {
     });
     const json = await res.json().catch(() => ({}));
     result = { ok: res.ok, needsEnvVars: Boolean(json.needsEnvVars), error: json.error };
-  } catch {
-    /* ignore */
-  }
+  } catch { /* ignore */ }
   try {
     if (typeof BroadcastChannel !== 'undefined') {
       const ch = new BroadcastChannel('organic_bandi_sync');
       ch.postMessage({ type: 'STORE_UPDATED', payload });
       ch.close();
     }
-  } catch {
-    /* ignore */
-  }
+  } catch { /* ignore */ }
   return result;
 }
-
 
 export async function sendEmailOtp(email, purpose = 'Account Verification') {
   const res = await fetch(`${API_BASE}/api/auth/send-otp`, {

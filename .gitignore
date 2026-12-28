@@ -10,3 +10,5 @@ server/.env
 server/node_modules
 server/data.json
 image copy 53.png
+server/organic_bandi.db*
+server/backups/

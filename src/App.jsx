@@ -43,6 +43,17 @@ import {
   openRazorpayPayment,
   fetchServerStore,
   saveServerStore,
+  connectRealtimeSocket,
+  getCustomerToken,
+  setCustomerToken,
+  getAdminToken,
+  apiFetchCatalog,
+  apiFetchCustomerMe,
+  apiUpdateCustomerMe,
+  apiSaveCustomerAddress,
+  apiDeleteCustomerAddress,
+  apiPlaceOrder,
+  apiAdminFetchAll,
 } from './utils/integrations';
 import {
   ALL_CATEGORIES,
@@ -195,7 +206,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toast, setToast] = useState('');
   const [cartBump, setCartBump] = useState(false);
-  const [splashState, setSplashState] = useState('visible');
+  const [realtimeStatus, setRealtimeStatus] = useState('polling');
   const [isAdminMode, setIsAdminMode] = useState(
     () =>
       window.location.pathname.toLowerCase().startsWith('/admin') ||
@@ -391,6 +402,7 @@ export default function App() {
     setCart((prev) => filterer(prev));
   };
 
+  const [splashState, setSplashState] = useState('visible');
   const handleSaveAddress = (newAddr, makeDefault) => {
     setAddresses((prev) => {
       const exists = prev.some((a) => a.id === newAddr.id);
@@ -401,6 +413,14 @@ export default function App() {
     if (makeDefault) {
       setDefaultAddressId(newAddr.id);
       setLocation(newAddr.address);
+    }
+    if (getCustomerToken()) {
+      apiSaveCustomerAddress({
+        id: newAddr.id,
+        label: newAddr.label,
+        address: newAddr.address,
+        isDefault: makeDefault,
+      }).catch(() => {});
     }
   };
 
@@ -413,6 +433,9 @@ export default function App() {
       }
       return next;
     });
+    if (getCustomerToken()) {
+      apiDeleteCustomerAddress(id).catch(() => {});
+    }
     showToast('Address removed');
   };
 
@@ -588,14 +611,47 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCheckoutPlaceOrder = (summary, markConfirmed) => {
+  const handleCheckoutPlaceOrder = async (summary, markConfirmed) => {
     const { totalPayable, address, paymentMode, upi } = summary;
     const itemsToOrder = checkoutItems || cart;
-    if (paymentMode === 'COD') {
-      const orderId = commitOrderAfterPayment(itemsToOrder, totalPayable, null, 'COD', address);
+    const idempotencyKey = `idem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+    const finalizeOrder = async (rzpRes, payLabel) => {
+      if (getCustomerToken()) {
+        try {
+          const apiRes = await apiPlaceOrder({
+            items: itemsToOrder,
+            deliveryAddress: address || location,
+            deliveryPhone: profile.phone,
+            paymentMethod: payLabel,
+            razorpayPaymentId: rzpRes?.razorpay_payment_id || '',
+            idempotencyKey,
+          });
+          if (apiRes.ok && apiRes.order) {
+            setOrders((prev) => {
+              const withoutDup = prev.filter((o) => o.id !== apiRes.order.id);
+              return [apiRes.order, ...withoutDup];
+            });
+            setCart([]);
+            markConfirmed?.(true);
+            showToast(`Order #${apiRes.order.id} confirmed!`);
+            return;
+          }
+          if (apiRes.status && apiRes.status >= 400 && apiRes.status < 500) {
+            markConfirmed?.(false);
+            showToast(apiRes.error || 'Could not place order.');
+            return;
+          }
+        } catch { /* fallback if backend unreachable */ }
+      }
+      const orderId = commitOrderAfterPayment(itemsToOrder, totalPayable, rzpRes, payLabel, address);
       setCart([]);
       markConfirmed?.(true);
-      showToast(`COD Order #${orderId} placed & sent to Admin!`);
+      showToast(`${payLabel} Order #${orderId} placed!`);
+    };
+
+    if (paymentMode === 'COD') {
+      await finalizeOrder(null, 'COD');
       return;
     }
     openRazorpayPayment({
@@ -604,18 +660,7 @@ export default function App() {
       customerEmail: profile.email,
       customerPhone: profile.phone,
       description: `Organic Bandi Order (${itemsToOrder.length} items)`,
-      onSuccess: (rzpRes) => {
-        const orderId = commitOrderAfterPayment(
-          itemsToOrder,
-          totalPayable,
-          rzpRes,
-          upi || 'Razorpay (UPI)',
-          address
-        );
-        setCart([]);
-        markConfirmed?.(true);
-        showToast(`Payment successful! Order #${orderId} placed.`);
-      },
+      onSuccess: (rzpRes) => finalizeOrder(rzpRes, upi || 'Razorpay (UPI)'),
       onFailure: (msg) => {
         markConfirmed?.(false);
         showToast(msg || 'Payment cancelled');
@@ -705,12 +750,105 @@ export default function App() {
     } catch { /* ignore */ }
   }, [products, categories, orders, customers, payments]);
 
+  const syncFromEc2Backend = async () => {
+    try {
+      const cat = await apiFetchCatalog();
+      if (cat.products?.length) {
+        skipRemoteSaveRef.current = true;
+        setProducts(cat.products);
+      }
+      if (cat.categories?.length) {
+        skipRemoteSaveRef.current = true;
+        setCategories(cat.categories);
+      }
+      if (isAdminMode && getAdminToken()) {
+        const adm = await apiAdminFetchAll();
+        if (adm) {
+          skipRemoteSaveRef.current = true;
+          setOrders(adm.orders);
+          setCustomers(adm.customers);
+          setPayments(adm.payments);
+        }
+      } else if (!isAdminMode && getCustomerToken()) {
+        const me = await apiFetchCustomerMe();
+        if (me.ok && me.customer) {
+          skipRemoteSaveRef.current = true;
+          setProfile((p) => ({
+            ...p,
+            name: me.customer.fullName || p.name,
+            email: me.customer.email || p.email,
+            phone: me.customer.phone ?? p.phone,
+            avatar: me.customer.avatar || p.avatar,
+          }));
+          if (Array.isArray(me.orders)) setOrders(me.orders);
+          if (Array.isArray(me.addresses) && me.addresses.length) setAddresses(me.addresses);
+        }
+      }
+    } catch { /* fallback to S3/localStorage */ }
+  };
+
   useEffect(() => {
     let mounted = true;
+    syncFromEc2Backend();
     fetchServerStore().then((remote) => {
       if (!mounted) return;
       if (remote) applyRemoteStore(remote);
       storeHydratedRef.current = true;
+    });
+    const activeToken = isAdminMode ? getAdminToken() : getCustomerToken();
+    const disconnectSocket = connectRealtimeSocket({
+      token: activeToken,
+      onStatusChange: (st) => mounted && setRealtimeStatus(st),
+      onReconnectSync: () => mounted && syncFromEc2Backend(),
+      onEvents: {
+        'customer:created': (cust) => {
+          if (!mounted || !cust) return;
+          skipRemoteSaveRef.current = true;
+          setCustomers((prev) => [cust, ...prev.filter((c) => c.id !== cust.id)]);
+          if (isAdminMode) showToast(`New customer registered: ${cust.title}`);
+        },
+        'customer:updated': (cust) => {
+          if (!mounted || !cust) return;
+          skipRemoteSaveRef.current = true;
+          setCustomers((prev) => {
+            const exists = prev.some((c) => c.id === cust.id);
+            return exists ? prev.map((c) => (c.id === cust.id ? cust : c)) : [cust, ...prev];
+          });
+          if (!isAdminMode && cust.email === profile.email) {
+            setProfile((p) => ({ ...p, name: cust.fullName || p.name, phone: cust.phone ?? p.phone }));
+          }
+        },
+        'order:created': (ord) => {
+          if (!mounted || !ord) return;
+          skipRemoteSaveRef.current = true;
+          setOrders((prev) => [ord, ...prev.filter((o) => o.id !== ord.id)]);
+          if (isAdminMode) showToast(`New order #${ord.id} received!`);
+        },
+        'order:updated': (ord) => {
+          if (!mounted || !ord) return;
+          skipRemoteSaveRef.current = true;
+          if (ord.deletedId) {
+            setOrders((prev) => prev.filter((o) => o.id !== ord.deletedId));
+          } else {
+            setOrders((prev) => prev.map((o) => (o.id === ord.id ? ord : o)));
+          }
+        },
+        'order:status_changed': (ord) => {
+          if (!mounted || !ord) return;
+          skipRemoteSaveRef.current = true;
+          setOrders((prev) => prev.map((o) => (o.id === ord.id ? ord : o)));
+          if (!isAdminMode) showToast(`Order #${ord.id} is now ${ord.status}`);
+        },
+        'payment:updated': () => {
+          if (mounted && isAdminMode) syncFromEc2Backend();
+        },
+        'product:updated': () => {
+          if (mounted) apiFetchCatalog().then((c) => {
+            if (c.products?.length) { skipRemoteSaveRef.current = true; setProducts(c.products); }
+            if (c.categories?.length) { skipRemoteSaveRef.current = true; setCategories(c.categories); }
+          });
+        },
+      },
     });
     const onStorage = (e) => {
       if (['organic_bandi_products', 'organic_bandi_categories', 'organic_bandi_orders'].includes(e.key)) {
@@ -736,24 +874,28 @@ export default function App() {
     } catch { /* ignore */ }
     const pollTimer = isAdminMode
       ? setInterval(() => {
+          syncFromEc2Backend();
           fetchServerStore().then((remote) => {
             if (mounted && remote) applyRemoteStore(remote);
           });
-        }, 5000)
+        }, 8000)
       : null;
     return () => {
       mounted = false;
+      disconnectSocket();
       if (pollTimer) clearInterval(pollTimer);
       window.removeEventListener('storage', onStorage);
       ch?.close();
     };
-  }, [isAdminMode]);
+  }, [isAdminMode, isLoggedIn]);
 
   if (isAdminMode) {
     return (
       <>
         <AdminPanel
           initialSection={initialAdminSection}
+          realtimeStatus={realtimeStatus}
+          onRefreshLive={syncFromEc2Backend}
           products={products}
           onUpdateProducts={setProducts}
           categories={categories}
@@ -1543,6 +1685,7 @@ export default function App() {
                   <button
                     onClick={() => {
                       setIsLoggedIn(false);
+                      setCustomerToken('');
                       try {
                         localStorage.removeItem('organic_bandi_logged_in');
                       } catch { /* ignore */ }
@@ -1614,6 +1757,12 @@ export default function App() {
                     localStorage.setItem('organic_bandi_profile', JSON.stringify(nextProfile));
                   } catch { /* ignore */ }
                   registerOrUpdateCustomer(nextProfile);
+                  if (getCustomerToken()) {
+                    apiUpdateCustomerMe({
+                      fullName: nextProfile.name,
+                      phone: nextProfile.phone,
+                    }).catch(() => {});
+                  }
                   setModal(null);
                   showToast('Profile updated');
                 }}

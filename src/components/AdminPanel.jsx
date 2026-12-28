@@ -52,7 +52,19 @@ import {
   WebsiteSettingsAdmin,
   OrdersAdmin,
 } from './AdminSections';
-import { uploadImageToS3, createShiprocketShipment } from '../utils/integrations';
+import {
+  uploadImageToS3,
+  createShiprocketShipment,
+  getAdminToken,
+  setAdminToken,
+  apiAdminLogin,
+  apiAdminUpdateOrderStatus,
+  apiAdminDeleteOrder,
+  apiAdminSaveProduct,
+  apiAdminDeleteProduct,
+  apiAdminSaveCategory,
+  apiAdminDeleteCategory,
+} from '../utils/integrations';
 
 const ADMIN_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -114,6 +126,7 @@ const SALES_POINTS = {
 
 export default function AdminPanel({
   initialSection = 'dashboard',
+  realtimeStatus = 'polling',
   products = PRODUCTS,
   onUpdateProducts,
   categories = ALL_CATEGORIES,
@@ -132,8 +145,12 @@ export default function AdminPanel({
   siteSettings,
   onUpdateSettings,
   onExitAdmin,
+  onRefreshLive,
   onShowToast,
 }) {
+  const [adminTokenState, setAdminTokenState] = useState(() => getAdminToken());
+  const [adminPassInput, setAdminPassInput] = useState('');
+  const [adminAuthErr, setAdminAuthErr] = useState('');
   const [section, setSection] = useState(initialSection);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [timeframe, setTimeframe] = useState('Week');
@@ -265,20 +282,18 @@ export default function AdminPanel({
       const parsedPrice = Number(formPrice) || 0;
       const parsedWeight = formWeight.trim();
       if (editingId) {
-        onUpdateProducts(
-          products.map((p) =>
-            p.id === editingId
-              ? {
-                  ...p,
-                  name: formTitle.trim(),
-                  price: parsedPrice,
-                  weight: parsedWeight,
-                  category: formCategory,
-                  image: formImage || p.image,
-                }
-              : p
-          )
-        );
+        const nextProd = products.find((p) => p.id === editingId);
+        const updatedObj = {
+          ...(nextProd || {}),
+          id: editingId,
+          name: formTitle.trim(),
+          price: parsedPrice,
+          weight: parsedWeight,
+          category: formCategory,
+          image: formImage || nextProd?.image || '/images/prod-brown-rice.jpg',
+        };
+        onUpdateProducts(products.map((p) => (p.id === editingId ? updatedObj : p)));
+        apiAdminSaveProduct(updatedObj, true).catch(() => {});
         onShowToast('Product updated & synced to storefront!');
       } else {
         const newProd = {
@@ -297,6 +312,7 @@ export default function AdminPanel({
           image: formImage || '/images/prod-brown-rice.jpg',
         };
         onUpdateProducts([newProd, ...products]);
+        apiAdminSaveProduct(newProd, false).catch(() => {});
         onShowToast('New product uploaded & live on website!');
       }
       setCrudModalOpen(false);
@@ -306,18 +322,17 @@ export default function AdminPanel({
 
     if (section === 'categories' && onUpdateCategories) {
       if (editingId) {
-        onUpdateCategories(
-          categories.map((c) =>
-            c.id === editingId
-              ? {
-                  ...c,
-                  title: formTitle.trim(),
-                  subtitle: formSubtitle.trim() || c.subtitle,
-                  image: formImage || c.image,
-                }
-              : c
-          )
-        );
+        const existingCat = categories.find((c) => c.id === editingId);
+        const updatedCat = {
+          ...(existingCat || {}),
+          id: editingId,
+          title: formTitle.trim(),
+          subtitle: formSubtitle.trim() || existingCat?.subtitle || '',
+          image: formImage || existingCat?.image || '/images/cat-groceries.jpg',
+          active: existingCat?.active !== false,
+        };
+        onUpdateCategories(categories.map((c) => (c.id === editingId ? updatedCat : c)));
+        apiAdminSaveCategory(updatedCat).catch(() => {});
         onShowToast('Category updated & synced to storefront!');
       } else {
         const newCat = {
@@ -328,6 +343,7 @@ export default function AdminPanel({
           active: true,
         };
         onUpdateCategories([newCat, ...categories]);
+        apiAdminSaveCategory(newCat).catch(() => {});
         onShowToast('New category added & live on website!');
       }
       setCrudModalOpen(false);
@@ -414,11 +430,13 @@ export default function AdminPanel({
   const handleDeleteItem = (id) => {
     if (section === 'products' && onUpdateProducts) {
       onUpdateProducts(products.filter((p) => p.id !== id));
+      apiAdminDeleteProduct(id).catch(() => {});
       onShowToast('Product deleted from website!');
       return;
     }
     if (section === 'categories' && onUpdateCategories) {
       onUpdateCategories(categories.filter((c) => c.id !== id));
+      apiAdminDeleteCategory(id).catch(() => {});
       onShowToast('Category deleted from website!');
       return;
     }
@@ -630,6 +648,75 @@ export default function AdminPanel({
   const activeNavMeta = ADMIN_NAV.find((n) => n.id === section);
   const currentItems = sectionItems[section] || [];
 
+  const handleAdminUnlock = async (e) => {
+    e.preventDefault();
+    setAdminAuthErr('');
+    try {
+      const res = await apiAdminLogin(adminPassInput);
+      if (res.ok && res.token) {
+        setAdminToken(res.token);
+        setAdminTokenState(res.token);
+        onRefreshLive?.();
+        onShowToast('Admin authorized!');
+        return;
+      }
+      if (res.status === 401) {
+        setAdminAuthErr(res.error || 'Invalid admin passcode');
+        return;
+      }
+    } catch { /* fallback if backend offline */ }
+    if (adminPassInput === 'organicbandi@2026') {
+      const fallbackToken = 'local-admin-session';
+      setAdminToken(fallbackToken);
+      setAdminTokenState(fallbackToken);
+      onShowToast('Admin unlocked!');
+    } else {
+      setAdminAuthErr('Invalid admin passcode');
+    }
+  };
+
+  if (!adminTokenState) {
+    return (
+      <div className="adm-shell" style={{ alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <div className="adm-modal-card" style={{ maxWidth: 400, padding: 24, textAlign: 'center' }}>
+          <img
+            src={siteSettings.logo || '/images/logo-clean.png'}
+            onError={(e) => { e.currentTarget.src = '/images/logo.png'; }}
+            alt="Organic Bandi"
+            style={{ height: 64, margin: '0 auto 10px' }}
+          />
+          <h2 style={{ fontSize: 19, fontWeight: 800, color: '#1e3312', marginBottom: 4 }}>
+            Admin Authorization
+          </h2>
+          <p style={{ fontSize: 12.5, color: '#5c6356', marginBottom: 14 }}>
+            Enter your Admin Passcode to access live orders, customers &amp; store controls.
+          </p>
+          {adminAuthErr && (
+            <div style={{ background: '#fdeeee', color: '#b91c1c', padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 600, marginBottom: 10 }}>
+              {adminAuthErr}
+            </div>
+          )}
+          <form onSubmit={handleAdminUnlock} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <input
+              required
+              type="password"
+              value={adminPassInput}
+              onChange={(e) => setAdminPassInput(e.target.value)}
+              placeholder="Enter Admin Passcode"
+              className="addr-input"
+            />
+            <button type="submit" className="adms-green-btn" style={{ justifyContent: 'center', padding: 11 }}>
+              <ShieldCheck size={16} /> Sign In to Admin Panel
+            </button>
+            <button type="button" className="adm-cancel-btn" onClick={onExitAdmin}>
+              &larr; Back to Storefront
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="adm-shell">
       {sidebarOpen && (
@@ -707,6 +794,27 @@ export default function AdminPanel({
           </div>
 
           <div className="adm-tb-right">
+            <span
+              className="adms-stock-pill ok"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 5,
+                background: realtimeStatus === 'connected' ? '#e2f3d8' : '#fef3c7',
+                color: realtimeStatus === 'connected' ? '#255810' : '#92400e',
+              }}
+              title="Real-time backend connection status"
+            >
+              <span
+                style={{
+                  width: 7,
+                  height: 7,
+                  borderRadius: '50%',
+                  background: realtimeStatus === 'connected' ? '#2f7d12' : '#d97706',
+                }}
+              />
+              {realtimeStatus === 'connected' ? 'Live Sync' : realtimeStatus === 'reconnecting' ? 'Reconnecting...' : 'Auto Sync'}
+            </span>
             <button
               type="button"
               className="adm-profile-pill"
@@ -1019,10 +1127,12 @@ export default function AdminPanel({
                     o.id === id ? { ...o, status: nextStatus } : o
                   )
                 );
+                apiAdminUpdateOrderStatus(id, nextStatus).catch(() => {});
                 onShowToast(`Order #${id} updated to ${nextStatus}!`);
               }}
               onDeleteOrder={(id) => {
                 onUpdateOrders?.(orders.filter((o) => o.id !== id));
+                apiAdminDeleteOrder(id).catch(() => {});
                 onShowToast(`Order #${id} deleted`);
               }}
               onShipOrder={async (o) => {
