@@ -47,6 +47,7 @@ export default function CheckoutView({
   const [selectedUpi, setSelectedUpi] = useState('cod');
   const [upiId, setUpiId] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
+  const [placing, setPlacing] = useState(false);
 
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -72,15 +73,24 @@ export default function CheckoutView({
       onShowToast('Your cart is empty!');
       return;
     }
+    if (placing) return;
+    setPlacing(true);
+    const orderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
     const chosenMethod = UPI_APPS.find((u) => u.id === selectedUpi)?.name || 'COD';
     const summary = {
       orderId,
       totalPayable,
-      address: activeAddress?.address || '',
+      address: activeAddress?.address || 'Tellapur, Hyderabad',
       upi: chosenMethod,
       paymentMode: selectedUpi === 'cod' ? 'COD' : 'Razorpay',
     };
-    onPlaceOrder(summary, () => setConfirmedOrder(summary));
+    onPlaceOrder(summary, (isSuccess = true) => {
+      setPlacing(false);
+      if (isSuccess) {
+        setConfirmedOrder(summary);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
   };
 
   if (confirmedOrder) {
@@ -364,8 +374,8 @@ export default function CheckoutView({
       </div>
 
       {/* Place Order Button */}
-      <button type="button" className="co-place-btn" onClick={handleConfirmOrder}>
-        <Lock size={17} /> Place Order (₹{totalPayable})
+      <button type="button" className="co-place-btn" onClick={handleConfirmOrder} disabled={placing}>
+        <Lock size={17} /> {placing ? 'Processing Order...' : `Place Order (₹${totalPayable})`}
       </button>
     </div>
   );

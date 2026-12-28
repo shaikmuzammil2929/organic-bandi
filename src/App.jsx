@@ -515,6 +515,7 @@ export default function App() {
   const handleBuyNow = (product, qty = 1) => {
     setSelectedProduct(null);
     setCheckoutItems([{ ...product, qty }]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleProceedToCheckout = () => {
@@ -522,6 +523,7 @@ export default function App() {
     setModal(null);
     setSelectedProduct(null);
     setCheckoutItems(cart);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleCheckoutPlaceOrder = (summary, markConfirmed) => {
@@ -529,8 +531,8 @@ export default function App() {
     const itemsToOrder = checkoutItems || cart;
     if (paymentMode === 'COD') {
       const orderId = commitOrderAfterPayment(itemsToOrder, totalPayable, null, 'COD', address);
-      if (checkoutItems === cart) setCart([]);
-      markConfirmed?.();
+      setCart([]);
+      markConfirmed?.(true);
       showToast(`COD Order #${orderId} placed & sent to Admin!`);
       return;
     }
@@ -548,11 +550,14 @@ export default function App() {
           upi || 'Razorpay (UPI)',
           address
         );
-        if (checkoutItems === cart) setCart([]);
-        markConfirmed?.();
+        setCart([]);
+        markConfirmed?.(true);
         showToast(`Payment successful! Order #${orderId} placed.`);
       },
-      onFailure: (msg) => showToast(msg || 'Payment cancelled'),
+      onFailure: (msg) => {
+        markConfirmed?.(false);
+        showToast(msg || 'Payment cancelled');
+      },
     });
   };
 
