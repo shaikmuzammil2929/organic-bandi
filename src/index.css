@@ -666,26 +666,98 @@ img {
 .categories-banner {
   position: relative;
   width: 100%;
-  height: 92px;
-  background-size: cover;
-  background-position: center;
+  min-height: 112px;
+  background: linear-gradient(105deg, #d8ebc0 0%, #eff7e3 48%, #d7eab9 100%);
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  padding: 12px 14px 24px;
   overflow: hidden;
 }
 
-.wood-sign {
-  background: linear-gradient(180deg, #754316 0%, #592e0a 100%);
-  color: #ffffff;
-  font-size: 22px;
-  font-weight: 800;
-  padding: 7px 34px;
-  border-radius: 10px;
-  border: 2px solid #fffa9c;
-  box-shadow: 0 4px 12px rgba(89, 46, 10, 0.28);
-  letter-spacing: 0.4px;
+.cat-banner-left {
   position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.cat-banner-pill {
+  position: relative;
+  background: linear-gradient(180deg, #754316 0%, #5c2f0b 100%);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  padding: 6px 22px;
+  border-radius: 12px;
+  border: 2px solid #e6cf7a;
+  box-shadow: 0 4px 12px rgba(89, 46, 10, 0.24);
+  letter-spacing: 0.3px;
+}
+
+.cat-banner-leaf-badge {
+  position: absolute;
+  top: -11px;
+  left: 16px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #4e9a22;
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+.cat-banner-sub {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5c3a14;
+  margin-left: 4px;
+}
+
+.cat-banner-basket {
+  width: 148px;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.cat-banner-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 22px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+@keyframes shopFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.shop-products-fade {
+  animation: shopFadeUp 0.28s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-products-fade {
+    animation: none;
+  }
 }
 
 .categories-grid {

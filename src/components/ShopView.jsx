@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Leaf } from 'lucide-react';
 import { PRODUCTS, SHOP_SUB_FILTERS, SHOP_TOP_CATEGORIES } from '../data/mockData';
 import ProductCard from './ProductCard';
@@ -37,6 +37,31 @@ export default function ShopView({
 }) {
   const [subFilter, setSubFilter] = useState('All');
   const [sortBy, setSortBy] = useState('popular');
+  const [scrollTick, setScrollTick] = useState(0);
+  const productsSectionRef = useRef(null);
+
+  const activeCategoryObj = SHOP_TOP_CATEGORIES.find((c) => c.id === selectedCategory);
+  const activeCategoryName =
+    !activeCategoryObj || activeCategoryObj.id === 'all'
+      ? 'All'
+      : activeCategoryObj.label.replace(/\n/g, ' ');
+  const sectionHeading = `${activeCategoryName} Products`;
+
+  const scrollToProducts = () => {
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (productsSectionRef.current) {
+          productsSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 45);
+    });
+  };
+
+  useEffect(() => {
+    if (selectedCategory !== 'all' || scrollTick > 0) {
+      scrollToProducts();
+    }
+  }, [selectedCategory, scrollTick]);
 
   const filtered = products.filter((p) => {
     if (p.active === false) return false;
@@ -84,6 +109,7 @@ export default function ShopView({
             onClick={() => {
               onSelectCategory(item.id);
               setSubFilter('All');
+              setScrollTick((t) => t + 1);
             }}
           >
             <img
@@ -100,8 +126,12 @@ export default function ShopView({
       </div>
 
       {/* Shop Products Header + Sort */}
-      <div className="shop-controls-row">
-        <h2 className="section-title">Shop Products</h2>
+      <div
+        ref={productsSectionRef}
+        className="shop-controls-row"
+        style={{ scrollMarginTop: 94 }}
+      >
+        <h2 className="section-title">{sectionHeading}</h2>
         <div className="sort-select-wrap">
           <span>Sort By:</span>
           <select
@@ -136,7 +166,11 @@ export default function ShopView({
       </div>
 
       {/* Products Grid */}
-      <div className="section-block" style={{ paddingTop: 2, paddingBottom: 14 }}>
+      <div
+        key={`${selectedCategory}-${subFilter}`}
+        className="section-block shop-products-fade"
+        style={{ paddingTop: 2, paddingBottom: 14 }}
+      >
         {filtered.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '28px 12px', color: '#66635c', fontSize: 13 }}>
             No products found in this filter.{' '}
