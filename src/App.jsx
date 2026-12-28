@@ -221,19 +221,16 @@ export default function App() {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-visible');
-          } else if (entry.boundingClientRect.top > 0) {
-            // Reset below-fold items so scrolling back down replays the heavy scroll animation
-            entry.target.classList.remove('is-visible');
           }
         });
       },
-      { root: container || null, threshold: 0.08 }
+      { root: container || null, threshold: 0.05 }
     );
 
     targets.forEach((el, idx) => {
       if (!el.classList.contains('reveal-on-scroll')) {
         el.classList.add('reveal-on-scroll');
-        el.style.setProperty('--reveal-delay', `${(idx % 6) * 55}ms`);
+        el.style.setProperty('--reveal-delay', `${(idx % 6) * 45}ms`);
       }
       observer.observe(el);
     });
@@ -668,6 +665,8 @@ export default function App() {
     }
   };
 
+  const prevStoreRef = useRef({ products, categories, orders, customers, payments });
+
   useEffect(() => {
     try {
       localStorage.setItem('organic_bandi_products', JSON.stringify(products));
@@ -677,11 +676,21 @@ export default function App() {
       localStorage.setItem('organic_bandi_payments', JSON.stringify(payments));
       if (skipRemoteSaveRef.current) {
         skipRemoteSaveRef.current = false;
+        prevStoreRef.current = { products, categories, orders, customers, payments };
         return;
       }
       if (storeHydratedRef.current) {
-        saveServerStore({ products, categories, orders, customers, payments });
+        const patch = {};
+        if (prevStoreRef.current.products !== products) patch.products = products;
+        if (prevStoreRef.current.categories !== categories) patch.categories = categories;
+        if (prevStoreRef.current.orders !== orders) patch.orders = orders;
+        if (prevStoreRef.current.customers !== customers) patch.customers = customers;
+        if (prevStoreRef.current.payments !== payments) patch.payments = payments;
+        if (Object.keys(patch).length > 0) {
+          saveServerStore(patch);
+        }
       }
+      prevStoreRef.current = { products, categories, orders, customers, payments };
     } catch { /* ignore */ }
   }, [products, categories, orders, customers, payments]);
 

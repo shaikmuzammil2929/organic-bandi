@@ -92,10 +92,34 @@ app.get('/api/store', (_req, res) => {
   }
 });
 
-app.post('/api/store', (req, res) => {
+app.post('/api/store', async (req, res) => {
   try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(req.body, null, 2));
-    return res.json({ ok: true });
+    const existing = fs.existsSync(DATA_FILE)
+      ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8'))
+      : {};
+    const body = req.body || {};
+    const merged = {
+      ...existing,
+      ...(Array.isArray(body.products) ? { products: body.products } : {}),
+      ...(Array.isArray(body.categories) ? { categories: body.categories } : {}),
+      ...(Array.isArray(body.orders) ? { orders: body.orders } : {}),
+      ...(Array.isArray(body.customers) ? { customers: body.customers } : {}),
+      ...(Array.isArray(body.payments) ? { payments: body.payments } : {}),
+      updatedAt: Date.now(),
+    };
+    fs.writeFileSync(DATA_FILE, JSON.stringify(merged, null, 2));
+    if (s3Client) {
+      await s3Client.send(
+        new PutObjectCommand({
+          Bucket: AWS_S3_BUCKET,
+          Key: 'store/live-store.json',
+          Body: JSON.stringify(merged),
+          ContentType: 'application/json',
+          CacheControl: 'no-cache, no-store, must-revalidate',
+        })
+      );
+    }
+    return res.json({ ok: true, data: merged });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }

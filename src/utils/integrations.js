@@ -167,12 +167,15 @@ export async function fetchServerStore() {
 }
 
 export async function saveServerStore(payload) {
+  let result = { ok: false };
   try {
-    await fetch(`${API_BASE}/api/store`, {
+    const res = await fetch(`${API_BASE}/api/store`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+    const json = await res.json().catch(() => ({}));
+    result = { ok: res.ok, needsEnvVars: Boolean(json.needsEnvVars), error: json.error };
   } catch {
     /* ignore */
   }
@@ -185,4 +188,5 @@ export async function saveServerStore(payload) {
   } catch {
     /* ignore */
   }
+  return result;
 }

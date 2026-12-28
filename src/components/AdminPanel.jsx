@@ -1361,20 +1361,22 @@ export default function AdminPanel({
                 />
               </label>
 
-              <label className="adm-modal-lbl">
-                <span>Category / Section Group</span>
-                <select
-                  value={formCategory}
-                  onChange={(e) => setFormCategory(e.target.value)}
-                  className="addr-input"
-                >
-                  {ALL_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title.replace(/\n/g, ' ')}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {section === 'products' && (
+                <label className="adm-modal-lbl">
+                  <span>Category / Section Group</span>
+                  <select
+                    value={formCategory}
+                    onChange={(e) => setFormCategory(e.target.value)}
+                    className="addr-input"
+                  >
+                    {ALL_CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title.replace(/\n/g, ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
 
               {section === 'products' ? (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

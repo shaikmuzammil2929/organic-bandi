@@ -17,6 +17,16 @@ function getS3Client() {
   });
 }
 
+async function readExistingStore(s3) {
+  try {
+    const out = await s3.send(new GetObjectCommand({ Bucket: AWS_S3_BUCKET, Key: STORE_KEY }));
+    const text = await out.Body.transformToString();
+    return JSON.parse(text) || {};
+  } catch {
+    return {};
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -33,40 +43,47 @@ export default async function handler(req, res) {
         );
         if (pubRes.ok) {
           const data = await pubRes.json();
-          return res.status(200).json({ data });
+          return res.status(200).json({ data, cloudConfigured: false });
         }
       } catch {
         /* ignore */
       }
-      return res.status(200).json({ data: null });
+      return res.status(200).json({ data: null, cloudConfigured: false });
     }
-    try {
-      const out = await s3.send(new GetObjectCommand({ Bucket: AWS_S3_BUCKET, Key: STORE_KEY }));
-      const text = await out.Body.transformToString();
-      return res.status(200).json({ data: JSON.parse(text) });
-    } catch {
-      return res.status(200).json({ data: null });
-    }
+    const data = await readExistingStore(s3);
+    return res.status(200).json({ data: Object.keys(data).length ? data : null, cloudConfigured: true });
   }
 
   if (req.method === 'POST') {
     if (!s3) {
       return res.status(503).json({
         ok: false,
+        needsEnvVars: true,
         error: 'AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY not set in Vercel Environment Variables',
       });
     }
     try {
+      const existing = await readExistingStore(s3);
+      const body = req.body || {};
+      const merged = {
+        ...existing,
+        ...(Array.isArray(body.products) ? { products: body.products } : {}),
+        ...(Array.isArray(body.categories) ? { categories: body.categories } : {}),
+        ...(Array.isArray(body.orders) ? { orders: body.orders } : {}),
+        ...(Array.isArray(body.customers) ? { customers: body.customers } : {}),
+        ...(Array.isArray(body.payments) ? { payments: body.payments } : {}),
+        updatedAt: Date.now(),
+      };
       await s3.send(
         new PutObjectCommand({
           Bucket: AWS_S3_BUCKET,
           Key: STORE_KEY,
-          Body: JSON.stringify(req.body || {}),
+          Body: JSON.stringify(merged),
           ContentType: 'application/json',
           CacheControl: 'no-cache, no-store, must-revalidate',
         })
       );
-      return res.status(200).json({ ok: true });
+      return res.status(200).json({ ok: true, data: merged });
     } catch (err) {
       return res.status(500).json({ ok: false, error: err.message });
     }
