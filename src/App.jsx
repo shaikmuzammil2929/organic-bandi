@@ -649,6 +649,12 @@ export default function App() {
     );
   }
 
+  const isShowingLogin =
+    !isLoggedIn &&
+    !checkoutItems &&
+    !selectedProduct &&
+    ['orders', 'account', 'addresses'].includes(activeTab);
+
   return (
     <div className="app-shell">
       {splashState !== 'hidden' && (
@@ -657,6 +663,7 @@ export default function App() {
 
       <GlobalHeader
         cartCount={cartCount}
+        hideActions={isShowingLogin}
         logoSrc={siteSettings.logo}
         announcementText={siteSettings.announcementText}
         onOpenMenu={() => setModal('menu')}
@@ -843,7 +850,7 @@ export default function App() {
       <BottomNav activeTab={activeTab} onChangeTab={handleNavigate} />
 
       {/* Hanging Floating Cart Icon */}
-      {cartCount > 0 && !checkoutItems && (
+      {cartCount > 0 && !checkoutItems && !isShowingLogin && (
         <button
           type="button"
           className={`floating-cart-btn ${cartBump ? 'bump' : ''}`}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Lock, Phone, LogIn, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, LogIn, UserPlus, User, ShieldCheck } from 'lucide-react';
 
 const GOOGLE_CLIENT_ID =
   '144311201722-qoeq8b21imkgt5m5i817g2dnd18sigql.apps.googleusercontent.com';
@@ -21,37 +21,69 @@ function decodeJwtPayload(token) {
 }
 
 export default function LoginView({ onLogin }) {
-  const [identifier, setIdentifier] = useState('+91 8179993229');
-  const [password, setPassword] = useState('123456');
+  const [mode, setMode] = useState('login'); // 'login' | 'register'
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
   const [googleReady, setGoogleReady] = useState(false);
   const googleBtnRef = useRef(null);
+  const tokenClientRef = useRef(null);
 
   useEffect(() => {
     let attempts = 0;
     const initGoogle = () => {
-      if (window.google?.accounts?.id && googleBtnRef.current) {
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: (response) => {
-            const payload = decodeJwtPayload(response?.credential || '');
-            if (payload?.email) {
-              onLogin({
-                name: payload.name || payload.email.split('@')[0],
-                email: payload.email,
-                avatar: payload.picture || '',
-                provider: 'google',
-              });
-            }
-          },
-        });
-        window.google.accounts.id.renderButton(googleBtnRef.current, {
-          theme: 'outline',
-          size: 'large',
-          text: 'continue_with',
-          shape: 'pill',
-          width: 340,
-        });
-        setGoogleReady(true);
+      if (window.google?.accounts) {
+        if (window.google.accounts.id && googleBtnRef.current) {
+          window.google.accounts.id.initialize({
+            client_id: GOOGLE_CLIENT_ID,
+            callback: (response) => {
+              const payload = decodeJwtPayload(response?.credential || '');
+              if (payload?.email) {
+                onLogin({
+                  name: payload.name || payload.email.split('@')[0],
+                  email: payload.email,
+                  avatar: payload.picture || '',
+                  provider: 'google',
+                });
+              }
+            },
+          });
+          window.google.accounts.id.renderButton(googleBtnRef.current, {
+            theme: 'outline',
+            size: 'large',
+            text: 'continue_with',
+            shape: 'pill',
+            width: 320,
+          });
+          setGoogleReady(true);
+        }
+
+        if (window.google.accounts.oauth2) {
+          tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'openid email profile',
+            callback: async (tokenResp) => {
+              if (!tokenResp?.access_token) return;
+              try {
+                const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                  headers: { Authorization: `Bearer ${tokenResp.access_token}` },
+                });
+                const info = await res.json();
+                if (info?.email) {
+                  onLogin({
+                    name: info.name || info.email.split('@')[0],
+                    email: info.email,
+                    avatar: info.picture || '',
+                    provider: 'google',
+                  });
+                }
+              } catch {
+                setError('Google sign-in failed. Please try again.');
+              }
+            },
+          });
+        }
         return true;
       }
       return false;
@@ -60,7 +92,7 @@ export default function LoginView({ onLogin }) {
     if (initGoogle()) return undefined;
     const timer = setInterval(() => {
       attempts += 1;
-      if (initGoogle() || attempts > 20) {
+      if (initGoogle() || attempts > 24) {
         clearInterval(timer);
       }
     }, 250);
@@ -69,19 +101,62 @@ export default function LoginView({ onLogin }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!identifier.trim()) return;
-    onLogin(identifier.trim());
+    setError('');
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (!password || password.length < 4) {
+      setError('Password must be at least 4 characters.');
+      return;
+    }
+
+    let users = [];
+    try {
+      users = JSON.parse(localStorage.getItem('organic_bandi_users') || '[]');
+    } catch {
+      users = [];
+    }
+
+    if (mode === 'register') {
+      if (!fullName.trim()) {
+        setError('Please enter your full name.');
+        return;
+      }
+      const exists = users.find((u) => u.email === cleanEmail);
+      if (exists) {
+        setError('An account with this email already exists. Please login.');
+        return;
+      }
+      const newUser = { name: fullName.trim(), email: cleanEmail, password };
+      try {
+        localStorage.setItem('organic_bandi_users', JSON.stringify([newUser, ...users]));
+      } catch { /* ignore */ }
+      onLogin({ name: newUser.name, email: newUser.email, provider: 'email' });
+      return;
+    }
+
+    const matched = users.find((u) => u.email === cleanEmail);
+    if (matched && matched.password !== password) {
+      setError('Incorrect password. Please try again.');
+      return;
+    }
+    onLogin({
+      name: matched?.name || cleanEmail.split('@')[0],
+      email: cleanEmail,
+      provider: 'email',
+    });
   };
 
   const handleManualGoogleClick = () => {
-    if (window.google?.accounts?.id) {
+    setError('');
+    if (tokenClientRef.current) {
+      tokenClientRef.current.requestAccessToken({ prompt: 'select_account' });
+    } else if (window.google?.accounts?.id) {
       window.google.accounts.id.prompt();
     } else {
-      onLogin({
-        name: 'Google User',
-        email: 'Organicbandiweb@gmail.com',
-        provider: 'google',
-      });
+      setError('Google Sign-In is still loading. Please try again in a moment.');
     }
   };
 
@@ -108,19 +183,22 @@ export default function LoginView({ onLogin }) {
             style={{ height: 64, margin: '0 auto 10px' }}
           />
           <h2 style={{ fontSize: 20, fontWeight: 800, color: '#4e2609', margin: 0 }}>
-            Login to Organic Bandi
+            {mode === 'login' ? 'Login to Organic Bandi' : 'Create New Account'}
           </h2>
           <p style={{ fontSize: 12.5, color: '#6b7265', marginTop: 4 }}>
-            Sign in to view My Orders, Saved Addresses &amp; your Profile
+            {mode === 'login'
+              ? 'Sign in with Email or Google to view Orders & Addresses'
+              : 'Register with your Email to start shopping pure organic'}
           </p>
         </div>
 
-        {/* Official Google Sign-In Button */}
+        {/* Continue with Google */}
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
+            gap: 8,
             marginBottom: 14,
           }}
         >
@@ -128,9 +206,9 @@ export default function LoginView({ onLogin }) {
             ref={googleBtnRef}
             style={{
               width: '100%',
-              display: 'flex',
+              display: googleReady ? 'flex' : 'none',
               justifyContent: 'center',
-              minHeight: googleReady ? 42 : 0,
+              minHeight: 42,
             }}
           />
           {!googleReady && (
@@ -180,17 +258,51 @@ export default function LoginView({ onLogin }) {
           <span style={{ flex: 1, height: 1, background: '#e8e2d0' }} />
         </div>
 
+        {error && (
+          <div
+            style={{
+              background: '#fdeeee',
+              color: '#b91c1c',
+              padding: '8px 12px',
+              borderRadius: 10,
+              fontSize: 12,
+              fontWeight: 600,
+              marginBottom: 10,
+            }}
+          >
+            {error}
+          </div>
+        )}
+
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {mode === 'register' && (
+            <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, color: '#4e2609' }}>
+              <span>Full Name</span>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <User size={15} color="#6b7265" style={{ position: 'absolute', left: 12 }} />
+                <input
+                  required
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Enter your full name"
+                  className="addr-input"
+                  style={{ paddingLeft: 36, width: '100%' }}
+                />
+              </div>
+            </label>
+          )}
+
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, color: '#4e2609' }}>
-            <span>Mobile Number or Email</span>
+            <span>Email Address</span>
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-              <Phone size={15} color="#6b7265" style={{ position: 'absolute', left: 12 }} />
+              <Mail size={15} color="#6b7265" style={{ position: 'absolute', left: 12 }} />
               <input
                 required
-                type="text"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Enter mobile number or email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
                 className="addr-input"
                 style={{ paddingLeft: 36, width: '100%' }}
               />
@@ -198,7 +310,7 @@ export default function LoginView({ onLogin }) {
           </label>
 
           <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, fontWeight: 700, color: '#4e2609' }}>
-            <span>Password / OTP</span>
+            <span>Password</span>
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
               <Lock size={15} color="#6b7265" style={{ position: 'absolute', left: 12 }} />
               <input
@@ -206,7 +318,7 @@ export default function LoginView({ onLogin }) {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password or OTP"
+                placeholder="Enter your password"
                 className="addr-input"
                 style={{ paddingLeft: 36, width: '100%' }}
               />
@@ -226,9 +338,33 @@ export default function LoginView({ onLogin }) {
               fontSize: 14,
             }}
           >
-            <LogIn size={16} /> Login
+            {mode === 'login' ? <LogIn size={16} /> : <UserPlus size={16} />}
+            {mode === 'login' ? 'Login with Email' : 'Register New Account'}
           </button>
         </form>
+
+        <div style={{ textAlign: 'center', marginTop: 14 }}>
+          <button
+            type="button"
+            onClick={() => {
+              setError('');
+              setMode((m) => (m === 'login' ? 'register' : 'login'));
+            }}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: '#3b7a1e',
+              fontWeight: 700,
+              fontSize: 12.5,
+              cursor: 'pointer',
+              textDecoration: 'underline',
+            }}
+          >
+            {mode === 'login'
+              ? 'New to Organic Bandi? Register New Account'
+              : 'Already have an account? Login here'}
+          </button>
+        </div>
 
         <div
           style={{
@@ -236,7 +372,7 @@ export default function LoginView({ onLogin }) {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 6,
-            marginTop: 14,
+            marginTop: 12,
             fontSize: 11.5,
             color: '#3b7a1e',
             fontWeight: 600,

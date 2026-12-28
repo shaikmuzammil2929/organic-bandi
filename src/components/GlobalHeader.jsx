@@ -2,6 +2,7 @@ import { Menu, Search, ShoppingCart } from 'lucide-react';
 
 export default function GlobalHeader({
   cartCount = 0,
+  hideActions = false,
   logoSrc,
   announcementText,
   onOpenMenu,
@@ -50,26 +51,28 @@ export default function GlobalHeader({
           </button>
         </div>
 
-        <div className="global-header-right">
-          <button
-            type="button"
-            className="gh-icon-btn"
-            onClick={onOpenSearch}
-            aria-label="Search products"
-          >
-            <Search size={23} strokeWidth={2.2} color="#321900" />
-          </button>
+        {!hideActions && (
+          <div className="global-header-right">
+            <button
+              type="button"
+              className="gh-icon-btn"
+              onClick={onOpenSearch}
+              aria-label="Search products"
+            >
+              <Search size={23} strokeWidth={2.2} color="#321900" />
+            </button>
 
-          <button
-            type="button"
-            className="gh-icon-btn"
-            onClick={onOpenCart}
-            aria-label="Shopping cart"
-          >
-            <ShoppingCart size={23} strokeWidth={2.2} color="#321900" />
-            {cartCount > 0 && <span className="gh-cart-badge">{cartCount}</span>}
-          </button>
-        </div>
+            <button
+              type="button"
+              className="gh-icon-btn"
+              onClick={onOpenCart}
+              aria-label="Shopping cart"
+            >
+              <ShoppingCart size={23} strokeWidth={2.2} color="#321900" />
+              {cartCount > 0 && <span className="gh-cart-badge">{cartCount}</span>}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Smooth #FFFA9C organic wave */}
