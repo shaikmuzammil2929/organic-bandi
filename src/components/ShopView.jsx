@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Leaf } from 'lucide-react';
 import { PRODUCTS, SHOP_SUB_FILTERS, SHOP_TOP_CATEGORIES } from '../data/mockData';
 import ProductCard from './ProductCard';
 
@@ -66,7 +67,15 @@ export default function ShopView({
         <img src="/images/cat-groceries.jpg" alt="Organic Groceries" className="shop-hero-img" />
       </div>
 
-      {/* 3-Column Category Cards with Related Pics */}
+      {/* Shop by Categories (4-col centered brown-pill cards) */}
+      <div className="shop-by-cat-heading">
+        <span className="shop-by-cat-line" />
+        <Leaf size={14} color="#3b7a1e" fill="#67b32e" />
+        <h2>Shop by Categories</h2>
+        <Leaf size={14} color="#3b7a1e" fill="#67b32e" />
+        <span className="shop-by-cat-line" />
+      </div>
+
       <div className="shop-cat-strip">
         {SHOP_TOP_CATEGORIES.map((item) => (
           <button
@@ -82,7 +91,10 @@ export default function ShopView({
               alt={item.label.replace(/\n/g, ' ')}
               className="shop-cat-thumb"
             />
-            <span>{item.label}</span>
+            <span className="shop-cat-badge">{item.label.replace(/\n/g, ' ')}</span>
+            <span className="shop-cat-leaf" aria-hidden="true">
+              <Leaf size={10} color="#3b7a1e" fill="#74c328" />
+            </span>
           </button>
         ))}
       </div>
