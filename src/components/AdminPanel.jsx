@@ -154,6 +154,8 @@ export default function AdminPanel({
   const [editingId, setEditingId] = useState(null);
   const [formTitle, setFormTitle] = useState('');
   const [formSubtitle, setFormSubtitle] = useState('');
+  const [formWeight, setFormWeight] = useState('');
+  const [formPrice, setFormPrice] = useState('');
   const [formCategory, setFormCategory] = useState('groceries');
   const [formImage, setFormImage] = useState('');
 
@@ -231,6 +233,8 @@ export default function AdminPanel({
     setEditingId(null);
     setFormTitle('');
     setFormSubtitle('');
+    setFormWeight('');
+    setFormPrice('');
     setFormCategory('groceries');
     setFormImage('/images/prod-brown-rice.jpg');
     setCrudModalOpen(true);
@@ -258,9 +262,8 @@ export default function AdminPanel({
     if (!formTitle.trim()) return;
 
     if (section === 'products' && onUpdateProducts) {
-      const priceMatch = formSubtitle.match(/(\d+)/);
-      const parsedPrice = priceMatch ? Number(priceMatch[1]) : 180;
-      const parsedWeight = formSubtitle.includes('•') ? formSubtitle.split('•')[0].trim() : '500 g';
+      const parsedPrice = Number(formPrice) || 0;
+      const parsedWeight = formWeight.trim();
       if (editingId) {
         onUpdateProducts(
           products.map((p) =>
@@ -283,7 +286,7 @@ export default function AdminPanel({
           name: formTitle.trim(),
           weight: parsedWeight,
           price: parsedPrice,
-          mrp: Math.round(parsedPrice * 1.15),
+          mrp: parsedPrice > 0 ? Math.round(parsedPrice * 1.15) : 0,
           discount: '15% OFF',
           category: formCategory.toLowerCase(),
           subFilter: 'All',
@@ -397,7 +400,12 @@ export default function AdminPanel({
   const handleEditItem = (item) => {
     setEditingId(item.id);
     setFormTitle(item.title);
-    setFormSubtitle(item.subtitle);
+    setFormSubtitle(item.subtitle || '');
+    if (section === 'products') {
+      const prod = products.find((p) => p.id === item.id);
+      setFormWeight(prod?.weight ?? '');
+      setFormPrice(prod?.price !== undefined ? String(prod.price) : '');
+    }
     setFormCategory((item.category || 'groceries').toLowerCase());
     setFormImage(item.image || '/images/prod-brown-rice.jpg');
     setCrudModalOpen(true);
@@ -1368,15 +1376,42 @@ export default function AdminPanel({
                 </select>
               </label>
 
-              <label className="adm-modal-lbl">
-                <span>Details / Price / Weight / Status</span>
-                <input
-                  value={formSubtitle}
-                  onChange={(e) => setFormSubtitle(e.target.value)}
-                  placeholder="e.g. 1 kg • ₹180 • In Stock"
-                  className="addr-input"
-                />
-              </label>
+              {section === 'products' ? (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <label className="adm-modal-lbl">
+                    <span>Weight / Pack</span>
+                    <input
+                      required
+                      value={formWeight}
+                      onChange={(e) => setFormWeight(e.target.value)}
+                      placeholder="e.g. 500 g, 1 kg"
+                      className="addr-input"
+                    />
+                  </label>
+                  <label className="adm-modal-lbl">
+                    <span>Price (₹)</span>
+                    <input
+                      required
+                      type="number"
+                      min="1"
+                      value={formPrice}
+                      onChange={(e) => setFormPrice(e.target.value)}
+                      placeholder="e.g. 180"
+                      className="addr-input"
+                    />
+                  </label>
+                </div>
+              ) : (
+                <label className="adm-modal-lbl">
+                  <span>Details / Subtitle</span>
+                  <input
+                    value={formSubtitle}
+                    onChange={(e) => setFormSubtitle(e.target.value)}
+                    placeholder="Enter details..."
+                    className="addr-input"
+                  />
+                </label>
+              )}
 
               <div className="adm-modal-actions">
                 <button

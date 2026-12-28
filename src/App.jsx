@@ -167,11 +167,15 @@ export default function App() {
     };
   });
   const [profile, setProfile] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_profile');
+      if (saved) return JSON.parse(saved);
+    } catch { /* ignore */ }
     const savedAvatar = localStorage.getItem('organic_bandi_avatar');
     return {
-      name: 'Priya',
-      email: 'priya@gmail.com',
-      phone: '+91 8179993229',
+      name: 'Customer',
+      email: '',
+      phone: '',
       avatar: savedAvatar || '/images/avatar-priya.jpg',
     };
   });
@@ -404,27 +408,76 @@ export default function App() {
     showToast('Address removed');
   };
 
+  const registerOrUpdateCustomer = ({ name, email, phone, avatar }) => {
+    const nowStr = new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    setCustomers((prev) => {
+      const idx = prev.findIndex(
+        (c) => (email && c.email === email) || (phone && c.phone === phone)
+      );
+      if (idx >= 0) {
+        const copy = [...prev];
+        copy[idx] = {
+          ...copy[idx],
+          title: name || copy[idx].title,
+          email: email || copy[idx].email,
+          phone: phone || copy[idx].phone,
+          image: avatar || copy[idx].image,
+        };
+        return copy;
+      }
+      return [
+        {
+          id: `cust-${Date.now()}`,
+          title: name || 'New Customer',
+          phone: phone || 'Not added',
+          email: email || '',
+          orders: 0,
+          spent: '₹0',
+          type: 'New',
+          lastOrder: nowStr,
+          active: true,
+          image: avatar || '/images/avatar-priya.jpg',
+        },
+        ...prev,
+      ];
+    });
+  };
+
   const handleLogin = (payload) => {
     setIsLoggedIn(true);
     try {
       localStorage.setItem('organic_bandi_logged_in', 'true');
     } catch { /* ignore */ }
     if (payload && typeof payload === 'object') {
-      setProfile((p) => ({
-        ...p,
-        name: payload.name || p.name,
-        email: payload.email || p.email,
-        avatar: payload.avatar || p.avatar,
-      }));
-      showToast(`Welcome, ${payload.name || 'back'}!`);
+      const nextProfile = {
+        name: payload.name || profile.name || 'Customer',
+        email: payload.email || profile.email || '',
+        phone: payload.phone || (payload.email === profile.email ? profile.phone : ''),
+        avatar: payload.avatar || profile.avatar || '/images/avatar-priya.jpg',
+      };
+      setProfile(nextProfile);
+      try {
+        localStorage.setItem('organic_bandi_profile', JSON.stringify(nextProfile));
+      } catch { /* ignore */ }
+      registerOrUpdateCustomer(nextProfile);
+      showToast(`Welcome, ${nextProfile.name}!`);
       return;
     }
     const identifier = String(payload || '');
-    if (identifier.includes('@')) {
-      setProfile((p) => ({ ...p, email: identifier }));
-    } else if (identifier) {
-      setProfile((p) => ({ ...p, phone: identifier }));
-    }
+    const nextProfile = identifier.includes('@')
+      ? { ...profile, email: identifier }
+      : { ...profile, phone: identifier || profile.phone };
+    setProfile(nextProfile);
+    try {
+      localStorage.setItem('organic_bandi_profile', JSON.stringify(nextProfile));
+    } catch { /* ignore */ }
+    registerOrUpdateCustomer(nextProfile);
     showToast('Logged in successfully!');
   };
 
@@ -661,12 +714,20 @@ export default function App() {
         };
       }
     } catch { /* ignore */ }
+    const pollTimer = isAdminMode
+      ? setInterval(() => {
+          fetchServerStore().then((remote) => {
+            if (mounted && remote) applyRemoteStore(remote);
+          });
+        }, 5000)
+      : null;
     return () => {
       mounted = false;
+      if (pollTimer) clearInterval(pollTimer);
       window.removeEventListener('storage', onStorage);
       ch?.close();
     };
-  }, []);
+  }, [isAdminMode]);
 
   if (isAdminMode) {
     return (
@@ -1498,12 +1559,17 @@ export default function App() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const form = new FormData(e.currentTarget);
-                  setProfile((prev) => ({
-                    ...prev,
-                    name: form.get('name') || prev.name,
-                    email: form.get('email') || prev.email,
-                    phone: form.get('phone') || prev.phone,
-                  }));
+                  const nextProfile = {
+                    ...profile,
+                    name: String(form.get('name') || profile.name).trim(),
+                    email: String(form.get('email') || profile.email).trim(),
+                    phone: String(form.get('phone') || '').trim(),
+                  };
+                  setProfile(nextProfile);
+                  try {
+                    localStorage.setItem('organic_bandi_profile', JSON.stringify(nextProfile));
+                  } catch { /* ignore */ }
+                  registerOrUpdateCustomer(nextProfile);
                   setModal(null);
                   showToast('Profile updated');
                 }}
@@ -1511,7 +1577,7 @@ export default function App() {
               >
                 <input name="name" defaultValue={profile.name} placeholder="Full Name" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
                 <input name="email" defaultValue={profile.email} placeholder="Email" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
-                <input name="phone" defaultValue={profile.phone} placeholder="Phone" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
+                <input name="phone" defaultValue={profile.phone} placeholder="Enter Mobile Number" style={{ padding: 10, borderRadius: 10, border: '1px solid #dfd9c8', fontSize: 13 }} />
                 <button type="submit" className="add-cart-btn" style={{ padding: 10, fontSize: 13.5 }}>
                   Save Changes
                 </button>
