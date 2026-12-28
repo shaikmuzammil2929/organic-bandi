@@ -40,7 +40,7 @@ function CategoryIcon({ type }) {
   }
 }
 
-export default function CategoriesView({ onSelectCategory, onOpenCatering }) {
+export default function CategoriesView({ categories = ALL_CATEGORIES, onSelectCategory, onOpenCatering }) {
   return (
     <div>
       {/* Wooden Sign Banner */}
@@ -53,7 +53,7 @@ export default function CategoriesView({ onSelectCategory, onOpenCatering }) {
 
       {/* 2-Column Categories Grid */}
       <div className="categories-grid">
-        {ALL_CATEGORIES.map((cat) => (
+        {categories.filter((c) => c.active !== false).map((cat) => (
           <button
             key={cat.id}
             className="category-card"

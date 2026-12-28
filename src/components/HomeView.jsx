@@ -20,6 +20,8 @@ import ProductCard from './ProductCard';
 import HomeFooter from './HomeFooter';
 
 export default function HomeView({
+  products = PRODUCTS,
+  categories = ALL_CATEGORIES,
   wishlist,
   reviews,
   siteSettings,
@@ -58,8 +60,10 @@ export default function HomeView({
     return () => clearInterval(timer);
   }, [reviews.length, isPausedRev]);
 
-  const featuredProducts = PRODUCTS.filter((p) => p.featured);
-  const bottleProducts = PRODUCTS.filter((p) => BOTTLE_PRODUCT_IDS.includes(p.id));
+  const activeProducts = products.filter((p) => p.active !== false);
+  const activeCategories = categories.filter((c) => c.active !== false);
+  const featuredProducts = activeProducts.filter((p) => p.featured || p.addedByAdmin);
+  const bottleProducts = activeProducts.filter((p) => BOTTLE_PRODUCT_IDS.includes(p.id));
 
   const handleReviewSubmit = (e) => {
     e.preventDefault();
@@ -108,7 +112,7 @@ export default function HomeView({
         </div>
 
         <div className="quick-cat-grid">
-          {ALL_CATEGORIES.map((cat) => (
+          {activeCategories.map((cat) => (
             <button
               key={cat.id}
               className="quick-cat-card"

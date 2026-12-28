@@ -39,11 +39,16 @@ import SupportView from './components/SupportView';
 import AdminPanel from './components/AdminPanel';
 import CateringView, { DEFAULT_CATERING_MENU } from './components/CateringView';
 import {
+  openRazorpayPayment,
+  fetchServerStore,
+  saveServerStore,
+} from './utils/integrations';
+import {
+  ALL_CATEGORIES,
   AVAILABLE_COUPONS,
   BUSINESS_INFO,
   DEFAULT_REVIEWS,
   DELIVERY_LOCATIONS,
-  ORDERS as INITIAL_ORDERS,
   PRODUCTS,
   SAVED_ADDRESSES,
 } from './data/mockData';
@@ -65,7 +70,48 @@ export default function App() {
     { ...PRODUCTS[0], qty: 2 },
     { ...PRODUCTS[1], qty: 1 },
   ]);
-  const [orders, setOrders] = useState(INITIAL_ORDERS);
+  const [products, setProducts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_products');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : PRODUCTS;
+    } catch {
+      return PRODUCTS;
+    }
+  });
+  const [categories, setCategories] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_categories');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : ALL_CATEGORIES;
+    } catch {
+      return ALL_CATEGORIES;
+    }
+  });
+  const [orders, setOrders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_orders');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [customers, setCustomers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_customers');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [payments, setPayments] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_payments');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [reviews, setReviews] = useState(() => {
     try {
       const saved = localStorage.getItem('organic_bandi_reviews');
@@ -78,17 +124,7 @@ export default function App() {
   const [addresses, setAddresses] = useState(SAVED_ADDRESSES);
   const [defaultAddressId, setDefaultAddressId] = useState(SAVED_ADDRESSES[0]?.id || 'addr-1');
   const [cateringMenu, setCateringMenu] = useState(DEFAULT_CATERING_MENU);
-  const [cateringBookings, setCateringBookings] = useState([
-    {
-      id: 'CAT-4091',
-      eventType: 'Wedding / Reception',
-      eventDate: '2026-12-28',
-      eventTime: '12:30 PM',
-      guests: 100,
-      venue: 'Tellapur Convention Hall, Hyderabad',
-      advanceAmount: 9600,
-    },
-  ]);
+  const [cateringBookings, setCateringBookings] = useState([]);
   const [tickets, setTickets] = useState(() => {
     try {
       const saved = localStorage.getItem('organic_bandi_tickets');
@@ -374,6 +410,86 @@ export default function App() {
     setSelectedProduct(product);
   };
 
+  const commitOrderAfterPayment = (itemsList, totalPayable, rzpRes) => {
+    const orderId = `OB${Math.floor(10000 + Math.random() * 89999)}`;
+    const nowStr = new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const payId = rzpRes?.razorpay_payment_id || `pay_test_${Date.now()}`;
+    const newOrder = {
+      id: orderId,
+      customer: profile.name || 'Customer',
+      phone: profile.phone || '+91 8179993229',
+      email: profile.email || 'customer@organicbandi.in',
+      location,
+      date: nowStr,
+      status: 'Pending',
+      payment: 'Razorpay (Test)',
+      razorpayPaymentId: payId,
+      amount: totalPayable,
+      items: itemsList.map((i) => ({ id: i.id, name: i.name, qty: i.qty, price: i.price, image: i.image })),
+      mainImage: itemsList[0]?.image || '/images/prod-brown-rice.jpg',
+      thumbs: itemsList.slice(1, 4).map((i) => i.image),
+      extraCount: Math.max(0, itemsList.length - 4),
+      total: `₹${totalPayable}`,
+      subtitle: `(${itemsList.reduce((s, i) => s + i.qty, 0)} Items)`,
+      actionLabel: 'Order Details',
+      actionIcon: 'clock',
+    };
+    setOrders((prev) => [newOrder, ...prev]);
+
+    const newPayment = {
+      id: `pay-${Date.now()}`,
+      txnId: payId,
+      customer: profile.name || 'Customer',
+      amount: totalPayable,
+      method: 'Razorpay (Test)',
+      status: 'Paid',
+      date: nowStr,
+      title: `TXN ${payId} • ₹${totalPayable}`,
+      subtitle: `Razorpay • Paid • #${orderId}`,
+      image: itemsList[0]?.image || '/images/prod-brown-rice.jpg',
+    };
+    setPayments((prev) => [newPayment, ...prev]);
+
+    setCustomers((prev) => {
+      const idx = prev.findIndex((c) => c.phone === profile.phone || c.email === profile.email);
+      if (idx >= 0) {
+        const copy = [...prev];
+        const prevOrders = Number(copy[idx].orders || 0) + 1;
+        const prevSpent = Number(String(copy[idx].spent || '0').replace(/[^0-9.]/g, '')) || 0;
+        copy[idx] = {
+          ...copy[idx],
+          orders: prevOrders,
+          spent: `₹${(prevSpent + totalPayable).toLocaleString('en-IN')}`,
+          type: prevOrders >= 3 ? 'Loyal' : 'Returning',
+          lastOrder: nowStr,
+        };
+        return copy;
+      }
+      return [
+        {
+          id: `cust-${Date.now()}`,
+          title: profile.name || 'Customer',
+          phone: profile.phone || '+91 8179993229',
+          email: profile.email || 'customer@organicbandi.in',
+          orders: 1,
+          spent: `₹${totalPayable.toLocaleString('en-IN')}`,
+          type: 'New',
+          lastOrder: nowStr,
+          active: true,
+          image: profile.avatar || '/images/avatar-priya.jpg',
+        },
+        ...prev,
+      ];
+    });
+    return orderId;
+  };
+
   const handleBuyNow = (product, qty = 1) => {
     if (!isLoggedIn) {
       setSelectedProduct(null);
@@ -381,24 +497,21 @@ export default function App() {
       showToast('Please login first to place an order');
       return;
     }
-    const orderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
     const totalPayable = product.price * qty;
-    const newOrder = {
-      id: orderId,
-      date: 'Just now',
-      status: 'Processing',
-      mainImage: product.image || '/images/prod-brown-rice.jpg',
-      thumbs: [],
-      extraCount: 0,
-      total: `₹${totalPayable}`,
-      subtitle: `(${qty} Item${qty > 1 ? 's' : ''})`,
-      actionLabel: 'Order Details',
-      actionIcon: 'clock',
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    setSelectedProduct(null);
-    setActiveTab('orders');
-    showToast(`Order #${orderId} placed!`);
+    openRazorpayPayment({
+      amount: totalPayable,
+      customerName: profile.name,
+      customerEmail: profile.email,
+      customerPhone: profile.phone,
+      description: `${product.name} (${qty})`,
+      onSuccess: (rzpRes) => {
+        const orderId = commitOrderAfterPayment([{ ...product, qty }], totalPayable, rzpRes);
+        setSelectedProduct(null);
+        setActiveTab('orders');
+        showToast(`Payment successful! Order #${orderId} placed.`);
+      },
+      onFailure: (msg) => showToast(msg || 'Payment cancelled'),
+    });
   };
 
   const handlePlaceCartOrder = () => {
@@ -410,25 +523,22 @@ export default function App() {
       showToast('Please login first to place an order');
       return;
     }
-    const orderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
     const totalPayable = cart.reduce((s, i) => s + i.price * i.qty, 0);
-    const newOrder = {
-      id: orderId,
-      date: 'Just now',
-      status: 'Processing',
-      mainImage: cart[0]?.image || '/images/prod-brown-rice.jpg',
-      thumbs: cart.slice(1, 4).map((i) => i.image),
-      extraCount: Math.max(0, cart.length - 4),
-      total: `₹${totalPayable}`,
-      subtitle: `(${cart.reduce((s, i) => s + i.qty, 0)} Items)`,
-      actionLabel: 'Order Details',
-      actionIcon: 'clock',
-    };
-    setOrders((prev) => [newOrder, ...prev]);
-    setCart([]);
-    setModal(null);
-    setActiveTab('orders');
-    showToast(`Order #${orderId} confirmed!`);
+    openRazorpayPayment({
+      amount: totalPayable,
+      customerName: profile.name,
+      customerEmail: profile.email,
+      customerPhone: profile.phone,
+      description: `Organic Bandi Order (${cart.length} items)`,
+      onSuccess: (rzpRes) => {
+        const orderId = commitOrderAfterPayment(cart, totalPayable, rzpRes);
+        setCart([]);
+        setModal(null);
+        setActiveTab('orders');
+        showToast(`Payment successful! Order #${orderId} confirmed.`);
+      },
+      onFailure: (msg) => showToast(msg || 'Payment cancelled'),
+    });
   };
 
   const handleSelectCategory = (catId) => {
@@ -452,17 +562,52 @@ export default function App() {
     }
   };
 
-  const searchResults = PRODUCTS.filter((p) =>
-    p.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
+  const searchResults = products.filter((p) =>
+    p.active !== false && p.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
   );
 
-  const wishlistedProducts = PRODUCTS.filter((p) => wishlist.includes(p.id));
+  const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('organic_bandi_products', JSON.stringify(products));
+      localStorage.setItem('organic_bandi_categories', JSON.stringify(categories));
+      localStorage.setItem('organic_bandi_orders', JSON.stringify(orders));
+      localStorage.setItem('organic_bandi_customers', JSON.stringify(customers));
+      localStorage.setItem('organic_bandi_payments', JSON.stringify(payments));
+      saveServerStore({ products, categories, orders, customers, payments });
+    } catch { /* ignore */ }
+  }, [products, categories, orders, customers, payments]);
+
+  useEffect(() => {
+    let mounted = true;
+    fetchServerStore().then((remote) => {
+      if (!mounted || !remote) return;
+      if (Array.isArray(remote.products) && remote.products.length) setProducts(remote.products);
+      if (Array.isArray(remote.categories) && remote.categories.length) setCategories(remote.categories);
+      if (Array.isArray(remote.orders)) setOrders(remote.orders);
+      if (Array.isArray(remote.customers)) setCustomers(remote.customers);
+      if (Array.isArray(remote.payments)) setPayments(remote.payments);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   if (isAdminMode) {
     return (
       <>
         <AdminPanel
           initialSection={initialAdminSection}
+          products={products}
+          onUpdateProducts={setProducts}
+          categories={categories}
+          onUpdateCategories={setCategories}
+          orders={orders}
+          onUpdateOrders={setOrders}
+          customers={customers}
+          onUpdateCustomers={setCustomers}
+          payments={payments}
           reviews={reviews}
           tickets={tickets}
           onResolveTicket={handleResolveTicket}
@@ -522,6 +667,8 @@ export default function App() {
 
             {activeTab === 'home' && (
               <HomeView
+                products={products}
+                categories={categories}
                 wishlist={wishlist}
                 reviews={reviews}
                 siteSettings={siteSettings}
@@ -558,6 +705,7 @@ export default function App() {
 
             {activeTab === 'categories' && (
               <CategoriesView
+                categories={categories}
                 onSelectCategory={handleSelectCategory}
                 onOpenCatering={() => handleSelectCategory('catering')}
               />
@@ -565,6 +713,7 @@ export default function App() {
 
             {activeTab === 'shop' && (
               <ShopView
+                products={products}
                 selectedCategory={selectedCategory}
                 onSelectCategory={setSelectedCategory}
                 wishlist={wishlist}

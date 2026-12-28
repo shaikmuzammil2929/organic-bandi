@@ -471,7 +471,7 @@ export function CustomersAdmin({ items, onOpenModal, onToggleActive, onEdit, onD
         c.phone || '+91 98765 43210',
         c.email || 'customer@gmail.com',
         c.orders || 1,
-        c.spent || '₹500',
+        c.spent || '₹0',
         c.type || 'Loyal',
         c.active ? 'Active' : 'Inactive',
       ])
@@ -486,10 +486,10 @@ export function CustomersAdmin({ items, onOpenModal, onToggleActive, onEdit, onD
       />
       <KpiRow
         items={[
-          { label: 'Total Customers', value: '2,485', tint: 'green', icon: Users },
-          { label: 'New Customers (This Month)', value: '124', tint: 'purple', icon: UserPlus },
-          { label: 'Repeat Customers', value: '1,920', tint: 'amber', icon: ShoppingCart },
-          { label: 'Loyal Customers', value: '368', tint: 'rose', icon: Award },
+          { label: 'Total Customers', value: items.length, tint: 'green', icon: Users },
+          { label: 'New Customers (This Month)', value: items.filter((c) => c.type === 'New').length, tint: 'purple', icon: UserPlus },
+          { label: 'Repeat Customers', value: items.filter((c) => (c.orders || 0) > 1).length, tint: 'amber', icon: ShoppingCart },
+          { label: 'Loyal Customers', value: items.filter((c) => c.type === 'Loyal' || c.type === 'VIP').length, tint: 'rose', icon: Award },
         ]}
       />
 
@@ -719,15 +719,23 @@ export function PaymentsAdmin({ items, onExportCsv }) {
     return qMatch;
   });
 
+  const totalAmount = items.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const paidAmount = items
+    .filter((t) => t.status === 'Paid' || t.status === 'Successful')
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+  const refundAmount = items
+    .filter((t) => t.status === 'Failed' || t.status === 'Refunded')
+    .reduce((s, t) => s + Number(t.amount || 0), 0);
+
   return (
     <div className="adms-wrap">
       <HeroBanner title="Payments & Transactions" subtitle="Track all payments, transactions, refunds and settlements in one place." />
       <KpiRow
         items={[
-          { label: 'Total Payments', value: '₹12,86,450', trend: '+18.5%', tint: 'green', icon: IndianRupee },
-          { label: 'Successful Payments', value: '₹11,92,310', trend: '+17.8%', tint: 'purple', icon: CheckCircle2 },
-          { label: 'Refunds', value: '₹42,500', trend: '-6.2%', down: true, tint: 'amber', icon: AlertTriangle },
-          { label: 'Total Transactions', value: '1,248', tint: 'rose', icon: Clock },
+          { label: 'Total Payments', value: `₹${totalAmount.toLocaleString('en-IN')}`, tint: 'green', icon: IndianRupee },
+          { label: 'Successful Payments', value: `₹${paidAmount.toLocaleString('en-IN')}`, tint: 'purple', icon: CheckCircle2 },
+          { label: 'Refunds / Failed', value: `₹${refundAmount.toLocaleString('en-IN')}`, tint: 'amber', icon: AlertTriangle },
+          { label: 'Total Transactions', value: items.length, tint: 'rose', icon: Clock },
         ]}
       />
 
@@ -901,8 +909,8 @@ export function CateringAdmin({
   const [dateFilter, setDateFilter] = useState('All Dates');
   const [locFilter, setLocFilter] = useState('All Locations');
   const [statusFilter, setStatusFilter] = useState('All Status');
-  const [orders, setOrders] = useState(() => [
-    ...(bookings || []).map((b) => ({
+  const [orders, setOrders] = useState(() =>
+    (bookings || []).map((b) => ({
       ...b,
       customer: b.customerName || 'Customer',
       phone: b.phone || '+91 8179993229',
@@ -910,9 +918,8 @@ export function CateringAdmin({
       pkg: b.packageName || 'Organic Feast',
       status: b.status || 'Confirmed',
       image: '/images/catering-bg.png',
-    })),
-    ...DEFAULT_CATERING_ORDERS,
-  ]);
+    }))
+  );
   const [viewing, setViewing] = useState(null);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
@@ -978,10 +985,10 @@ export function CateringAdmin({
       />
       <KpiRow
         items={[
-          { label: 'Total Requests', value: 52 + orders.length, tint: 'green', icon: UtensilsCrossed },
-          { label: 'Confirmed Orders', value: '42', tint: 'purple', icon: CheckCircle2 },
-          { label: 'In Progress', value: '8', tint: 'amber', icon: Truck },
-          { label: 'Completed (This Month)', value: '6', tint: 'rose', icon: CheckCircle2 },
+          { label: 'Total Requests', value: orders.length, tint: 'green', icon: UtensilsCrossed },
+          { label: 'Confirmed Orders', value: orders.filter((o) => o.status === 'Confirmed').length, tint: 'purple', icon: CheckCircle2 },
+          { label: 'In Progress', value: orders.filter((o) => o.status === 'In Progress').length, tint: 'amber', icon: Truck },
+          { label: 'Completed (This Month)', value: orders.filter((o) => o.status === 'Completed').length, tint: 'rose', icon: CheckCircle2 },
         ]}
       />
 
@@ -1317,10 +1324,10 @@ export function SupportAdmin({ tickets, onResolveTicket, supportMessages, onSend
       <HeroBanner title="Customer Support" subtitle="Manage customer queries, complaints, and service requests efficiently." />
       <KpiRow
         items={[
-          { label: 'Total Tickets', value: mergedTickets.length + 245, tint: 'green', icon: Headphones },
-          { label: 'Resolved', value: mergedTickets.filter((t) => t.status === 'Resolved').length + 205, trend: '82.9%', tint: 'purple', icon: CheckCircle2 },
-          { label: 'In Progress', value: mergedTickets.filter((t) => t.status === 'In Progress').length + 27, tint: 'amber', icon: Clock },
-          { label: 'Open', value: mergedTickets.filter((t) => t.status === 'Open').length + 13, tint: 'rose', icon: AlertTriangle },
+          { label: 'Total Tickets', value: mergedTickets.length, tint: 'green', icon: Headphones },
+          { label: 'Resolved', value: mergedTickets.filter((t) => t.status === 'Resolved').length, tint: 'purple', icon: CheckCircle2 },
+          { label: 'In Progress', value: mergedTickets.filter((t) => t.status === 'In Progress').length, tint: 'amber', icon: Clock },
+          { label: 'Open', value: mergedTickets.filter((t) => t.status === 'Open').length, tint: 'rose', icon: AlertTriangle },
         ]}
       />
 
@@ -1599,10 +1606,17 @@ export function ReviewsAdmin({ reviews, onDeleteReview }) {
       <HeroBanner title="Ratings & Reviews" subtitle="Track customer ratings, reviews and feedback for your products and services." />
       <KpiRow
         items={[
-          { label: 'Average Rating', value: '4.6 ★', trend: '+0.3', tint: 'green', icon: Star },
-          { label: 'Total Reviews', value: reviews.length + 1244, tint: 'purple', icon: MessageSquare },
-          { label: '5 ★ Ratings', value: '1,067', tint: 'amber', icon: Star },
-          { label: 'Reviewed Customers', value: '981', tint: 'rose', icon: Users },
+          {
+            label: 'Average Rating',
+            value: reviews.length
+              ? `${(reviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviews.length).toFixed(1)} ★`
+              : '0.0 ★',
+            tint: 'green',
+            icon: Star,
+          },
+          { label: 'Total Reviews', value: reviews.length, tint: 'purple', icon: MessageSquare },
+          { label: '5 ★ Ratings', value: reviews.filter((r) => Number(r.rating) === 5).length, tint: 'amber', icon: Star },
+          { label: 'Reviewed Customers', value: reviews.length, tint: 'rose', icon: Users },
         ]}
       />
 
@@ -2490,8 +2504,7 @@ function OrderStatusBadge({ status }) {
   return <span className="adms-ord-pill pending"><Clock size={12} /> {status}</span>;
 }
 
-export function OrdersAdmin() {
-  const [orders, setOrders] = useState(DEFAULT_ADMIN_ORDERS);
+export function OrdersAdmin({ orders = [], onCycleOrderStatus, onDeleteOrder, onShipOrder }) {
   const [tab, setTab] = useState('All Orders');
   const [query, setQuery] = useState('');
   const [dateFilter, setDateFilter] = useState('All Dates');
@@ -2500,31 +2513,55 @@ export function OrdersAdmin() {
   const [statusFilter, setStatusFilter] = useState('All Status');
   const [viewing, setViewing] = useState(null);
 
-  const filtered = orders.filter((o) => {
+  const normalized = orders.map((o) => {
+    const cust = o.customer || 'Customer';
+    const initials = cust
+      .split(' ')
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'OB';
+    const numericAmount =
+      typeof o.amount === 'number'
+        ? o.amount
+        : Number(String(o.total || '0').replace(/[^0-9.]/g, '')) || 0;
+    const itemThumbs =
+      Array.isArray(o.items) && o.items.length
+        ? o.items.map((it) => (typeof it === 'string' ? it : it.image || '/images/prod-brown-rice.jpg'))
+        : [o.mainImage || '/images/prod-brown-rice.jpg', ...(o.thumbs || [])];
+    return {
+      ...o,
+      customer: cust,
+      initials,
+      avatarBg: o.avatarBg || '#e2f3d8',
+      avatarColor: o.avatarColor || '#255810',
+      phone: o.phone || '+91 8179993229',
+      itemThumbs: itemThumbs.slice(0, 3),
+      extraCount: Math.max(0, itemThumbs.length - 3),
+      amount: numericAmount,
+      payment: o.payment || 'Razorpay',
+      location: o.location || 'Hyderabad',
+      date: o.date || 'Just now',
+      status: o.status || 'Processing',
+    };
+  });
+
+  const filtered = normalized.filter((o) => {
     const tabMatch = tab === 'All Orders' || o.status === tab;
     const qMatch =
       o.id.toLowerCase().includes(query.toLowerCase()) ||
       o.customer.toLowerCase().includes(query.toLowerCase()) ||
       o.phone.toLowerCase().includes(query.toLowerCase());
     const pMatch = payFilter === 'All Payment Methods' || o.payment === payFilter;
-    const lMatch = locFilter === 'All Locations' || o.location === locFilter;
+    const lMatch = locFilter === 'All Locations' || o.location.toLowerCase().includes(locFilter.toLowerCase());
     const sMatch = statusFilter === 'All Status' || o.status === statusFilter;
     return tabMatch && qMatch && pMatch && lMatch && sMatch;
   });
 
-  const cycleStatus = (id) => {
-    const seq = ['Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'];
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === id ? { ...o, status: seq[(seq.indexOf(o.status) + 1) % seq.length] } : o
-      )
-    );
-  };
-
   const handleExport = () => {
     exportRowsToCsv(
       'organic-bandi-orders.csv',
-      ['Order ID', 'Customer', 'Phone', 'Amount', 'Payment', 'Location', 'Order Date', 'Status'],
+      ['Order ID', 'Customer', 'Phone', 'Amount', 'Payment', 'Location', 'Order Date', 'Status', 'Shiprocket ID'],
       filtered.map((o) => [
         o.id,
         o.customer,
@@ -2534,6 +2571,7 @@ export function OrdersAdmin() {
         o.location,
         o.date,
         o.status,
+        o.shiprocketId || 'Not shipped',
       ])
     );
   };
@@ -2542,17 +2580,17 @@ export function OrdersAdmin() {
     <div className="adms-wrap">
       <HeroBanner
         title="Orders Management"
-        subtitle="Track, manage and process customer orders efficiently."
+        subtitle="Track, manage, ship with Shiprocket, and process live customer orders."
       />
 
       <div className="adms-kpi6">
         {[
-          { label: 'Total Orders', value: '2,485', tint: 'green', icon: ShoppingCart },
-          { label: 'Pending', value: '142', tint: 'purple', icon: Clock },
-          { label: 'Processing', value: '218', tint: 'amber', icon: Package },
-          { label: 'Out for Delivery', value: '356', tint: 'blue', icon: Truck },
-          { label: 'Delivered', value: '1,752', tint: 'mint', icon: CheckCircle2 },
-          { label: 'Cancelled', value: '17', tint: 'rose', icon: XCircle },
+          { label: 'Total Orders', value: normalized.length, tint: 'green', icon: ShoppingCart },
+          { label: 'Pending', value: normalized.filter((o) => o.status === 'Pending').length, tint: 'purple', icon: Clock },
+          { label: 'Processing', value: normalized.filter((o) => o.status === 'Processing' || o.status === 'Packed').length, tint: 'amber', icon: Package },
+          { label: 'Out for Delivery', value: normalized.filter((o) => o.status === 'Out for Delivery').length, tint: 'blue', icon: Truck },
+          { label: 'Delivered', value: normalized.filter((o) => o.status === 'Delivered').length, tint: 'mint', icon: CheckCircle2 },
+          { label: 'Cancelled', value: normalized.filter((o) => o.status === 'Cancelled').length, tint: 'rose', icon: XCircle },
         ].map((k, idx) => {
           const Icon = k.icon;
           return (
@@ -2654,9 +2692,23 @@ export function OrdersAdmin() {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((o) => (
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={9} style={{ textAlign: 'center', padding: 24, color: '#6b7265' }}>
+                  No orders yet. Live orders placed on the website will appear here automatically.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((o) => (
               <tr key={o.id}>
-                <td><strong>{o.id}</strong></td>
+                <td>
+                  <strong>#{o.id}</strong>
+                  {o.shiprocketId && (
+                    <div style={{ fontSize: 10.5, color: '#2f6915', fontWeight: 700 }}>
+                      SR: {o.shiprocketId}
+                    </div>
+                  )}
+                </td>
                 <td>
                   <div className="adms-tbl-prod">
                     <span
@@ -2673,10 +2725,10 @@ export function OrdersAdmin() {
                 </td>
                 <td>
                   <div className="adms-item-thumbs">
-                    {o.items.map((src, i) => (
+                    {o.itemThumbs.map((src, i) => (
                       <img key={i} src={src} alt="Item" />
                     ))}
-                    <span className="adms-item-more">+{o.extraCount}</span>
+                    {o.extraCount > 0 && <span className="adms-item-more">+{o.extraCount}</span>}
                   </div>
                 </td>
                 <td><strong>₹{o.amount.toLocaleString('en-IN')}.00</strong></td>
@@ -2697,13 +2749,14 @@ export function OrdersAdmin() {
                       aria-label="View order"
                       onClick={() =>
                         setViewing({
-                          'Order ID': o.id,
+                          'Order ID': `#${o.id}`,
                           Customer: `${o.customer} (${o.phone})`,
                           Amount: `₹${o.amount.toLocaleString('en-IN')}.00`,
-                          Payment: o.payment,
+                          Payment: `${o.payment}${o.razorpayPaymentId ? ` (${o.razorpayPaymentId})` : ''}`,
                           Location: o.location,
                           Date: o.date,
                           Status: o.status,
+                          Shiprocket: o.shiprocketId || 'Not created yet',
                         })
                       }
                     >
@@ -2711,10 +2764,19 @@ export function OrdersAdmin() {
                     </button>
                     <button
                       type="button"
+                      className="adms-act copy"
+                      aria-label="Ship with Shiprocket"
+                      title="Create Shiprocket Shipment"
+                      onClick={() => onShipOrder?.(o)}
+                    >
+                      <Truck size={13} />
+                    </button>
+                    <button
+                      type="button"
                       className="adms-act edit"
                       aria-label="Update order status"
                       title="Click to cycle status"
-                      onClick={() => cycleStatus(o.id)}
+                      onClick={() => onCycleOrderStatus?.(o.id)}
                     >
                       <Pencil size={13} />
                     </button>
@@ -2722,21 +2784,27 @@ export function OrdersAdmin() {
                       type="button"
                       className="adms-act del"
                       aria-label="Delete order"
-                      onClick={() => setOrders((prev) => prev.filter((x) => x.id !== o.id))}
+                      onClick={() => onDeleteOrder?.(o.id)}
                     >
                       <Trash2 size={13} />
                     </button>
                   </div>
                 </td>
               </tr>
-            ))}
+              ))
+            )}
           </tbody>
         </table>
       </div>
 
       {/* Mobile Cards */}
       <div className="adms-mobile-cards adms-mobile-only">
-        {filtered.map((o) => (
+        {filtered.length === 0 ? (
+          <div className="adms-mcard" style={{ textAlign: 'center', color: '#6b7265' }}>
+            No orders yet. Live orders placed on the website will appear here automatically.
+          </div>
+        ) : (
+          filtered.map((o) => (
           <div key={o.id} className="adms-mcard">
             <div className="adms-mcard-top">
               <span
@@ -2746,7 +2814,7 @@ export function OrdersAdmin() {
                 {o.initials}
               </span>
               <div className="adms-mcard-id">
-                <strong>{o.id} &bull; {o.customer}</strong>
+                <strong>#{o.id} &bull; {o.customer}</strong>
                 <span>{o.phone}</span>
                 <span><MapPin size={11} /> {o.location} &bull; {o.date}</span>
               </div>
@@ -2754,48 +2822,55 @@ export function OrdersAdmin() {
             </div>
             <div className="adms-mcard-stats">
               <div className="adms-item-thumbs">
-                {o.items.map((src, i) => (
+                {o.itemThumbs.map((src, i) => (
                   <img key={i} src={src} alt="Item" />
                 ))}
-                <span className="adms-item-more">+{o.extraCount}</span>
+                {o.extraCount > 0 && <span className="adms-item-more">+{o.extraCount}</span>}
               </div>
               <span className="adms-mstat"><strong>₹{o.amount.toLocaleString('en-IN')}.00</strong></span>
               <span className="adms-cat-pill">{o.payment}</span>
             </div>
             <div className="adms-mcard-foot">
-              <span style={{ fontSize: 11.5, color: '#6b7265' }}>Tap pencil to update status</span>
+              <span style={{ fontSize: 11.5, color: '#6b7265' }}>
+                {o.shiprocketId ? `Shiprocket: ${o.shiprocketId}` : 'Tap truck to ship'}
+              </span>
               <div className="adms-icon-acts">
                 <button
                   type="button"
                   className="adms-act view"
                   onClick={() =>
                     setViewing({
-                      'Order ID': o.id,
+                      'Order ID': `#${o.id}`,
                       Customer: `${o.customer} (${o.phone})`,
                       Amount: `₹${o.amount.toLocaleString('en-IN')}.00`,
                       Payment: o.payment,
                       Location: o.location,
                       Date: o.date,
                       Status: o.status,
+                      Shiprocket: o.shiprocketId || 'Not created yet',
                     })
                   }
                 >
                   <Eye size={13} />
                 </button>
-                <button type="button" className="adms-act edit" onClick={() => cycleStatus(o.id)}>
+                <button type="button" className="adms-act copy" onClick={() => onShipOrder?.(o)} aria-label="Ship with Shiprocket">
+                  <Truck size={13} />
+                </button>
+                <button type="button" className="adms-act edit" onClick={() => onCycleOrderStatus?.(o.id)}>
                   <Pencil size={13} />
                 </button>
                 <button
                   type="button"
                   className="adms-act del"
-                  onClick={() => setOrders((prev) => prev.filter((x) => x.id !== o.id))}
+                  onClick={() => onDeleteOrder?.(o.id)}
                 >
                   <Trash2 size={13} />
                 </button>
               </div>
             </div>
           </div>
-        ))}
+          ))
+        )}
       </div>
 
       <DetailModal title="Order Details" data={viewing} onClose={() => setViewing(null)} />

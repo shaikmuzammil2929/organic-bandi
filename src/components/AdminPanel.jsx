@@ -52,12 +52,13 @@ import {
   WebsiteSettingsAdmin,
   OrdersAdmin,
 } from './AdminSections';
+import { uploadImageToS3, createShiprocketShipment } from '../utils/integrations';
 
 const ADMIN_NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'categories', label: 'Categories', icon: LayoutGrid },
   { id: 'products', label: 'Products', icon: ShoppingBag },
-  { id: 'orders', label: 'Orders', icon: ShoppingCart, badge: 24 },
+  { id: 'orders', label: 'Orders', icon: ShoppingCart, dynamicBadge: true },
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'payments', label: 'Payments & Transactions', icon: CreditCard },
   { id: 'offers', label: 'Offers & Coupons', icon: BadgePercent },
@@ -69,128 +70,9 @@ const ADMIN_NAV = [
 ];
 
 const INITIAL_SECTION_DATA = {
-  categories: ALL_CATEGORIES.map((c, idx) => ({
-    id: c.id,
-    title: c.title.replace(/\n/g, ' '),
-    subtitle: `${12 + idx * 3} Active Products`,
-    image: c.image,
-    active: true,
-  })),
-  products: PRODUCTS.slice(0, 12).map((p) => ({
-    id: p.id,
-    title: p.name,
-    subtitle: `${p.weight} • ₹${p.price}`,
-    category: p.category || 'Groceries',
-    image: p.image,
-    active: true,
-  })),
-  orders: [
-    { id: 'OB1287', title: 'Order #OB1287 • Ananya Reddy', subtitle: 'Delivered • ₹520 • 24 Dec, 09:45 AM', image: '/images/prod-brown-rice.jpg' },
-    { id: 'OB1286', title: 'Order #OB1286 • Karthik Rao', subtitle: 'Out for Delivery • ₹760 • 24 Dec, 09:32 AM', image: '/images/prod-mixed-nuts.jpg' },
-    { id: 'OB1285', title: 'Order #OB1285 • Sneha Sharma', subtitle: 'Packing • ₹450 • 24 Dec, 08:50 AM', image: '/images/prod-toor-dal.jpg' },
-    { id: 'OB1284', title: 'Order #OB1284 • Ramesh Naidu', subtitle: 'Confirmed • ₹620 • 24 Dec, 08:20 AM', image: '/images/prod-desi-ghee.jpg' },
-    { id: 'OB1283', title: 'Order #OB1283 • Priya', subtitle: 'New Order • ₹380 • 24 Dec, 07:55 AM', image: '/images/cat-snacks.jpg' },
-  ],
-  customers: [
-    {
-      id: 'cust-1',
-      title: 'Priya',
-      phone: '+91 8179993229',
-      email: 'priya@organicbandi.in',
-      orders: 12,
-      spent: '₹12,450',
-      type: 'VIP',
-      active: true,
-      subtitle: '+91 8179993229 • 12 Orders • Tellapur',
-      image: '/images/avatar-priya.jpg',
-    },
-    {
-      id: 'cust-2',
-      title: 'Ananya Reddy',
-      phone: '+91 98481 22334',
-      email: 'ananya@gmail.com',
-      orders: 8,
-      spent: '₹8,640',
-      type: 'Returning',
-      active: true,
-      subtitle: 'ananya@gmail.com • 8 Orders • Gachibowli',
-      image: '/images/avatar-priya.jpg',
-    },
-    {
-      id: 'cust-3',
-      title: 'Karthik Rao',
-      phone: '+91 99123 44556',
-      email: 'karthik@gmail.com',
-      orders: 5,
-      spent: '₹4,120',
-      type: 'Loyal',
-      active: true,
-      subtitle: 'karthik@gmail.com • 5 Orders • Kondapur',
-      image: '/images/avatar-priya.jpg',
-    },
-    {
-      id: 'cust-4',
-      title: 'Sneha Sharma',
-      phone: '+91 90001 77889',
-      email: 'sneha.s@gmail.com',
-      orders: 2,
-      spent: '₹1,290',
-      type: 'New',
-      active: true,
-      subtitle: 'sneha.s@gmail.com • 2 Orders • Madhapur',
-      image: '/images/avatar-priya.jpg',
-    },
-  ],
-  payments: [
-    {
-      id: 'pay-1',
-      txnId: 'TXN99412',
-      customer: 'Ananya Reddy',
-      amount: 520,
-      method: 'UPI (GPay)',
-      status: 'Paid',
-      date: '26 Dec 2026',
-      title: 'TXN #UPI99412 • ₹520',
-      subtitle: 'Google Pay (UPI) • Paid • #OB1287',
-      image: '/images/prod-brown-rice.jpg',
-    },
-    {
-      id: 'pay-2',
-      txnId: 'TXN99409',
-      customer: 'Karthik Rao',
-      amount: 760,
-      method: 'UPI (PhonePe)',
-      status: 'Paid',
-      date: '26 Dec 2026',
-      title: 'TXN #UPI99409 • ₹760',
-      subtitle: 'PhonePe (UPI) • Paid • #OB1286',
-      image: '/images/prod-mixed-nuts.jpg',
-    },
-    {
-      id: 'pay-3',
-      txnId: 'TXN99388',
-      customer: 'Sneha Sharma',
-      amount: 450,
-      method: 'COD',
-      status: 'Pending',
-      date: '25 Dec 2026',
-      title: 'TXN #COD99388 • ₹450',
-      subtitle: 'Cash on Delivery • Pending • #OB1285',
-      image: '/images/prod-toor-dal.jpg',
-    },
-    {
-      id: 'pay-4',
-      txnId: 'TXN99351',
-      customer: 'Ramesh Naidu',
-      amount: 620,
-      method: 'Card',
-      status: 'Failed',
-      date: '24 Dec 2026',
-      title: 'TXN #CRD99351 • ₹620',
-      subtitle: 'HDFC Card • Failed • #OB1284',
-      image: '/images/prod-desi-ghee.jpg',
-    },
-  ],
+  orders: [],
+  customers: [],
+  payments: [],
   offers: AVAILABLE_COUPONS.map((c) => ({
     id: c.code,
     title: `${c.code} (₹${c.discount} OFF)`,
@@ -232,6 +114,15 @@ const SALES_POINTS = {
 
 export default function AdminPanel({
   initialSection = 'dashboard',
+  products = PRODUCTS,
+  onUpdateProducts,
+  categories = ALL_CATEGORIES,
+  onUpdateCategories,
+  orders = [],
+  onUpdateOrders,
+  customers = [],
+  onUpdateCustomers,
+  payments = [],
   reviews,
   tickets,
   onResolveTicket,
@@ -345,13 +236,17 @@ export default function AdminPanel({
     setCrudModalOpen(true);
   };
 
-  const handleImageFile = (e, setter) => {
+  const handleImageFile = async (e, setter) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === 'string') {
-        setter(reader.result);
+        const uploadedUrl = await uploadImageToS3(reader.result, file.name, section);
+        setter(uploadedUrl);
+        if (uploadedUrl.startsWith('http')) {
+          onShowToast('Image uploaded to AWS S3!');
+        }
       }
     };
     reader.readAsDataURL(file);
@@ -361,6 +256,110 @@ export default function AdminPanel({
   const handleSaveItem = (e) => {
     e.preventDefault();
     if (!formTitle.trim()) return;
+
+    if (section === 'products' && onUpdateProducts) {
+      const priceMatch = formSubtitle.match(/(\d+)/);
+      const parsedPrice = priceMatch ? Number(priceMatch[1]) : 180;
+      const parsedWeight = formSubtitle.includes('•') ? formSubtitle.split('•')[0].trim() : '500 g';
+      if (editingId) {
+        onUpdateProducts(
+          products.map((p) =>
+            p.id === editingId
+              ? {
+                  ...p,
+                  name: formTitle.trim(),
+                  price: parsedPrice,
+                  weight: parsedWeight,
+                  category: formCategory,
+                  image: formImage || p.image,
+                }
+              : p
+          )
+        );
+        onShowToast('Product updated & synced to storefront!');
+      } else {
+        const newProd = {
+          id: `prod-${Date.now()}`,
+          name: formTitle.trim(),
+          weight: parsedWeight,
+          price: parsedPrice,
+          mrp: Math.round(parsedPrice * 1.15),
+          discount: '15% OFF',
+          category: formCategory.toLowerCase(),
+          featured: true,
+          addedByAdmin: true,
+          active: true,
+          image: formImage || '/images/prod-brown-rice.jpg',
+        };
+        onUpdateProducts([newProd, ...products]);
+        onShowToast('New product uploaded & live on website!');
+      }
+      setCrudModalOpen(false);
+      setEditingId(null);
+      return;
+    }
+
+    if (section === 'categories' && onUpdateCategories) {
+      if (editingId) {
+        onUpdateCategories(
+          categories.map((c) =>
+            c.id === editingId
+              ? {
+                  ...c,
+                  title: formTitle.trim(),
+                  subtitle: formSubtitle.trim() || c.subtitle,
+                  image: formImage || c.image,
+                }
+              : c
+          )
+        );
+        onShowToast('Category updated & synced to storefront!');
+      } else {
+        const newCat = {
+          id: formTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          title: formTitle.trim(),
+          subtitle: formSubtitle.trim() || '0 Active Products',
+          image: formImage || '/images/cat-groceries.jpg',
+          active: true,
+        };
+        onUpdateCategories([newCat, ...categories]);
+        onShowToast('New category added & live on website!');
+      }
+      setCrudModalOpen(false);
+      setEditingId(null);
+      return;
+    }
+
+    if (section === 'customers' && onUpdateCustomers) {
+      if (editingId) {
+        onUpdateCustomers(
+          customers.map((c) =>
+            c.id === editingId ? { ...c, title: formTitle.trim(), phone: formSubtitle.trim() || c.phone } : c
+          )
+        );
+        onShowToast('Customer updated!');
+      } else {
+        onUpdateCustomers([
+          {
+            id: `cust-${Date.now()}`,
+            title: formTitle.trim(),
+            phone: formSubtitle.trim() || '+91 98765 43210',
+            email: 'customer@organicbandi.in',
+            orders: 0,
+            spent: '₹0',
+            type: 'New',
+            active: true,
+            image: formImage || '/images/avatar-priya.jpg',
+          },
+          ...customers,
+        ]);
+        onShowToast('Customer added!');
+      }
+      setCrudModalOpen(false);
+      setEditingId(null);
+      return;
+    }
+
     const currentList = sectionItems[section] || [];
 
     if (editingId) {
@@ -403,6 +402,21 @@ export default function AdminPanel({
   };
 
   const handleDeleteItem = (id) => {
+    if (section === 'products' && onUpdateProducts) {
+      onUpdateProducts(products.filter((p) => p.id !== id));
+      onShowToast('Product deleted from website!');
+      return;
+    }
+    if (section === 'categories' && onUpdateCategories) {
+      onUpdateCategories(categories.filter((c) => c.id !== id));
+      onShowToast('Category deleted from website!');
+      return;
+    }
+    if (section === 'customers' && onUpdateCustomers) {
+      onUpdateCustomers(customers.filter((c) => c.id !== id));
+      onShowToast('Customer removed');
+      return;
+    }
     setSectionItems((prev) => ({
       ...prev,
       [section]: (prev[section] || []).filter((item) => item.id !== id),
@@ -569,21 +583,36 @@ export default function AdminPanel({
     onShowToast('Opening PDF print dialog...');
   };
 
-  const dateSeed = selectedDate
-    .split('-')
-    .reduce((acc, part) => acc + Number(part || 0), 0);
-  const scaleFactor = 0.85 + ((dateSeed % 7) * 0.05);
-  const dynRevenue = Math.round(145800 * scaleFactor).toLocaleString('en-IN');
-  const dynOrders = Math.round(1248 * scaleFactor).toLocaleString('en-IN');
-  const dynCustomers = Math.round(856 * scaleFactor).toLocaleString('en-IN');
-  const dynPending = Math.max(4, Math.round(24 * scaleFactor));
-  const dynSales = Math.round(380250 * scaleFactor).toLocaleString('en-IN');
-  const dynProfit = Math.round(329950 * scaleFactor).toLocaleString('en-IN');
-  const dynPeak = Math.round(32540 * scaleFactor).toLocaleString('en-IN');
-
-  const pts = (SALES_POINTS[timeframe] || SALES_POINTS.Week).map((v) =>
-    Number((v * scaleFactor).toFixed(1))
+  const liveRevenueNum = orders.reduce(
+    (s, o) => s + (typeof o.amount === 'number' ? o.amount : Number(String(o.total || '0').replace(/[^0-9.]/g, '')) || 0),
+    0
   );
+  const dynRevenue = liveRevenueNum.toLocaleString('en-IN');
+  const dynOrders = orders.length.toLocaleString('en-IN');
+  const dynCustomers = customers.length.toLocaleString('en-IN');
+  const dynPending = orders.filter((o) => o.status === 'Pending' || o.status === 'Processing').length;
+  const dynSales = liveRevenueNum.toLocaleString('en-IN');
+  const dynProfit = Math.round(liveRevenueNum * 0.85).toLocaleString('en-IN');
+  const dynPeak = liveRevenueNum.toLocaleString('en-IN');
+
+  const liveCatItems = categories.map((c) => ({
+    id: c.id,
+    title: String(c.title || '').replace(/\n/g, ' '),
+    subtitle: `${products.filter((p) => (p.category || '').toLowerCase() === c.id.toLowerCase()).length} Products`,
+    image: c.image,
+    active: c.active !== false,
+  }));
+
+  const liveProdItems = products.map((p) => ({
+    id: p.id,
+    title: p.name,
+    subtitle: `${p.weight || '500 g'} • ₹${p.price}`,
+    category: p.category || 'Groceries',
+    image: p.image,
+    active: p.active !== false,
+  }));
+
+  const pts = orders.length > 0 ? SALES_POINTS[timeframe] || SALES_POINTS.Week : [0, 0, 0, 0, 0, 0, 0];
   const chartCoords = pts.map((v, i) => [40 + i * 70, 145 - (v / 35) * 125]);
   const linePath = chartCoords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ');
   const areaPath = `${linePath} L${chartCoords[chartCoords.length - 1][0]},150 L${chartCoords[0][0]},150 Z`;
@@ -631,7 +660,7 @@ export default function AdminPanel({
               >
                 <Icon size={17} />
                 <span className="adm-nav-lbl">{item.label}</span>
-                {item.badge && <span className="adm-nav-badge">{item.badge}</span>}
+                {item.dynamicBadge && <span className="adm-nav-badge">{orders.length}</span>}
               </button>
             );
           })}
@@ -737,15 +766,15 @@ export default function AdminPanel({
                 <div className="adm-kpi-card">
                   <div className="adm-kpi-icon green"><ShoppingBag size={18} color="#fff" /></div>
                   <div className="adm-kpi-lbl">Total Products</div>
-                  <div className="adm-kpi-val">{PRODUCTS.length + 120}</div>
-                  <div className="adm-kpi-trend up"><TrendingUp size={12} /> 6%</div>
+                  <div className="adm-kpi-val">{products.length}</div>
+                  <div className="adm-kpi-trend up"><TrendingUp size={12} /> Live</div>
                 </div>
 
                 <div className="adm-kpi-card">
                   <div className="adm-kpi-icon brown"><AlertTriangle size={18} color="#fff" /></div>
                   <div className="adm-kpi-lbl">Low Stock</div>
-                  <div className="adm-kpi-val">12</div>
-                  <div className="adm-kpi-trend down"><TrendingDown size={12} /> 1%</div>
+                  <div className="adm-kpi-val">0</div>
+                  <div className="adm-kpi-trend up">All Stocked</div>
                 </div>
               </div>
 
@@ -870,13 +899,19 @@ export default function AdminPanel({
                     <button type="button" onClick={() => handleNavClick('orders')}>View All &rarr;</button>
                   </div>
                   <div className="adm-rec-list">
-                    {(sectionItems.orders || []).slice(0, 5).map((o) => (
-                      <div key={o.id} className="adm-rec-row">
-                        <strong>#{o.id}</strong>
-                        <span className="adm-st-pill adm-st-delivered">{o.subtitle.split('•')[0]}</span>
-                        <strong>{o.subtitle.split('•')[1] || ''}</strong>
+                    {orders.length === 0 ? (
+                      <div style={{ fontSize: 12, color: '#6b7265', padding: '12px 0' }}>
+                        No orders placed yet (0).
                       </div>
-                    ))}
+                    ) : (
+                      orders.slice(0, 5).map((o) => (
+                        <div key={o.id} className="adm-rec-row">
+                          <strong>#{o.id}</strong>
+                          <span className="adm-st-pill adm-st-delivered">{o.status}</span>
+                          <strong>{o.total || `₹${o.amount || 0}`}</strong>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
@@ -897,7 +932,7 @@ export default function AdminPanel({
                       <div className="adm-kpi-trend up">&uarr; 10%</div>
                     </div>
                     <div className="adm-ba-box green">
-                      <div className="adm-ba-val">₹18,760</div>
+                      <div className="adm-ba-val">₹0</div>
                       <div className="adm-ba-lbl">Refunds</div>
                       <div className="adm-kpi-trend down">&darr; 4%</div>
                     </div>
@@ -930,14 +965,13 @@ export default function AdminPanel({
           {/* Categories (image 34 & 35) */}
           {section === 'categories' && (
             <CategoriesAdmin
-              items={sectionItems.categories}
+              items={liveCatItems}
               onOpenModal={openUploadModal}
-              onToggleActive={(id) =>
-                setSectionItems((p) => ({
-                  ...p,
-                  categories: p.categories.map((c) => (c.id === id ? { ...c, active: !c.active } : c)),
-                }))
-              }
+              onToggleActive={(id) => {
+                onUpdateCategories?.(
+                  categories.map((c) => (c.id === id ? { ...c, active: c.active === false ? true : false } : c))
+                );
+              }}
               onEdit={handleEditItem}
               onDelete={handleDeleteItem}
             />
@@ -946,39 +980,76 @@ export default function AdminPanel({
           {/* Products (image 36 & 37) */}
           {section === 'products' && (
             <ProductsAdmin
-              items={sectionItems.products}
+              items={liveProdItems}
               onOpenModal={openUploadModal}
-              onToggleActive={(id) =>
-                setSectionItems((p) => ({
-                  ...p,
-                  products: p.products.map((x) => (x.id === id ? { ...x, active: !x.active } : x)),
-                }))
-              }
+              onToggleActive={(id) => {
+                onUpdateProducts?.(
+                  products.map((x) => (x.id === id ? { ...x, active: x.active === false ? true : false } : x))
+                );
+              }}
               onEdit={handleEditItem}
               onDelete={handleDeleteItem}
               onDuplicate={(item) => {
-                setSectionItems((p) => ({
-                  ...p,
-                  products: [{ ...item, id: `dup-${Date.now()}`, title: `${item.title} (Copy)` }, ...p.products],
-                }));
-                onShowToast('Product duplicated!');
+                const orig = products.find((p) => p.id === item.id);
+                if (orig && onUpdateProducts) {
+                  onUpdateProducts([{ ...orig, id: `dup-${Date.now()}`, name: `${orig.name} (Copy)` }, ...products]);
+                  onShowToast('Product duplicated & live on website!');
+                }
               }}
             />
           )}
 
           {/* Orders Management */}
-          {section === 'orders' && <OrdersAdmin />}
+          {section === 'orders' && (
+            <OrdersAdmin
+              orders={orders}
+              onCycleOrderStatus={(id) => {
+                const seq = ['Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'];
+                onUpdateOrders?.(
+                  orders.map((o) =>
+                    o.id === id ? { ...o, status: seq[(seq.indexOf(o.status) + 1) % seq.length] } : o
+                  )
+                );
+                onShowToast(`Order #${id} status updated!`);
+              }}
+              onDeleteOrder={(id) => {
+                onUpdateOrders?.(orders.filter((o) => o.id !== id));
+                onShowToast(`Order #${id} deleted`);
+              }}
+              onShipOrder={async (o) => {
+                const res = await createShiprocketShipment({
+                  orderId: o.id,
+                  customerName: o.customer,
+                  phone: o.phone,
+                  address: o.location,
+                  subTotal: o.amount,
+                  items: Array.isArray(o.items) ? o.items : [],
+                });
+                if (res.ok) {
+                  onUpdateOrders?.(
+                    orders.map((x) =>
+                      x.id === o.id
+                        ? { ...x, shiprocketId: res.shipmentId, status: 'Out for Delivery' }
+                        : x
+                    )
+                  );
+                  onShowToast(`Shiprocket shipment ${res.shipmentId} created!`);
+                } else {
+                  onShowToast(`Shiprocket: ${res.error}`);
+                }
+              }}
+            />
+          )}
 
           {/* Customers (image 38 & 39) */}
           {section === 'customers' && (
             <CustomersAdmin
-              items={sectionItems.customers}
+              items={customers}
               onOpenModal={openUploadModal}
               onToggleActive={(id) =>
-                setSectionItems((p) => ({
-                  ...p,
-                  customers: p.customers.map((x) => (x.id === id ? { ...x, active: !x.active } : x)),
-                }))
+                onUpdateCustomers?.(
+                  customers.map((x) => (x.id === id ? { ...x, active: !x.active } : x))
+                )
               }
               onEdit={handleEditItem}
               onDelete={handleDeleteItem}
@@ -987,7 +1058,7 @@ export default function AdminPanel({
 
           {/* Payments & Transactions (image 40 & 41) */}
           {section === 'payments' && (
-            <PaymentsAdmin items={sectionItems.payments} onExportCsv={handleDownloadExcel} />
+            <PaymentsAdmin items={payments} onExportCsv={handleDownloadExcel} />
           )}
 
           {/* Catering Management (image 42 & 43) */}

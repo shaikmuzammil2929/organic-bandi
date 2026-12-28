@@ -26,6 +26,7 @@ const SUBFILTER_THUMBS = {
 };
 
 export default function ShopView({
+  products = PRODUCTS,
   selectedCategory,
   onSelectCategory,
   wishlist,
@@ -36,7 +37,8 @@ export default function ShopView({
   const [subFilter, setSubFilter] = useState('All');
   const [sortBy, setSortBy] = useState('popular');
 
-  const filtered = PRODUCTS.filter((p) => {
+  const filtered = products.filter((p) => {
+    if (p.active === false) return false;
     const catMatch =
       selectedCategory === 'all' ||
       p.category === selectedCategory ||
