@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /staff
 
-Sitemap: https://organic-bandi.vercel.app/sitemap.xml
+Sitemap: https://organicbandi.com/sitemap.xml
