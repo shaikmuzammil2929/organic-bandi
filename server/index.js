@@ -7,6 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import Razorpay from 'razorpay';
+import nodemailer from 'nodemailer';
 
 dotenv.config();
 
@@ -105,6 +106,7 @@ app.post('/api/store', async (req, res) => {
       ...(Array.isArray(body.orders) ? { orders: body.orders } : {}),
       ...(Array.isArray(body.customers) ? { customers: body.customers } : {}),
       ...(Array.isArray(body.payments) ? { payments: body.payments } : {}),
+      ...(Array.isArray(body.users) ? { users: body.users } : {}),
       updatedAt: Date.now(),
     };
     fs.writeFileSync(DATA_FILE, JSON.stringify(merged, null, 2));
@@ -279,6 +281,106 @@ app.get('/api/shiprocket/track/:orderId', async (req, res) => {
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message });
   }
+});
+
+function signSmtpToken(payload, secret) {
+  const b64 = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(b64).digest('base64url');
+  return `${b64}.${sig}`;
+}
+
+function verifySmtpToken(token, secret) {
+  const [b64, sig] = String(token || '').split('.');
+  if (!b64 || !sig) return null;
+  const expected = crypto.createHmac('sha256', secret).update(b64).digest('base64url');
+  if (sig !== expected) return null;
+  try {
+    return JSON.parse(Buffer.from(b64, 'base64url').toString('utf-8'));
+  } catch {
+    return null;
+  }
+}
+
+app.post('/api/auth/send-otp', async (req, res) => {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  if (!smtpUser || !smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const purpose = String(req.body?.purpose || 'Verification');
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    const otpToken = signSmtpToken({ email, otp, exp: Date.now() + 10 * 60 * 1000 }, smtpPass);
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: Number(process.env.SMTP_PORT || 465),
+      secure: true,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+    await transporter.sendMail({
+      from: `"Organic Bandi" <${smtpUser}>`,
+      to: email,
+      subject: `Your Organic Bandi ${purpose} OTP: ${otp}`,
+      html: `<h2>Organic Bandi — ${purpose}</h2><p>Your OTP is <strong>${otp}</strong> (valid 10 mins).</p>`,
+    });
+    return res.json({ ok: true, otpToken });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/verify-otp', (req, res) => {
+  const smtpPass = process.env.SMTP_PASS;
+  if (!smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
+  const { email, otp, otpToken } = req.body || {};
+  const payload = verifySmtpToken(otpToken, smtpPass);
+  if (!payload || Date.now() > payload.exp || payload.email !== String(email || '').trim().toLowerCase() || payload.otp !== String(otp || '').trim()) {
+    return res.status(400).json({ ok: false, error: 'Invalid or expired OTP' });
+  }
+  return res.json({ ok: true, verified: true });
+});
+
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  if (!smtpUser || !smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const origin = String(req.body?.origin || 'https://organic-bandi.vercel.app').replace(/\/$/, '');
+    const resetToken = signSmtpToken({ email, type: 'reset', exp: Date.now() + 20 * 60 * 1000 }, smtpPass);
+    const resetLink = `${origin}/?resetToken=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(email)}`;
+    const transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: Number(process.env.SMTP_PORT || 465),
+      secure: true,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+    await transporter.sendMail({
+      from: `"Organic Bandi" <${smtpUser}>`,
+      to: email,
+      subject: 'Reset Your Organic Bandi Password',
+      html: `<h2>Password Reset</h2><p>Click to reset your password: <a href="${resetLink}">${resetLink}</a></p>`,
+    });
+    return res.json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/auth/reset-password', (req, res) => {
+  const smtpPass = process.env.SMTP_PASS;
+  if (!smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
+  const { resetToken, newPassword } = req.body || {};
+  const payload = verifySmtpToken(resetToken, smtpPass);
+  if (!payload || payload.type !== 'reset' || Date.now() > payload.exp) {
+    return res.status(400).json({ ok: false, error: 'Invalid or expired reset link' });
+  }
+  const existing = fs.existsSync(DATA_FILE) ? JSON.parse(fs.readFileSync(DATA_FILE, 'utf-8')) : {};
+  const users = Array.isArray(existing.users) ? existing.users : [];
+  const idx = users.findIndex((u) => u.email === payload.email);
+  if (idx >= 0) users[idx] = { ...users[idx], password: String(newPassword) };
+  else users.push({ name: payload.email.split('@')[0], email: payload.email, password: String(newPassword) });
+  fs.writeFileSync(DATA_FILE, JSON.stringify({ ...existing, users, updatedAt: Date.now() }, null, 2));
+  return res.json({ ok: true, email: payload.email });
 });
 
 // Serve built Vite frontend if dist/ exists

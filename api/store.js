@@ -72,6 +72,7 @@ export default async function handler(req, res) {
         ...(Array.isArray(body.orders) ? { orders: body.orders } : {}),
         ...(Array.isArray(body.customers) ? { customers: body.customers } : {}),
         ...(Array.isArray(body.payments) ? { payments: body.payments } : {}),
+        ...(Array.isArray(body.users) ? { users: body.users } : {}),
         updatedAt: Date.now(),
       };
       await s3.send(

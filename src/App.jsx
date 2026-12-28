@@ -55,12 +55,23 @@ import {
 } from './data/mockData';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('home');
+  const [resetParams, setResetParams] = useState(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const token = sp.get('resetToken') || '';
+      const email = sp.get('email') || '';
+      return { token, email };
+    } catch {
+      return { token: '', email: '' };
+    }
+  });
+  const [activeTab, setActiveTab] = useState(() => (resetParams.token ? 'account' : 'home'));
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [checkoutItems, setCheckoutItems] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     try {
+      if (new URLSearchParams(window.location.search).get('resetToken')) return false;
       return localStorage.getItem('organic_bandi_logged_in') === 'true';
     } catch {
       return false;
@@ -906,7 +917,15 @@ export default function App() {
               isLoggedIn ? (
                 <OrdersView orders={orders} onOrderAction={handleOrderAction} />
               ) : (
-                <LoginView onLogin={handleLogin} />
+                <LoginView
+                  onLogin={handleLogin}
+                  initialResetToken={resetParams.token}
+                  initialResetEmail={resetParams.email}
+                  onClearReset={() => {
+                    setResetParams({ token: '', email: '' });
+                    window.history.replaceState(null, '', '/');
+                  }}
+                />
               )
             )}
 
@@ -931,7 +950,15 @@ export default function App() {
                   onShowToast={showToast}
                 />
               ) : (
-                <LoginView onLogin={handleLogin} />
+                <LoginView
+                  onLogin={handleLogin}
+                  initialResetToken={resetParams.token}
+                  initialResetEmail={resetParams.email}
+                  onClearReset={() => {
+                    setResetParams({ token: '', email: '' });
+                    window.history.replaceState(null, '', '/');
+                  }}
+                />
               )
             )}
 
@@ -952,7 +979,15 @@ export default function App() {
                   onShowToast={showToast}
                 />
               ) : (
-                <LoginView onLogin={handleLogin} />
+                <LoginView
+                  onLogin={handleLogin}
+                  initialResetToken={resetParams.token}
+                  initialResetEmail={resetParams.email}
+                  onClearReset={() => {
+                    setResetParams({ token: '', email: '' });
+                    window.history.replaceState(null, '', '/');
+                  }}
+                />
               )
             )}
 

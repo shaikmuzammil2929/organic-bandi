@@ -190,3 +190,41 @@ export async function saveServerStore(payload) {
   }
   return result;
 }
+
+
+export async function sendEmailOtp(email, purpose = 'Account Verification') {
+  const res = await fetch(`${API_BASE}/api/auth/send-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, purpose }),
+  });
+  return res.json();
+}
+
+export async function verifyEmailOtp(email, otp, otpToken) {
+  const res = await fetch(`${API_BASE}/api/auth/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, otp, otpToken }),
+  });
+  return res.json();
+}
+
+export async function sendForgotPasswordEmail(email) {
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://organic-bandi.vercel.app';
+  const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, origin }),
+  });
+  return res.json();
+}
+
+export async function resetPasswordWithToken(resetToken, newPassword) {
+  const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resetToken, newPassword }),
+  });
+  return res.json();
+}
