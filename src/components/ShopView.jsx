@@ -39,16 +39,17 @@ export default function ShopView({
 
   const filtered = products.filter((p) => {
     if (p.active === false) return false;
+    const pCat = (p.category || '').toLowerCase();
     const catMatch =
       selectedCategory === 'all' ||
-      p.category === selectedCategory ||
-      (selectedCategory === 'groceries' && p.category === 'groceries');
-    const subMatch = subFilter === 'All' || p.subFilter === subFilter;
+      pCat === selectedCategory ||
+      pCat.includes(selectedCategory);
+    const subMatch = subFilter === 'All' || !p.subFilter || p.subFilter === subFilter;
     return catMatch && subMatch;
   }).sort((a, b) => {
     if (sortBy === 'price-asc') return a.price - b.price;
     if (sortBy === 'price-desc') return b.price - a.price;
-    return a.popularRank - b.popularRank;
+    return (a.popularRank ?? 0) - (b.popularRank ?? 0);
   });
 
   return (

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   X,
   Check,
@@ -590,6 +590,17 @@ export default function App() {
 
   const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
 
+  const storeHydratedRef = useRef(false);
+
+  const applyRemoteStore = (remote) => {
+    if (!remote) return;
+    if (Array.isArray(remote.products) && remote.products.length) setProducts(remote.products);
+    if (Array.isArray(remote.categories) && remote.categories.length) setCategories(remote.categories);
+    if (Array.isArray(remote.orders)) setOrders(remote.orders);
+    if (Array.isArray(remote.customers)) setCustomers(remote.customers);
+    if (Array.isArray(remote.payments)) setPayments(remote.payments);
+  };
+
   useEffect(() => {
     try {
       localStorage.setItem('organic_bandi_products', JSON.stringify(products));
@@ -597,22 +608,50 @@ export default function App() {
       localStorage.setItem('organic_bandi_orders', JSON.stringify(orders));
       localStorage.setItem('organic_bandi_customers', JSON.stringify(customers));
       localStorage.setItem('organic_bandi_payments', JSON.stringify(payments));
-      saveServerStore({ products, categories, orders, customers, payments });
+      if (storeHydratedRef.current) {
+        saveServerStore({ products, categories, orders, customers, payments });
+      }
     } catch { /* ignore */ }
   }, [products, categories, orders, customers, payments]);
 
   useEffect(() => {
     let mounted = true;
-    fetchServerStore().then((remote) => {
-      if (!mounted || !remote) return;
-      if (Array.isArray(remote.products) && remote.products.length) setProducts(remote.products);
-      if (Array.isArray(remote.categories) && remote.categories.length) setCategories(remote.categories);
-      if (Array.isArray(remote.orders)) setOrders(remote.orders);
-      if (Array.isArray(remote.customers)) setCustomers(remote.customers);
-      if (Array.isArray(remote.payments)) setPayments(remote.payments);
-    });
+    const syncNow = () => {
+      fetchServerStore().then((remote) => {
+        if (!mounted) return;
+        applyRemoteStore(remote);
+        storeHydratedRef.current = true;
+      });
+    };
+    syncNow();
+    const onFocus = () => syncNow();
+    const onStorage = (e) => {
+      if (['organic_bandi_products', 'organic_bandi_categories', 'organic_bandi_orders'].includes(e.key)) {
+        try {
+          if (e.key === 'organic_bandi_products' && e.newValue) setProducts(JSON.parse(e.newValue));
+          if (e.key === 'organic_bandi_categories' && e.newValue) setCategories(JSON.parse(e.newValue));
+          if (e.key === 'organic_bandi_orders' && e.newValue) setOrders(JSON.parse(e.newValue));
+        } catch { /* ignore */ }
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('storage', onStorage);
+    let ch = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        ch = new BroadcastChannel('organic_bandi_sync');
+        ch.onmessage = (ev) => {
+          if (ev.data?.type === 'STORE_UPDATED' && ev.data.payload) {
+            applyRemoteStore(ev.data.payload);
+          }
+        };
+      }
+    } catch { /* ignore */ }
     return () => {
       mounted = false;
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('storage', onStorage);
+      ch?.close();
     };
   }, []);
 

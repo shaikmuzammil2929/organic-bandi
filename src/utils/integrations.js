@@ -147,10 +147,18 @@ export async function createShiprocketShipment(orderPayload) {
 
 export async function fetchServerStore() {
   try {
-    const res = await fetch(`${API_BASE}/api/store`);
+    const res = await fetch(`${API_BASE}/api/store?t=${Date.now()}`);
     if (res.ok) {
       const json = await res.json();
-      return json.data || null;
+      if (json.data) return json.data;
+    }
+  } catch {
+    /* fallback to direct public S3 JSON */
+  }
+  try {
+    const s3Res = await fetch(`${S3_BUCKET_URL}/store/live-store.json?t=${Date.now()}`);
+    if (s3Res.ok) {
+      return await s3Res.json();
     }
   } catch {
     /* ignore */
@@ -165,6 +173,15 @@ export async function saveServerStore(payload) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
+  } catch {
+    /* ignore */
+  }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel('organic_bandi_sync');
+      ch.postMessage({ type: 'STORE_UPDATED', payload });
+      ch.close();
+    }
   } catch {
     /* ignore */
   }

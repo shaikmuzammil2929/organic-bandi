@@ -154,7 +154,7 @@ export default function AdminPanel({
   const [editingId, setEditingId] = useState(null);
   const [formTitle, setFormTitle] = useState('');
   const [formSubtitle, setFormSubtitle] = useState('');
-  const [formCategory, setFormCategory] = useState('Groceries');
+  const [formCategory, setFormCategory] = useState('groceries');
   const [formImage, setFormImage] = useState('');
 
   // Catering Menu form state
@@ -231,7 +231,7 @@ export default function AdminPanel({
     setEditingId(null);
     setFormTitle('');
     setFormSubtitle('');
-    setFormCategory('Groceries');
+    setFormCategory('groceries');
     setFormImage('/images/prod-brown-rice.jpg');
     setCrudModalOpen(true);
   };
@@ -286,6 +286,8 @@ export default function AdminPanel({
           mrp: Math.round(parsedPrice * 1.15),
           discount: '15% OFF',
           category: formCategory.toLowerCase(),
+          subFilter: 'All',
+          popularRank: 0,
           featured: true,
           addedByAdmin: true,
           active: true,
@@ -396,7 +398,7 @@ export default function AdminPanel({
     setEditingId(item.id);
     setFormTitle(item.title);
     setFormSubtitle(item.subtitle);
-    setFormCategory(item.category || 'Groceries');
+    setFormCategory((item.category || 'groceries').toLowerCase());
     setFormImage(item.image || '/images/prod-brown-rice.jpg');
     setCrudModalOpen(true);
   };
@@ -1359,7 +1361,7 @@ export default function AdminPanel({
                   className="addr-input"
                 >
                   {ALL_CATEGORIES.map((c) => (
-                    <option key={c.id} value={c.title.replace(/\n/g, ' ')}>
+                    <option key={c.id} value={c.id}>
                       {c.title.replace(/\n/g, ' ')}
                     </option>
                   ))}
