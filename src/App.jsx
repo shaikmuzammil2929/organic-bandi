@@ -227,9 +227,10 @@ export default function App() {
     );
 
     targets.forEach((el, idx) => {
-      el.classList.remove('is-visible');
-      el.classList.add('reveal-on-scroll');
-      el.style.setProperty('--reveal-delay', `${(idx % 6) * 70}ms`);
+      if (!el.classList.contains('reveal-on-scroll')) {
+        el.classList.add('reveal-on-scroll');
+        el.style.setProperty('--reveal-delay', `${(idx % 6) * 55}ms`);
+      }
       observer.observe(el);
     });
 
@@ -592,13 +593,26 @@ export default function App() {
 
   const storeHydratedRef = useRef(false);
 
+  const skipRemoteSaveRef = useRef(false);
+
   const applyRemoteStore = (remote) => {
     if (!remote) return;
-    if (Array.isArray(remote.products) && remote.products.length) setProducts(remote.products);
-    if (Array.isArray(remote.categories) && remote.categories.length) setCategories(remote.categories);
-    if (Array.isArray(remote.orders)) setOrders(remote.orders);
-    if (Array.isArray(remote.customers)) setCustomers(remote.customers);
-    if (Array.isArray(remote.payments)) setPayments(remote.payments);
+    skipRemoteSaveRef.current = true;
+    if (Array.isArray(remote.products) && remote.products.length) {
+      setProducts((prev) => (JSON.stringify(prev) === JSON.stringify(remote.products) ? prev : remote.products));
+    }
+    if (Array.isArray(remote.categories) && remote.categories.length) {
+      setCategories((prev) => (JSON.stringify(prev) === JSON.stringify(remote.categories) ? prev : remote.categories));
+    }
+    if (Array.isArray(remote.orders)) {
+      setOrders((prev) => (JSON.stringify(prev) === JSON.stringify(remote.orders) ? prev : remote.orders));
+    }
+    if (Array.isArray(remote.customers)) {
+      setCustomers((prev) => (JSON.stringify(prev) === JSON.stringify(remote.customers) ? prev : remote.customers));
+    }
+    if (Array.isArray(remote.payments)) {
+      setPayments((prev) => (JSON.stringify(prev) === JSON.stringify(remote.payments) ? prev : remote.payments));
+    }
   };
 
   useEffect(() => {
@@ -608,6 +622,10 @@ export default function App() {
       localStorage.setItem('organic_bandi_orders', JSON.stringify(orders));
       localStorage.setItem('organic_bandi_customers', JSON.stringify(customers));
       localStorage.setItem('organic_bandi_payments', JSON.stringify(payments));
+      if (skipRemoteSaveRef.current) {
+        skipRemoteSaveRef.current = false;
+        return;
+      }
       if (storeHydratedRef.current) {
         saveServerStore({ products, categories, orders, customers, payments });
       }
@@ -616,25 +634,21 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
-    const syncNow = () => {
-      fetchServerStore().then((remote) => {
-        if (!mounted) return;
-        applyRemoteStore(remote);
-        storeHydratedRef.current = true;
-      });
-    };
-    syncNow();
-    const onFocus = () => syncNow();
+    fetchServerStore().then((remote) => {
+      if (!mounted) return;
+      if (remote) applyRemoteStore(remote);
+      storeHydratedRef.current = true;
+    });
     const onStorage = (e) => {
       if (['organic_bandi_products', 'organic_bandi_categories', 'organic_bandi_orders'].includes(e.key)) {
         try {
+          skipRemoteSaveRef.current = true;
           if (e.key === 'organic_bandi_products' && e.newValue) setProducts(JSON.parse(e.newValue));
           if (e.key === 'organic_bandi_categories' && e.newValue) setCategories(JSON.parse(e.newValue));
           if (e.key === 'organic_bandi_orders' && e.newValue) setOrders(JSON.parse(e.newValue));
         } catch { /* ignore */ }
       }
     };
-    window.addEventListener('focus', onFocus);
     window.addEventListener('storage', onStorage);
     let ch = null;
     try {
@@ -649,7 +663,6 @@ export default function App() {
     } catch { /* ignore */ }
     return () => {
       mounted = false;
-      window.removeEventListener('focus', onFocus);
       window.removeEventListener('storage', onStorage);
       ch?.close();
     };
