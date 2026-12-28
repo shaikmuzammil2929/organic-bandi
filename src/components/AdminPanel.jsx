@@ -1003,14 +1003,13 @@ export default function AdminPanel({
           {section === 'orders' && (
             <OrdersAdmin
               orders={orders}
-              onCycleOrderStatus={(id) => {
-                const seq = ['Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'];
+              onUpdateOrderStatus={(id, nextStatus) => {
                 onUpdateOrders?.(
                   orders.map((o) =>
-                    o.id === id ? { ...o, status: seq[(seq.indexOf(o.status) + 1) % seq.length] } : o
+                    o.id === id ? { ...o, status: nextStatus } : o
                   )
                 );
-                onShowToast(`Order #${id} status updated!`);
+                onShowToast(`Order #${id} updated to ${nextStatus}!`);
               }}
               onDeleteOrder={(id) => {
                 onUpdateOrders?.(orders.filter((o) => o.id !== id));

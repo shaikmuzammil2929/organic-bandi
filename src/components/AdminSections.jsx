@@ -2504,7 +2504,7 @@ function OrderStatusBadge({ status }) {
   return <span className="adms-ord-pill pending"><Clock size={12} /> {status}</span>;
 }
 
-export function OrdersAdmin({ orders = [], onCycleOrderStatus, onDeleteOrder, onShipOrder }) {
+export function OrdersAdmin({ orders = [], onUpdateOrderStatus, onDeleteOrder, onShipOrder }) {
   const [tab, setTab] = useState('All Orders');
   const [query, setQuery] = useState('');
   const [dateFilter, setDateFilter] = useState('All Dates');
@@ -2771,15 +2771,16 @@ export function OrdersAdmin({ orders = [], onCycleOrderStatus, onDeleteOrder, on
                     >
                       <Truck size={13} />
                     </button>
-                    <button
-                      type="button"
-                      className="adms-act edit"
-                      aria-label="Update order status"
-                      title="Click to cycle status"
-                      onClick={() => onCycleOrderStatus?.(o.id)}
+                    <select
+                      className="adms-status-select"
+                      aria-label={`Change status for order ${o.id}`}
+                      value={o.status}
+                      onChange={(e) => onUpdateOrderStatus?.(o.id, e.target.value)}
                     >
-                      <Pencil size={13} />
-                    </button>
+                      {['Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'].map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       className="adms-act del"
@@ -2856,9 +2857,16 @@ export function OrdersAdmin({ orders = [], onCycleOrderStatus, onDeleteOrder, on
                 <button type="button" className="adms-act copy" onClick={() => onShipOrder?.(o)} aria-label="Ship with Shiprocket">
                   <Truck size={13} />
                 </button>
-                <button type="button" className="adms-act edit" onClick={() => onCycleOrderStatus?.(o.id)}>
-                  <Pencil size={13} />
-                </button>
+                <select
+                  className="adms-status-select"
+                  aria-label={`Change status for order ${o.id}`}
+                  value={o.status}
+                  onChange={(e) => onUpdateOrderStatus?.(o.id, e.target.value)}
+                >
+                  {['Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'].map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   className="adms-act del"
