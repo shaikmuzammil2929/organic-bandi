@@ -207,6 +207,7 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [cartBump, setCartBump] = useState(false);
   const [realtimeStatus, setRealtimeStatus] = useState('polling');
+  const [splashState, setSplashState] = useState('visible');
   const [isAdminMode, setIsAdminMode] = useState(
     () =>
       window.location.pathname.toLowerCase().startsWith('/admin') ||
@@ -402,7 +403,6 @@ export default function App() {
     setCart((prev) => filterer(prev));
   };
 
-  const [splashState, setSplashState] = useState('visible');
   const handleSaveAddress = (newAddr, makeDefault) => {
     setAddresses((prev) => {
       const exists = prev.some((a) => a.id === newAddr.id);
