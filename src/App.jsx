@@ -31,6 +31,7 @@ import ShopView from './components/ShopView';
 import OrdersView from './components/OrdersView';
 import AccountView from './components/AccountView';
 import ProductDetailView from './components/ProductDetailView';
+import CheckoutView from './components/CheckoutView';
 import LoginView from './components/LoginView';
 import AboutView from './components/AboutView';
 import ContactView from './components/ContactView';
@@ -57,6 +58,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [checkoutItems, setCheckoutItems] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
     try {
       return localStorage.getItem('organic_bandi_logged_in') === 'true';
@@ -359,13 +361,21 @@ export default function App() {
   };
 
   const handleUpdateCartQty = (key, delta) => {
-    setCart((prev) =>
-      prev.map((item) =>
+    const updater = (list) =>
+      list.map((item) =>
         `${item.id}__${item.weight}` === key
           ? { ...item, qty: Math.max(1, item.qty + delta) }
           : item
-      )
-    );
+      );
+    setCheckoutItems((prev) => (prev ? updater(prev) : prev));
+    setCart((prev) => updater(prev));
+  };
+
+  const handleRemoveCheckoutItem = (key) => {
+    const filterer = (list) =>
+      list.filter((item) => `${item.id}__${item.weight}` !== key);
+    setCheckoutItems((prev) => (prev ? filterer(prev) : prev));
+    setCart((prev) => filterer(prev));
   };
 
   const handleSaveAddress = (newAddr, makeDefault) => {
@@ -417,11 +427,7 @@ export default function App() {
     showToast('Logged in successfully!');
   };
 
-  const handleOpenProduct = (product) => {
-    setSelectedProduct(product);
-  };
-
-  const commitOrderAfterPayment = (itemsList, totalPayable, rzpRes) => {
+  const commitOrderAfterPayment = (itemsList, totalPayable, rzpRes, paymentLabel = 'Razorpay (Test)', orderAddress) => {
     const orderId = `OB${Math.floor(10000 + Math.random() * 89999)}`;
     const nowStr = new Date().toLocaleString('en-IN', {
       day: '2-digit',
@@ -430,16 +436,16 @@ export default function App() {
       hour: '2-digit',
       minute: '2-digit',
     });
-    const payId = rzpRes?.razorpay_payment_id || `pay_test_${Date.now()}`;
+    const payId = rzpRes?.razorpay_payment_id || (paymentLabel === 'COD' ? `COD_${Date.now()}` : `pay_test_${Date.now()}`);
     const newOrder = {
       id: orderId,
       customer: profile.name || 'Customer',
       phone: profile.phone || '+91 8179993229',
       email: profile.email || 'customer@organicbandi.in',
-      location,
+      location: orderAddress || location,
       date: nowStr,
       status: 'Pending',
-      payment: 'Razorpay (Test)',
+      payment: paymentLabel,
       razorpayPaymentId: payId,
       amount: totalPayable,
       items: itemsList.map((i) => ({ id: i.id, name: i.name, qty: i.qty, price: i.price, image: i.image })),
@@ -458,11 +464,11 @@ export default function App() {
       txnId: payId,
       customer: profile.name || 'Customer',
       amount: totalPayable,
-      method: 'Razorpay (Test)',
-      status: 'Paid',
+      method: paymentLabel,
+      status: paymentLabel === 'COD' ? 'Pending' : 'Paid',
       date: nowStr,
       title: `TXN ${payId} • ₹${totalPayable}`,
-      subtitle: `Razorpay • Paid • #${orderId}`,
+      subtitle: `${paymentLabel} • #${orderId}`,
       image: itemsList[0]?.image || '/images/prod-brown-rice.jpg',
     };
     setPayments((prev) => [newPayment, ...prev]);
@@ -501,52 +507,50 @@ export default function App() {
     return orderId;
   };
 
-  const handleBuyNow = (product, qty = 1) => {
-    if (!isLoggedIn) {
-      setSelectedProduct(null);
-      setActiveTab('account');
-      showToast('Please login first to place an order');
-      return;
-    }
-    const totalPayable = product.price * qty;
-    openRazorpayPayment({
-      amount: totalPayable,
-      customerName: profile.name,
-      customerEmail: profile.email,
-      customerPhone: profile.phone,
-      description: `${product.name} (${qty})`,
-      onSuccess: (rzpRes) => {
-        const orderId = commitOrderAfterPayment([{ ...product, qty }], totalPayable, rzpRes);
-        setSelectedProduct(null);
-        setActiveTab('orders');
-        showToast(`Payment successful! Order #${orderId} placed.`);
-      },
-      onFailure: (msg) => showToast(msg || 'Payment cancelled'),
-    });
+  const handleOpenProduct = (product) => {
+    setCheckoutItems(null);
+    setSelectedProduct(product);
   };
 
-  const handlePlaceCartOrder = () => {
+  const handleBuyNow = (product, qty = 1) => {
+    setSelectedProduct(null);
+    setCheckoutItems([{ ...product, qty }]);
+  };
+
+  const handleProceedToCheckout = () => {
     if (cart.length === 0) return;
-    if (!isLoggedIn) {
-      setModal(null);
-      setSelectedProduct(null);
-      setActiveTab('account');
-      showToast('Please login first to place an order');
+    setModal(null);
+    setSelectedProduct(null);
+    setCheckoutItems(cart);
+  };
+
+  const handleCheckoutPlaceOrder = (summary, markConfirmed) => {
+    const { totalPayable, address, paymentMode, upi } = summary;
+    const itemsToOrder = checkoutItems || cart;
+    if (paymentMode === 'COD') {
+      const orderId = commitOrderAfterPayment(itemsToOrder, totalPayable, null, 'COD', address);
+      if (checkoutItems === cart) setCart([]);
+      markConfirmed?.();
+      showToast(`COD Order #${orderId} placed & sent to Admin!`);
       return;
     }
-    const totalPayable = cart.reduce((s, i) => s + i.price * i.qty, 0);
     openRazorpayPayment({
       amount: totalPayable,
       customerName: profile.name,
       customerEmail: profile.email,
       customerPhone: profile.phone,
-      description: `Organic Bandi Order (${cart.length} items)`,
+      description: `Organic Bandi Order (${itemsToOrder.length} items)`,
       onSuccess: (rzpRes) => {
-        const orderId = commitOrderAfterPayment(cart, totalPayable, rzpRes);
-        setCart([]);
-        setModal(null);
-        setActiveTab('orders');
-        showToast(`Payment successful! Order #${orderId} confirmed.`);
+        const orderId = commitOrderAfterPayment(
+          itemsToOrder,
+          totalPayable,
+          rzpRes,
+          upi || 'Razorpay (UPI)',
+          address
+        );
+        if (checkoutItems === cart) setCart([]);
+        markConfirmed?.();
+        showToast(`Payment successful! Order #${orderId} placed.`);
       },
       onFailure: (msg) => showToast(msg || 'Payment cancelled'),
     });
@@ -554,12 +558,14 @@ export default function App() {
 
   const handleSelectCategory = (catId) => {
     setSelectedProduct(null);
+    setCheckoutItems(null);
     setSelectedCategory(catId);
     setActiveTab('shop');
   };
 
   const handleNavigate = (tab) => {
     setSelectedProduct(null);
+    setCheckoutItems(null);
     setActiveTab(tab);
   };
 
@@ -655,7 +661,35 @@ export default function App() {
       />
 
       <main className="main-content">
-        {selectedProduct ? (
+        {checkoutItems ? (
+          <CheckoutView
+            items={checkoutItems}
+            addresses={addresses}
+            selectedAddressId={defaultAddressId}
+            onSelectAddress={(id) => {
+              setDefaultAddressId(id);
+              const found = addresses.find((a) => a.id === id);
+              if (found) setLocation(found.address);
+            }}
+            onUpdateQty={handleUpdateCartQty}
+            onRemoveItem={handleRemoveCheckoutItem}
+            onAddMoreItems={() => {
+              setCheckoutItems(null);
+              handleNavigate('shop');
+            }}
+            onManageAddresses={() => {
+              setCheckoutItems(null);
+              handleNavigate('addresses');
+            }}
+            onPlaceOrder={handleCheckoutPlaceOrder}
+            onBack={() => setCheckoutItems(null)}
+            onViewOrders={() => {
+              setCheckoutItems(null);
+              handleNavigate('orders');
+            }}
+            onShowToast={showToast}
+          />
+        ) : selectedProduct ? (
           <ProductDetailView
             product={selectedProduct}
             isWishlisted={wishlist.includes(selectedProduct.id)}
@@ -804,7 +838,7 @@ export default function App() {
       <BottomNav activeTab={activeTab} onChangeTab={handleNavigate} />
 
       {/* Hanging Floating Cart Icon */}
-      {cartCount > 0 && (
+      {cartCount > 0 && !checkoutItems && (
         <button
           type="button"
           className={`floating-cart-btn ${cartBump ? 'bump' : ''}`}
@@ -1004,9 +1038,9 @@ export default function App() {
                     <button
                       className="add-cart-btn"
                       style={{ marginTop: 6, padding: '10px 14px', fontSize: 13.5 }}
-                      onClick={handlePlaceCartOrder}
+                      onClick={handleProceedToCheckout}
                     >
-                      {isLoggedIn ? 'Place Order' : 'Login to Order'} &bull; ₹{cart.reduce((s, i) => s + i.price * i.qty, 0)}
+                      Proceed to Checkout &bull; ₹{cart.reduce((s, i) => s + i.price * i.qty, 0)}
                     </button>
                   </div>
                 )}

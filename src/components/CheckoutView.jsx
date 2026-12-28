@@ -21,9 +21,10 @@ import {
 import { AVAILABLE_COUPONS } from '../data/mockData';
 
 const UPI_APPS = [
+  { id: 'cod', name: 'Cash on Delivery (COD)' },
+  { id: 'razorpay', name: 'Razorpay (UPI / Card / NetBanking)' },
   { id: 'gpay', name: 'Google Pay (UPI)' },
   { id: 'phonepe', name: 'PhonePe (UPI)' },
-  { id: 'paytm', name: 'Paytm UPI' },
   { id: 'upi-id', name: 'Enter UPI ID (BHIM / Any App)' },
 ];
 
@@ -43,7 +44,7 @@ export default function CheckoutView({
 }) {
   const [couponCodeInput, setCouponCodeInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(AVAILABLE_COUPONS[0]);
-  const [selectedUpi, setSelectedUpi] = useState('gpay');
+  const [selectedUpi, setSelectedUpi] = useState('cod');
   const [upiId, setUpiId] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
 
@@ -71,15 +72,15 @@ export default function CheckoutView({
       onShowToast('Your cart is empty!');
       return;
     }
-    const orderId = `OB${Math.floor(12457 + Math.random() * 900)}`;
+    const chosenMethod = UPI_APPS.find((u) => u.id === selectedUpi)?.name || 'COD';
     const summary = {
       orderId,
       totalPayable,
       address: activeAddress?.address || '',
-      upi: UPI_APPS.find((u) => u.id === selectedUpi)?.name || 'UPI Payment',
+      upi: chosenMethod,
+      paymentMode: selectedUpi === 'cod' ? 'COD' : 'Razorpay',
     };
-    onPlaceOrder(summary);
-    setConfirmedOrder(summary);
+    onPlaceOrder(summary, () => setConfirmedOrder(summary));
   };
 
   if (confirmedOrder) {
@@ -299,11 +300,11 @@ export default function CheckoutView({
         <span className="co-slot-badge">Standard (2–3 Days)</span>
       </div>
 
-      {/* UPI Payment Method */}
+      {/* Payment Method (COD & Online UPI/Razorpay) */}
       <div className="co-card">
         <div className="co-card-head">
           <span className="co-card-title">
-            <Smartphone size={16} color="#3b7a1e" /> UPI Payment
+            <Smartphone size={16} color="#3b7a1e" /> Payment Method (COD / UPI)
           </span>
           <span className="co-perk-right">Instant &amp; Secure</span>
         </div>
