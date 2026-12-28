@@ -393,14 +393,25 @@ export default function App() {
     showToast('Address removed');
   };
 
-  const handleLogin = (identifier) => {
+  const handleLogin = (payload) => {
     setIsLoggedIn(true);
     try {
       localStorage.setItem('organic_bandi_logged_in', 'true');
     } catch { /* ignore */ }
+    if (payload && typeof payload === 'object') {
+      setProfile((p) => ({
+        ...p,
+        name: payload.name || p.name,
+        email: payload.email || p.email,
+        avatar: payload.avatar || p.avatar,
+      }));
+      showToast(`Welcome, ${payload.name || 'back'}!`);
+      return;
+    }
+    const identifier = String(payload || '');
     if (identifier.includes('@')) {
       setProfile((p) => ({ ...p, email: identifier }));
-    } else {
+    } else if (identifier) {
       setProfile((p) => ({ ...p, phone: identifier }));
     }
     showToast('Logged in successfully!');
