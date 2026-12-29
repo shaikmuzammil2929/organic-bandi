@@ -62,6 +62,8 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
         if (window.google.accounts.id && googleBtnRef.current) {
           window.google.accounts.id.initialize({
             client_id: GOOGLE_CLIENT_ID,
+            ux_mode: 'popup',
+            itp_support: true,
             callback: async (response) => {
               const payload = decodeJwtPayload(response?.credential || '');
               if (payload?.email) {
@@ -96,6 +98,9 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
           tokenClientRef.current = window.google.accounts.oauth2.initTokenClient({
             client_id: GOOGLE_CLIENT_ID,
             scope: 'openid email profile',
+            error_callback: () => {
+              setError('Google popup was blocked or closed. Please open in Chrome/Safari or use Email / Email OTP.');
+            },
             callback: async (tokenResp) => {
               if (!tokenResp?.access_token) return;
               try {
