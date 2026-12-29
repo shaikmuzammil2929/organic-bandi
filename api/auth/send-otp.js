@@ -43,16 +43,23 @@ export default async function handler(req, res) {
 
     await transporter.sendMail({
       from: `"Organic Bandi" <${smtpUser}>`,
+      replyTo: smtpUser,
       to: email,
-      subject: `Your Organic Bandi ${purpose} OTP: ${otp}`,
+      subject: `Organic Bandi - Your ${purpose} Verification Code`,
+      headers: {
+        'X-Entity-Ref-ID': `ob-otp-${Date.now()}`,
+      },
+      text: `Hello,\n\nYour Organic Bandi ${purpose} verification code is: ${otp}\n\nThis code is valid for 10 minutes. If you did not request this, you can safely ignore this email.\n\nThank you,\nOrganic Bandi`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 480px; margin: 0 auto; border: 1px solid #e5dec8; border-radius: 14px; padding: 24px; background: #fffdf5;">
-          <h2 style="color: #2f6915; margin-top: 0;">Organic Bandi — ${purpose}</h2>
-          <p style="color: #4e2609; font-size: 14px;">Use the one-time password (OTP) below to verify your email:</p>
-          <div style="font-size: 28px; font-weight: 800; letter-spacing: 6px; color: #1e3312; background: #fffa9c; padding: 14px 20px; border-radius: 10px; text-align: center; margin: 16px 0;">
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; color: #222222; background: #ffffff; border: 1px solid #e5e7eb; border-radius: 10px;">
+          <p style="margin: 0 0 12px; font-size: 16px; font-weight: 700; color: #2f6915;">Organic Bandi</p>
+          <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5;">Hello,</p>
+          <p style="margin: 0 0 16px; font-size: 14px; line-height: 1.5;">Please use the verification code below to complete your ${purpose.toLowerCase()}:</p>
+          <p style="margin: 0 0 18px; font-size: 26px; font-weight: 700; letter-spacing: 5px; color: #1e3312; padding: 12px 16px; background: #f4f7f2; border-radius: 8px; display: inline-block;">
             ${otp}
-          </div>
-          <p style="color: #6b7265; font-size: 12px;">This OTP is valid for 10 minutes. Do not share it with anyone.</p>
+          </p>
+          <p style="margin: 0 0 12px; font-size: 13px; color: #555555;">This code expires in 10 minutes. For your security, do not share this code with anyone.</p>
+          <p style="margin: 16px 0 0; font-size: 13px; color: #666666;">Regards,<br/>Organic Bandi Support</p>
         </div>
       `,
     });
