@@ -149,17 +149,17 @@ export const apiFetchCatalog = async () => {
 
 // Admin Auth & Management APIs
 export const apiAdminLogin = (passcode) =>
-  apiRequest(API_BASE ? '/api/admin/login' : '/api/admin/passcode', {
+  apiRequest(API_BASE ? '/api/admin/login' : '/api/store', {
     method: 'POST',
-    body: API_BASE ? { passcode } : { action: 'verify', passcode },
+    body: API_BASE ? { passcode } : { adminAuthAction: 'verify', passcode },
   });
 
 export const apiAdminChangePasscode = (currentPasscode, newPasscode) =>
-  apiRequest(API_BASE ? '/api/admin/change-passcode' : '/api/admin/passcode', {
+  apiRequest(API_BASE ? '/api/admin/change-passcode' : '/api/store', {
     method: 'POST',
     body: API_BASE
       ? { currentPasscode, newPasscode }
-      : { action: 'change', currentPasscode, newPasscode },
+      : { adminAuthAction: 'change', currentPasscode, newPasscode },
     token: getAdminToken(),
   });
 
