@@ -2,10 +2,12 @@ import { Menu, Search, ShoppingCart } from 'lucide-react';
 
 export default function GlobalHeader({
   cartCount = 0,
+  activeTab = 'home',
   hideActions = false,
   hideCart = false,
   logoSrc,
   announcementText,
+  onNavigate,
   onOpenMenu,
   onOpenSearch,
   onOpenCart,
@@ -51,6 +53,29 @@ export default function GlobalHeader({
             />
           </button>
         </div>
+
+        {!hideActions && onNavigate && (
+          <nav className="gh-desktop-nav" aria-label="Desktop Navigation">
+            {[
+              { id: 'home', label: 'Home' },
+              { id: 'categories', label: 'Categories' },
+              { id: 'shop', label: 'Shop' },
+              { id: 'catering', label: 'Catering' },
+              { id: 'orders', label: 'My Orders' },
+              { id: 'support', label: 'Support' },
+              { id: 'account', label: 'Account' },
+            ].map((nav) => (
+              <button
+                key={nav.id}
+                type="button"
+                className={`gh-nav-link ${activeTab === nav.id ? 'active' : ''}`}
+                onClick={() => onNavigate(nav.id)}
+              >
+                {nav.label}
+              </button>
+            ))}
+          </nav>
+        )}
 
         {!hideActions && (
           <div className="global-header-right">

@@ -1065,10 +1065,12 @@ export default function App() {
 
       <GlobalHeader
         cartCount={cartCount}
+        activeTab={activeTab}
         hideActions={isShowingLogin}
         hideCart={!isLoggedIn}
         logoSrc={siteSettings.logo}
         announcementText={siteSettings.announcementText}
+        onNavigate={handleNavigate}
         onOpenMenu={() => setModal('menu')}
         onOpenSearch={() => setModal('search')}
         onOpenCart={() => {

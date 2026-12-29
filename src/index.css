@@ -1565,10 +1565,14 @@ img {
   }
 }
 
-@media (min-width: 600px) {
+@media (min-width: 600px) and (max-width: 767px) {
   .app-shell {
     max-width: 480px;
   }
+}
+
+.gh-desktop-nav {
+  display: none;
 }
 
 .cat-detail-page {
@@ -4573,4 +4577,262 @@ img {
   white-space: nowrap;
   border: none;
   cursor: pointer;
+}
+
+/* ==========================================================================
+   TABLET & DESKTOP RESPONSIVE LAYOUTS (>= 768px, >= 1024px, >= 1440px)
+   Existing Mobile UI (< 768px) is 100% preserved above.
+   ========================================================================== */
+
+@media (min-width: 768px) {
+  body {
+    background-color: var(--bg-page);
+  }
+
+  .app-shell {
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  .global-header {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    box-shadow: 0 2px 12px rgba(30, 51, 18, 0.08);
+  }
+
+  .global-header-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 8px 24px 4px;
+    gap: 16px;
+  }
+
+  .gh-menu-btn {
+    display: none;
+  }
+
+  .gh-desktop-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+  }
+
+  .gh-nav-link {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #321900;
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .gh-nav-link:hover {
+    background: rgba(59, 122, 30, 0.12);
+    color: #255810;
+  }
+
+  .gh-nav-link.active {
+    background: linear-gradient(180deg, #4b8f24 0%, #2f6915 100%);
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(47, 105, 21, 0.25);
+  }
+
+  .bottom-nav-wrap,
+  .floating-cart-bar {
+    display: none !important;
+  }
+
+  .main-content {
+    overflow: visible;
+    padding-bottom: 48px;
+  }
+
+  .main-content > * {
+    max-width: 1320px;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  /* Centered modals on tablet/desktop instead of bottom sheets */
+  .modal-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+
+  .modal-sheet {
+    max-width: 540px;
+    border-radius: 20px;
+    max-height: 85vh;
+  }
+
+  /* Hero & Banners */
+  .hero-section,
+  .shop-hero,
+  .categories-banner,
+  .orders-banner {
+    border-radius: 20px;
+    margin-top: 16px;
+    min-height: 240px;
+  }
+
+  .shop-hero {
+    padding: 28px 36px;
+  }
+
+  .shop-hero-text h2 {
+    font-size: 32px;
+  }
+
+  .shop-hero-img {
+    width: 220px;
+    height: 170px;
+  }
+
+  /* Grids on Tablet (768px - 1023px) */
+  .products-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .product-img-wrap {
+    height: 170px;
+  }
+
+  .home-categories-grid,
+  .categories-grid,
+  .shop-cat-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  /* Login centered card */
+  .login-page {
+    max-width: 480px;
+    margin: 28px auto;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--border-soft);
+  }
+
+  /* Orders, Support, Account, Catering, About, Contact */
+  .orders-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .products-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .product-img-wrap {
+    height: 190px;
+  }
+
+  .home-categories-grid,
+  .categories-grid,
+  .shop-cat-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .hero-section {
+    min-height: 320px;
+  }
+
+  /* Two-column Desktop Product Detail Page */
+  .pd-page {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    column-gap: 32px;
+    align-items: start;
+    padding-top: 20px;
+  }
+
+  .pd-hero-card,
+  .pd-thumb-row,
+  .pd-dots-row {
+    grid-column: 1;
+  }
+
+  .pd-info-section,
+  .pd-weight-section,
+  .pd-action-bar,
+  .pd-multi-card,
+  .pd-highlights-card,
+  .pd-specs-card {
+    grid-column: 2;
+  }
+
+  .pd-related-section {
+    grid-column: 1 / -1;
+    margin-top: 20px;
+  }
+
+  /* Two-column Desktop Checkout Page */
+  .co-page {
+    max-width: 1120px !important;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 18px;
+    align-items: start;
+    padding-top: 16px;
+  }
+
+  .co-page > .subpage-top-bar,
+  .co-page > .co-stepper4 {
+    grid-column: 1 / -1;
+  }
+
+  .co-page > .co-place-btn {
+    grid-column: 2;
+  }
+
+  /* Footer multi-column */
+  .home-footer {
+    border-radius: 20px;
+    margin-top: 24px;
+    padding: 28px 32px;
+  }
+
+  .footer-cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .global-header-inner,
+  .main-content > * {
+    max-width: 1440px;
+  }
+
+  .products-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .home-categories-grid,
+  .categories-grid,
+  .shop-cat-strip {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 18px;
+  }
 }
