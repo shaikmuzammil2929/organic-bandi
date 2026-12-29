@@ -61,6 +61,7 @@ import {
   getAdminToken,
   setAdminToken,
   apiAdminLogin,
+  apiAdminChangePasscode,
   apiAdminUpdateOrderStatus,
   apiAdminDeleteOrder,
   apiAdminSaveProduct,
@@ -156,6 +157,12 @@ export default function AdminPanel({
   const [adminTokenState, setAdminTokenState] = useState(() => getAdminToken());
   const [adminPassInput, setAdminPassInput] = useState('');
   const [adminAuthErr, setAdminAuthErr] = useState('');
+  const [passModalOpen, setPassModalOpen] = useState(false);
+  const [curPass, setCurPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [passMsg, setPassMsg] = useState('');
+  const [passBusy, setPassBusy] = useState(false);
   const [section, setSection] = useState(initialSection);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [timeframe, setTimeframe] = useState('Week');
@@ -823,7 +830,12 @@ export default function AdminPanel({
         return;
       }
     } catch { /* fallback if backend offline */ }
-    if (adminPassInput === 'organicbandi@2026') {
+    let localOverride = '';
+    try {
+      localOverride = localStorage.getItem('organic_bandi_admin_passcode_override') || '';
+    } catch { /* ignore */ }
+    const expectedOffline = localOverride || 'organicbandi@2026';
+    if (adminPassInput === expectedOffline) {
       const fallbackToken = 'local-admin-session';
       setAdminToken(fallbackToken);
       setAdminTokenState(fallbackToken);
@@ -831,6 +843,38 @@ export default function AdminPanel({
     } else {
       setAdminAuthErr('Invalid admin passcode');
     }
+  };
+
+  const handleChangePasscodeSubmit = async (e) => {
+    e.preventDefault();
+    setPassMsg('');
+    if (newPass.trim().length < 4) {
+      setPassMsg('New passcode must be at least 4 characters');
+      return;
+    }
+    if (newPass.trim() !== confirmPass.trim()) {
+      setPassMsg('New passcode and confirm passcode do not match');
+      return;
+    }
+    setPassBusy(true);
+    const res = await apiAdminChangePasscode(curPass, newPass.trim());
+    setPassBusy(false);
+    if (!res.ok) {
+      setPassMsg(res.error || 'Could not update passcode');
+      return;
+    }
+    if (res.token) {
+      setAdminToken(res.token);
+      setAdminTokenState(res.token);
+    }
+    try {
+      localStorage.setItem('organic_bandi_admin_passcode_override', newPass.trim());
+    } catch { /* ignore */ }
+    setCurPass('');
+    setNewPass('');
+    setConfirmPass('');
+    setPassModalOpen(false);
+    onShowToast('Admin secret passcode updated! Next login will use the new passcode.');
   };
 
   if (!adminTokenState) {
@@ -973,6 +1017,30 @@ export default function AdminPanel({
               />
               {realtimeStatus === 'connected' ? 'Live Sync' : realtimeStatus === 'reconnecting' ? 'Reconnecting...' : 'Auto Sync'}
             </span>
+            <button
+              type="button"
+              className="adm-store-btn"
+              onClick={() => {
+                setPassMsg('');
+                setPassModalOpen(true);
+              }}
+              title="Change Admin Secret Passcode"
+            >
+              <ShieldCheck size={14} /> Change Passcode
+            </button>
+            <button
+              type="button"
+              className="adm-store-btn"
+              onClick={() => {
+                setAdminToken('');
+                setAdminTokenState('');
+                setAdminPassInput('');
+                onShowToast('Admin Panel locked');
+              }}
+              title="Lock Admin Panel"
+            >
+              Lock
+            </button>
             <button
               type="button"
               className="adm-profile-pill"
@@ -1943,6 +2011,70 @@ export default function AdminPanel({
                 </button>
                 <button type="submit" className="adm-grow-btn">
                   <PlusCircle size={14} /> {editingId ? 'Save Changes' : 'Upload & Add'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Change Admin Secret Passcode Modal */}
+      {passModalOpen && (
+        <div className="adm-modal-backdrop" onClick={() => setPassModalOpen(false)}>
+          <div className="adm-modal-card" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+            <div className="adm-modal-head">
+              <h2>Change Admin Secret Passcode</h2>
+              <button type="button" className="adm-modal-close" onClick={() => setPassModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <form className="adm-modal-form" onSubmit={handleChangePasscodeSubmit}>
+              {passMsg && (
+                <div style={{ background: '#fdeeee', color: '#b91c1c', padding: 8, borderRadius: 8, fontSize: 12, fontWeight: 600 }}>
+                  {passMsg}
+                </div>
+              )}
+              <label className="adm-modal-lbl">
+                <span>Current Passcode</span>
+                <input
+                  required
+                  type="password"
+                  value={curPass}
+                  onChange={(e) => setCurPass(e.target.value)}
+                  placeholder="Enter current passcode"
+                  className="addr-input"
+                />
+              </label>
+              <label className="adm-modal-lbl">
+                <span>New Secret Passcode</span>
+                <input
+                  required
+                  type="password"
+                  minLength={4}
+                  value={newPass}
+                  onChange={(e) => setNewPass(e.target.value)}
+                  placeholder="Min 4 characters"
+                  className="addr-input"
+                />
+              </label>
+              <label className="adm-modal-lbl">
+                <span>Confirm New Passcode</span>
+                <input
+                  required
+                  type="password"
+                  minLength={4}
+                  value={confirmPass}
+                  onChange={(e) => setConfirmPass(e.target.value)}
+                  placeholder="Re-enter new passcode"
+                  className="addr-input"
+                />
+              </label>
+              <div className="adm-modal-actions">
+                <button type="button" className="adm-cancel-btn" onClick={() => setPassModalOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" disabled={passBusy} className="adm-grow-btn">
+                  <ShieldCheck size={14} /> {passBusy ? 'Saving...' : 'Update Passcode'}
                 </button>
               </div>
             </form>

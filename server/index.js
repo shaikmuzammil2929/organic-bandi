@@ -647,13 +647,48 @@ app.post('/api/orders', requireCustomerAuth, (req, res) => {
 });
 
 // Admin Authentication & Protected Admin Routes
+function getStoredAdminPassHash() {
+  try {
+    const row = db.prepare("SELECT value_json FROM website_settings WHERE key = 'admin_passcode_hash'").get();
+    if (row?.value_json) return JSON.parse(row.value_json);
+  } catch { /* ignore */ }
+  return null;
+}
+
 app.post('/api/admin/login', (req, res) => {
   const { passcode } = req.body || {};
-  if (passcode !== ADMIN_PASSCODE) {
+  const storedHash = getStoredAdminPassHash();
+  const valid = storedHash
+    ? crypto.createHash('sha256').update(String(passcode || '')).digest('hex') === storedHash
+    : passcode === ADMIN_PASSCODE;
+  if (!valid) {
     return res.status(401).json({ ok: false, error: 'Invalid admin passcode' });
   }
   const token = signAuthToken({ role: 'admin', email: 'admin@organicbandi.in' });
   return res.json({ ok: true, token });
+});
+
+app.post('/api/admin/change-passcode', requireAdminAuth, (req, res) => {
+  const { currentPasscode, newPasscode } = req.body || {};
+  const storedHash = getStoredAdminPassHash();
+  const validCurrent = storedHash
+    ? crypto.createHash('sha256').update(String(currentPasscode || '')).digest('hex') === storedHash
+    : currentPasscode === ADMIN_PASSCODE;
+  if (!validCurrent) {
+    return res.status(401).json({ ok: false, error: 'Current passcode is incorrect' });
+  }
+  if (!newPasscode || String(newPasscode).trim().length < 4) {
+    return res.status(400).json({ ok: false, error: 'New passcode must be at least 4 characters' });
+  }
+  const nextHash = crypto.createHash('sha256').update(String(newPasscode).trim()).digest('hex');
+  db.prepare('INSERT OR REPLACE INTO website_settings (key, value_json, updated_at) VALUES (?, ?, ?)').run(
+    'admin_passcode_hash',
+    JSON.stringify(nextHash),
+    new Date().toISOString()
+  );
+  logAudit('admin', 'admin:passcode_changed', 'admin', 'passcode', {});
+  const token = signAuthToken({ role: 'admin', email: 'admin@organicbandi.in' });
+  return res.json({ ok: true, token, message: 'Admin passcode updated' });
 });
 
 app.get('/api/admin/dashboard', requireAdminAuth, (_req, res) => {
