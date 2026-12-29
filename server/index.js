@@ -239,8 +239,8 @@ app.get('/api/categories', (_req, res) => {
 
 // SMTP OTP & Password Reset
 app.post('/api/auth/send-otp', async (req, res) => {
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!smtpUser || !smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
@@ -249,9 +249,7 @@ app.post('/api/auth/send-otp', async (req, res) => {
     const otp = String(Math.floor(100000 + Math.random() * 900000));
     const otpToken = signSmtpToken({ email, otp, exp: Date.now() + 10 * 60 * 1000 }, smtpPass);
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: Number(process.env.SMTP_PORT || 465),
-      secure: true,
+      service: 'gmail',
       auth: { user: smtpUser, pass: smtpPass },
     });
     await transporter.sendMail({
@@ -267,7 +265,7 @@ app.post('/api/auth/send-otp', async (req, res) => {
 });
 
 app.post('/api/auth/verify-otp', (req, res) => {
-  const smtpPass = process.env.SMTP_PASS;
+  const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
   const { email, otp, otpToken } = req.body || {};
   const payload = verifySmtpToken(otpToken, smtpPass);
@@ -283,18 +281,16 @@ app.post('/api/auth/verify-otp', (req, res) => {
 });
 
 app.post('/api/auth/forgot-password', async (req, res) => {
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!smtpUser || !smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
-    const origin = String(req.body?.origin || 'https://organic-bandi.vercel.app').replace(/\/$/, '');
+    const origin = String(req.body?.origin || 'https://organicbandi.com').replace(/\/$/, '');
     const resetToken = signSmtpToken({ email, type: 'reset', exp: Date.now() + 20 * 60 * 1000 }, smtpPass);
     const resetLink = `${origin}/?resetToken=${encodeURIComponent(resetToken)}&email=${encodeURIComponent(email)}`;
     const transporter = nodemailer.createTransport({
-      host: process.env.SMTP_HOST || 'smtp.gmail.com',
-      port: Number(process.env.SMTP_PORT || 465),
-      secure: true,
+      service: 'gmail',
       auth: { user: smtpUser, pass: smtpPass },
     });
     await transporter.sendMail({
@@ -310,7 +306,7 @@ app.post('/api/auth/forgot-password', async (req, res) => {
 });
 
 app.post('/api/auth/reset-password', (req, res) => {
-  const smtpPass = process.env.SMTP_PASS;
+  const smtpPass = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
   if (!smtpPass) return res.status(503).json({ ok: false, error: 'SMTP not configured' });
   const { resetToken, newPassword } = req.body || {};
   const payload = verifySmtpToken(resetToken, smtpPass);
