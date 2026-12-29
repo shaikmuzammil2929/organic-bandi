@@ -31,6 +31,7 @@ import ShopView from './components/ShopView';
 import OrdersView from './components/OrdersView';
 import AccountView from './components/AccountView';
 import ProductDetailView from './components/ProductDetailView';
+import CategoryProductsView from './components/CategoryProductsView';
 import CheckoutView from './components/CheckoutView';
 import LoginView from './components/LoginView';
 import AboutView from './components/AboutView';
@@ -78,6 +79,7 @@ export default function App() {
   });
   const [activeTab, setActiveTab] = useState(() => (resetParams.token ? 'account' : 'home'));
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [activeCategoryPageId, setActiveCategoryPageId] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [checkoutItems, setCheckoutItems] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -731,13 +733,27 @@ export default function App() {
   const handleSelectCategory = (catId) => {
     setSelectedProduct(null);
     setCheckoutItems(null);
+    if (catId === 'catering') {
+      setActiveCategoryPageId(null);
+      setActiveTab('catering');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (!catId || catId === 'all') {
+      setActiveCategoryPageId(null);
+      setSelectedCategory('all');
+      setActiveTab('shop');
+      return;
+    }
     setSelectedCategory(catId);
-    setActiveTab('shop');
+    setActiveCategoryPageId(catId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigate = (tab) => {
     setSelectedProduct(null);
     setCheckoutItems(null);
+    setActiveCategoryPageId(null);
     setActiveTab(tab);
   };
 
@@ -1108,6 +1124,22 @@ export default function App() {
             onSelectProduct={handleOpenProduct}
             onViewAll={() => handleNavigate('shop')}
           />
+        ) : activeCategoryPageId ? (
+          <CategoryProductsView
+            category={categories.find((c) => c.id === activeCategoryPageId)}
+            categoryId={activeCategoryPageId}
+            products={products}
+            wishlist={wishlist}
+            onToggleWishlist={handleToggleWishlist}
+            onAddToCart={handleAddToCart}
+            onSelectProduct={handleOpenProduct}
+            onBack={() => setActiveCategoryPageId(null)}
+            onBrowseAll={() => {
+              setActiveCategoryPageId(null);
+              setSelectedCategory('all');
+              setActiveTab('shop');
+            }}
+          />
         ) : (
           <>
             {activeTab !== 'account' && (
@@ -1169,7 +1201,7 @@ export default function App() {
                 products={products}
                 categories={categories}
                 selectedCategory={selectedCategory}
-                onSelectCategory={setSelectedCategory}
+                onSelectCategory={handleSelectCategory}
                 wishlist={wishlist}
                 onToggleWishlist={handleToggleWishlist}
                 onAddToCart={handleAddToCart}
