@@ -17,6 +17,23 @@ import {
 import { PRODUCTS } from '../data/mockData';
 
 export function getWeightVariants(product) {
+  if (Array.isArray(product.variants) && product.variants.length > 0) {
+    return product.variants.map((v, idx) => {
+      const p = Number(v.price) || Number(product.price) || 100;
+      const m = Number(v.mrp) || Math.round(p * 1.15);
+      const disc = m > p ? `${Math.round(((m - p) / m) * 100)}% OFF` : '';
+      return {
+        key: String(v.key || v.label || `var-${idx}`).toLowerCase().replace(/\s+/g, ''),
+        label: v.label || v.key || `Option ${idx + 1}`,
+        price: p,
+        mrp: m,
+        sku: v.sku || product.sku || '',
+        stock: v.stock !== undefined ? Number(v.stock) : Number(product.stock ?? 50),
+        discount: v.discount || disc,
+      };
+    });
+  }
+
   const basePrice = Number(product.price) || 180;
   const baseMrp = Number(product.mrp) || Math.round(basePrice * 1.2);
   const ratio50g = 0.1;
@@ -28,7 +45,6 @@ export function getWeightVariants(product) {
   const p500 = Math.max(40, Math.round(basePrice * ratio500g));
   const m500 = Math.max(p500 + 10, Math.round(baseMrp * ratio500g));
 
-  // 5 KG bulk offer (~4.5x of 1 KG price, extra savings over 5x MRP)
   const p5kg = Math.round(basePrice * 4.5);
   const m5kg = Math.round(baseMrp * 5);
 
@@ -42,6 +58,7 @@ export function getWeightVariants(product) {
 
 export default function ProductDetailView({
   product,
+  products = PRODUCTS,
   isWishlisted,
   onToggleWishlist,
   onAddToCart,
@@ -50,17 +67,23 @@ export default function ProductDetailView({
   onSelectProduct,
   onViewAll,
 }) {
-  const gallery = product.gallery?.length ? product.gallery : [product.image];
+  const gallery = product.images?.length
+    ? product.images
+    : product.gallery?.length
+      ? product.gallery
+      : [product.image];
   const variants = getWeightVariants(product);
   const [activeImgIdx, setActiveImgIdx] = useState(0);
-  const [selectedWeightKey, setSelectedWeightKey] = useState('1kg');
+  const [selectedWeightKey, setSelectedWeightKey] = useState(
+    variants.find((v) => v.key === '1kg')?.key || variants[0]?.key || '1kg'
+  );
   const [qty, setQty] = useState(1);
   const [specsOpen, setSpecsOpen] = useState(true);
 
-  const activeVariant = variants.find((v) => v.key === selectedWeightKey) || variants[2];
+  const activeVariant = variants.find((v) => v.key === selectedWeightKey) || variants[0];
 
-  // Multiple Products Selection state
-  const multiCandidates = PRODUCTS.filter((p) => p.id !== product.id).slice(0, 4);
+  const livePool = (products?.length ? products : PRODUCTS).filter((p) => p.active !== false && p.id !== product.id);
+  const multiCandidates = livePool.slice(0, 4);
   const [multiSelections, setMultiSelections] = useState(() => {
     const init = {};
     multiCandidates.forEach((p, idx) => {
@@ -111,7 +134,7 @@ export default function ProductDetailView({
   const selectedMultiItems = multiItemsWithTotals.filter((m) => m.checked);
   const multiCombinedTotal = selectedMultiItems.reduce((s, m) => s + m.lineTotal, 0);
 
-  const related = PRODUCTS.filter((p) => p.id !== product.id).slice(0, 6);
+  const related = livePool.slice(0, 6);
 
   const renderHighlightIcon = (type) => {
     switch (type) {
@@ -185,8 +208,14 @@ export default function ProductDetailView({
       <div className="pd-info-section">
         <h1 className="pd-title">{product.name}</h1>
         <div className="pd-weight">
-          {product.specs?.Type || 'Organic Produce'} | Chemical Free | Farm Fresh
+          {product.brand || 'Organic Bandi'} &bull; SKU: {activeVariant.sku || product.sku || product.id.toUpperCase()} &bull;{' '}
+          {(activeVariant.stock ?? product.stock ?? 50) > 0 ? `In Stock (${activeVariant.stock ?? product.stock ?? 50})` : 'Out of Stock'}
         </div>
+        {product.description && (
+          <p style={{ fontSize: '12.5px', color: '#4d5d43', margin: '6px 0 10px', lineHeight: 1.45 }}>
+            {product.description}
+          </p>
+        )}
 
         <div className="pd-price-qty-row">
           <div className="pd-price-group">

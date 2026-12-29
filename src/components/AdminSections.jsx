@@ -157,7 +157,7 @@ function DetailModal({ title, data, onClose }) {
 }
 
 /* ================= 1. Categories Section (image 34 & 35) ================= */
-export function CategoriesAdmin({ items, onOpenModal, onToggleActive, onEdit, onDelete }) {
+export function CategoriesAdmin({ items, totalProducts = 0, onOpenModal, onToggleActive, onEdit, onDelete }) {
   const [viewMode, setViewMode] = useState('grid');
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -180,7 +180,7 @@ export function CategoriesAdmin({ items, onOpenModal, onToggleActive, onEdit, on
       <KpiRow
         items={[
           { label: 'Total Categories', value: items.length, tint: 'green', icon: LayoutGrid },
-          { label: 'Total Products', value: '60', tint: 'mint', icon: Boxes },
+          { label: 'Total Products', value: totalProducts, tint: 'mint', icon: Boxes },
           { label: 'Active Categories', value: activeCount, tint: 'purple', icon: CheckCircle2 },
           { label: 'Inactive Categories', value: items.length - activeCount, tint: 'rose', icon: XCircle },
         ]}
@@ -275,7 +275,7 @@ export function CategoriesAdmin({ items, onOpenModal, onToggleActive, onEdit, on
 }
 
 /* ================= 2. Products Section (image 36 & 37) ================= */
-export function ProductsAdmin({ items, onOpenModal, onToggleActive, onEdit, onDelete, onDuplicate }) {
+export function ProductsAdmin({ items, categories = [], onOpenModal, onToggleActive, onEdit, onDelete, onDuplicate }) {
   const [viewMode, setViewMode] = useState('list');
   const [query, setQuery] = useState('');
   const [catFilter, setCatFilter] = useState('All');
@@ -285,6 +285,16 @@ export function ProductsAdmin({ items, onOpenModal, onToggleActive, onEdit, onDe
     const cMatch = catFilter === 'All' || (p.category || '').toLowerCase().includes(catFilter.toLowerCase());
     return qMatch && cMatch;
   });
+
+  const lowStockCount = items.filter((p) => {
+    const st = Number(p.stock ?? 50);
+    return st > 0 && st <= 5;
+  }).length;
+  const outOfStockCount = items.filter((p) => Number(p.stock ?? 50) <= 0).length;
+
+  const categoryOptions = categories.length
+    ? categories.map((c) => ({ value: c.id, label: String(c.title || c.id).replace(/\n/g, ' ') }))
+    : ALL_CATEGORIES.map((c) => ({ value: c.id, label: c.title.replace(/\n/g, ' ') }));
 
   return (
     <div className="adms-wrap">
@@ -296,8 +306,8 @@ export function ProductsAdmin({ items, onOpenModal, onToggleActive, onEdit, onDe
         items={[
           { label: 'Total Products', value: items.length, tint: 'green', icon: ShoppingBag },
           { label: 'Active', value: items.filter((p) => p.active).length, tint: 'purple', icon: CheckCircle2 },
-          { label: 'Low Stock', value: '4', tint: 'amber', icon: Clock },
-          { label: 'Out of Stock', value: '2', tint: 'rose', icon: AlertTriangle },
+          { label: 'Low Stock', value: lowStockCount, tint: 'amber', icon: Clock },
+          { label: 'Out of Stock', value: outOfStockCount, tint: 'rose', icon: AlertTriangle },
         ]}
       />
 
@@ -326,7 +336,7 @@ export function ProductsAdmin({ items, onOpenModal, onToggleActive, onEdit, onDe
             onChange={setCatFilter}
             options={[
               { value: 'All', label: 'All Categories' },
-              ...ALL_CATEGORIES.map((c) => ({ value: c.id, label: c.title.replace(/\n/g, ' ') })),
+              ...categoryOptions,
             ]}
             ariaLabel="Filter category"
           />
@@ -2667,7 +2677,7 @@ export function OrdersAdmin({ orders = [], onUpdateOrderStatus, onDeleteOrder, o
           icon={Filter}
           value={statusFilter}
           onChange={setStatusFilter}
-          options={['All Status', 'Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled']}
+          options={['All Status', 'Pending', 'Confirmed', 'Processing', 'Packed', 'Ready to Ship', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled', 'Returned', 'Refunded']}
           ariaLabel="Filter order status"
         />
         <button type="button" className="adms-outline-btn" onClick={handleExport}>
@@ -2705,7 +2715,7 @@ export function OrdersAdmin({ orders = [], onUpdateOrderStatus, onDeleteOrder, o
                   <strong>#{o.id}</strong>
                   {o.shiprocketId && (
                     <div style={{ fontSize: 10.5, color: '#2f6915', fontWeight: 700 }}>
-                      SR: {o.shiprocketId}
+                      SR: {o.shiprocketId}{o.awbCode ? ` • AWB: ${o.awbCode}` : ''}
                     </div>
                   )}
                 </td>
@@ -2777,7 +2787,7 @@ export function OrdersAdmin({ orders = [], onUpdateOrderStatus, onDeleteOrder, o
                       value={o.status}
                       onChange={(e) => onUpdateOrderStatus?.(o.id, e.target.value)}
                     >
-                      {['Pending', 'Processing', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'].map((st) => (
+                      {['Pending', 'Confirmed', 'Processing', 'Packed', 'Ready to Ship', 'Shipped', 'Out for Delivery', 'Delivered', 'Cancelled', 'Returned', 'Refunded'].map((st) => (
                         <option key={st} value={st}>{st}</option>
                       ))}
                     </select>

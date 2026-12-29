@@ -13,6 +13,7 @@ import {
 
 const ORDER_TABS = [
   { id: 'All', label: 'All Orders', icon: Package },
+  { id: 'Pending', label: 'Pending', icon: Clock },
   { id: 'Processing', label: 'Processing', icon: Clock },
   { id: 'Shipped', label: 'Shipped', icon: Truck },
   { id: 'Delivered', label: 'Delivered', icon: CheckCircle2 },
@@ -22,9 +23,19 @@ const ORDER_TABS = [
 export default function OrdersView({ orders, onOrderAction }) {
   const [activeStatus, setActiveStatus] = useState('All');
 
-  const visibleOrders = orders.filter(
-    (order) => activeStatus === 'All' || order.status === activeStatus
-  );
+  const visibleOrders = orders.filter((order) => {
+    if (activeStatus === 'All') return true;
+    if (activeStatus === 'Processing') {
+      return ['Confirmed', 'Processing', 'Packed', 'Ready to Ship'].includes(order.status);
+    }
+    if (activeStatus === 'Shipped') {
+      return ['Shipped', 'Out for Delivery'].includes(order.status);
+    }
+    if (activeStatus === 'Cancelled') {
+      return ['Cancelled', 'Returned', 'Refunded'].includes(order.status);
+    }
+    return order.status === activeStatus;
+  });
 
   const renderStatusPill = (status) => {
     switch (status) {
@@ -35,25 +46,26 @@ export default function OrdersView({ orders, onOrderAction }) {
           </span>
         );
       case 'Shipped':
+      case 'Out for Delivery':
         return (
           <span className="status-pill status-shipped">
-            <Truck size={11} /> Shipped
-          </span>
-        );
-      case 'Processing':
-        return (
-          <span className="status-pill status-processing">
-            <Clock size={11} /> Processing
+            <Truck size={11} /> {status}
           </span>
         );
       case 'Cancelled':
+      case 'Returned':
+      case 'Refunded':
         return (
           <span className="status-pill status-cancelled">
-            <XCircle size={11} /> Cancelled
+            <XCircle size={11} /> {status}
           </span>
         );
       default:
-        return null;
+        return (
+          <span className="status-pill status-processing">
+            <Clock size={11} /> {status || 'Pending'}
+          </span>
+        );
     }
   };
 
@@ -133,6 +145,12 @@ export default function OrdersView({ orders, onOrderAction }) {
               <div className="order-total">
                 {order.total} {order.subtitle && <span>{order.subtitle}</span>}
               </div>
+              {(order.awbCode || order.shiprocketId) && (
+                <div style={{ fontSize: '11px', color: '#2f6915', marginTop: '3px', fontWeight: 600 }}>
+                  {order.courierName ? `${order.courierName} • ` : ''}
+                  {order.awbCode ? `AWB: ${order.awbCode}` : `Shipment: ${order.shiprocketId}`}
+                </div>
+              )}
             </div>
 
             <div className="order-right">

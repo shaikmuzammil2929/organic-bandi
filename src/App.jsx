@@ -553,6 +553,28 @@ export default function App() {
     };
     setOrders((prev) => [newOrder, ...prev]);
 
+    // Deduct ordered quantities from live product/variant stock
+    setProducts((prev) =>
+      prev.map((prod) => {
+        const orderedQty = itemsList
+          .filter((it) => it.id === prod.id)
+          .reduce((sum, it) => sum + Number(it.qty || 1), 0);
+        if (!orderedQty) return prod;
+        const currentStock = prod.stock !== undefined ? Number(prod.stock) : 50;
+        const nextStock = Math.max(0, currentStock - orderedQty);
+        const nextVariants = Array.isArray(prod.variants)
+          ? prod.variants.map((v) => {
+              const vOrdered = itemsList
+                .filter((it) => it.id === prod.id && (it.weight === v.label || it.weight === v.key))
+                .reduce((s, it) => s + Number(it.qty || 1), 0);
+              if (!vOrdered) return v;
+              return { ...v, stock: Math.max(0, Number(v.stock ?? 50) - vOrdered) };
+            })
+          : prod.variants;
+        return { ...prod, stock: nextStock, variants: nextVariants };
+      })
+    );
+
     const newPayment = {
       id: `pay-${Date.now()}`,
       txnId: payId,
@@ -1037,6 +1059,7 @@ export default function App() {
         ) : selectedProduct ? (
           <ProductDetailView
             product={selectedProduct}
+            products={products}
             isWishlisted={wishlist.includes(selectedProduct.id)}
             onToggleWishlist={handleToggleWishlist}
             onAddToCart={handleAddToCart}

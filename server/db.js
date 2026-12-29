@@ -124,7 +124,79 @@ export function runMigrations() {
       is_read INTEGER DEFAULT 0,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS website_settings (
+      key TEXT PRIMARY KEY,
+      value_json TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS coupons (
+      code TEXT PRIMARY KEY,
+      discount_type TEXT DEFAULT 'flat',
+      discount_value REAL DEFAULT 0,
+      min_order REAL DEFAULT 0,
+      active INTEGER DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS shipments (
+      id TEXT PRIMARY KEY,
+      order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      shiprocket_order_id TEXT DEFAULT '',
+      shipment_id TEXT DEFAULT '',
+      awb_code TEXT DEFAULT '',
+      courier_name TEXT DEFAULT '',
+      pickup_scheduled_at TEXT DEFAULT '',
+      label_url TEXT DEFAULT '',
+      manifest_url TEXT DEFAULT '',
+      tracking_status TEXT DEFAULT 'Pending',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      actor TEXT NOT NULL,
+      action TEXT NOT NULL,
+      entity_type TEXT NOT NULL,
+      entity_id TEXT DEFAULT '',
+      details_json TEXT DEFAULT '{}',
+      created_at TEXT NOT NULL
+    );
   `);
+
+  // Safe non-destructive column migrations for existing production DBs
+  const safeAlters = [
+    "ALTER TABLE categories ADD COLUMN description TEXT DEFAULT ''",
+    "ALTER TABLE categories ADD COLUMN icon TEXT DEFAULT 'leaf'",
+    "ALTER TABLE categories ADD COLUMN parent_id TEXT DEFAULT ''",
+    "ALTER TABLE categories ADD COLUMN display_order INTEGER DEFAULT 0",
+    "ALTER TABLE categories ADD COLUMN slug TEXT DEFAULT ''",
+    "ALTER TABLE products ADD COLUMN sku TEXT DEFAULT ''",
+    "ALTER TABLE products ADD COLUMN subcategory TEXT DEFAULT ''",
+    "ALTER TABLE products ADD COLUMN brand TEXT DEFAULT 'Organic Bandi'",
+    "ALTER TABLE products ADD COLUMN description TEXT DEFAULT ''",
+    "ALTER TABLE products ADD COLUMN images_json TEXT DEFAULT '[]'",
+    "ALTER TABLE products ADD COLUMN stock INTEGER DEFAULT 50",
+    "ALTER TABLE products ADD COLUMN unit TEXT DEFAULT 'kg'",
+    "ALTER TABLE products ADD COLUMN variants_json TEXT DEFAULT '[]'",
+    "ALTER TABLE products ADD COLUMN organic_certification TEXT DEFAULT 'NPOP / FSSAI Certified Organic'",
+    "ALTER TABLE products ADD COLUMN manufacturer_details TEXT DEFAULT 'Organic Bandi Farms, Hyderabad'",
+    "ALTER TABLE orders ADD COLUMN shipping_charges REAL DEFAULT 0",
+    "ALTER TABLE orders ADD COLUMN awb_code TEXT DEFAULT ''",
+    "ALTER TABLE orders ADD COLUMN courier_name TEXT DEFAULT ''",
+    "ALTER TABLE orders ADD COLUMN shipment_status TEXT DEFAULT ''",
+    "ALTER TABLE orders ADD COLUMN tracking_url TEXT DEFAULT ''",
+    "ALTER TABLE orders ADD COLUMN stock_restored INTEGER DEFAULT 0",
+  ];
+  for (const sql of safeAlters) {
+    try {
+      db.exec(sql);
+    } catch {
+      /* column already exists */
+    }
+  }
 
   const now = new Date().toISOString();
 

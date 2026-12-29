@@ -327,34 +327,53 @@ export async function openRazorpayPayment({
   }
 }
 
-export async function createShiprocketShipment(orderPayload) {
+export async function apiShiprocketAction(action, payload = {}) {
   try {
-    const res = await fetch(`${API_BASE}/api/shiprocket/create-order`, {
+    const res = await fetch(`${API_BASE}/api/shiprocket/actions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(getAdminToken() ? { Authorization: `Bearer ${getAdminToken()}` } : {}),
       },
-      body: JSON.stringify(orderPayload),
+      body: JSON.stringify({ action, ...payload }),
     });
-    const json = await res.json();
-    if (res.ok && json.ok) {
-      return {
-        ok: true,
-        shipmentId: json.data?.shipment_id || `SR-${Date.now()}`,
-        orderId: json.data?.order_id || orderPayload.orderId,
-        status: json.data?.status || 'NEW',
-      };
-    }
-    return { ok: false, error: json.error || json.data?.message || 'Shiprocket API error' };
-  } catch {
+    const json = await res.json().catch(() => ({}));
+    return { ok: res.ok && json.ok !== false, status: res.status, ...json };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Shiprocket request failed' };
+  }
+}
+
+export async function createShiprocketShipment(orderPayload) {
+  const res = await apiShiprocketAction('create-order', orderPayload);
+  if (res.ok) {
     return {
       ok: true,
-      shipmentId: `SR-${Math.floor(100000 + Math.random() * 900000)}`,
-      orderId: orderPayload.orderId,
-      status: 'SYNCED (LOCAL)',
-      local: true,
+      duplicatePrevented: Boolean(res.duplicatePrevented),
+      shipmentId: res.data?.shipment_id || orderPayload.existingShipmentId || '',
+      srOrderId: res.data?.order_id || '',
+      status: res.data?.status || 'NEW',
+      data: res.data,
     };
+  }
+  return { ok: false, error: res.error || res.data?.message || 'Shiprocket API error' };
+}
+
+export async function apiFetchHealth() {
+  try {
+    const res = await fetch(`${API_BASE}/api/health?t=${Date.now()}`);
+    return await res.json();
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+}
+
+export async function apiFetchApsdmStatus() {
+  try {
+    const res = await fetch(`${API_BASE}/api/apsdm/status?t=${Date.now()}`);
+    return await res.json();
+  } catch (err) {
+    return { ok: false, configured: false, status: 'error', error: err.message };
   }
 }
 

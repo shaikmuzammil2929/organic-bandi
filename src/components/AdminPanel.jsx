@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   LayoutGrid,
@@ -55,6 +55,9 @@ import {
 import {
   uploadImageToS3,
   createShiprocketShipment,
+  apiShiprocketAction,
+  apiFetchHealth,
+  apiFetchApsdmStatus,
   getAdminToken,
   setAdminToken,
   apiAdminLogin,
@@ -175,6 +178,36 @@ export default function AdminPanel({
   const [formPrice, setFormPrice] = useState('');
   const [formCategory, setFormCategory] = useState('groceries');
   const [formImage, setFormImage] = useState('');
+  // Extended Category fields
+  const [formCatDesc, setFormCatDesc] = useState('');
+  const [formCatIcon, setFormCatIcon] = useState('leaf');
+  const [formCatParent, setFormCatParent] = useState('');
+  const [formCatOrder, setFormCatOrder] = useState('0');
+  const [formCatSlug, setFormCatSlug] = useState('');
+  // Extended Product fields
+  const [formSku, setFormSku] = useState('');
+  const [formSubcategory, setFormSubcategory] = useState('');
+  const [formBrand, setFormBrand] = useState('Organic Bandi');
+  const [formDesc, setFormDesc] = useState('');
+  const [formMrp, setFormMrp] = useState('');
+  const [formStock, setFormStock] = useState('50');
+  const [formUnit, setFormUnit] = useState('kg');
+  const [formImages, setFormImages] = useState([]);
+  const [formVariants, setFormVariants] = useState([]);
+  const [formCert, setFormCert] = useState('NPOP / FSSAI Certified Organic');
+  const [formManufacturer, setFormManufacturer] = useState('Organic Bandi Farms, Hyderabad');
+
+  // Shiprocket & Integrations modal state
+  const [srModalOrder, setSrModalOrder] = useState(null);
+  const [srBusy, setSrBusy] = useState(false);
+  const [srLog, setSrLog] = useState('');
+  const [healthStatus, setHealthStatus] = useState(null);
+  const [apsdmStatus, setApsdmStatus] = useState(null);
+
+  useEffect(() => {
+    apiFetchHealth().then(setHealthStatus).catch(() => {});
+    apiFetchApsdmStatus().then(setApsdmStatus).catch(() => {});
+  }, []);
 
   // Catering Menu form state
   const [editingCatId, setEditingCatId] = useState(null);
@@ -252,9 +285,67 @@ export default function AdminPanel({
     setFormSubtitle('');
     setFormWeight('');
     setFormPrice('');
-    setFormCategory('groceries');
+    setFormCategory(categories[0]?.id || 'groceries');
     setFormImage('/images/prod-brown-rice.jpg');
+    setFormCatDesc('');
+    setFormCatIcon('leaf');
+    setFormCatParent('');
+    setFormCatOrder('0');
+    setFormCatSlug('');
+    setFormSku('');
+    setFormSubcategory('');
+    setFormBrand('Organic Bandi');
+    setFormDesc('');
+    setFormMrp('');
+    setFormStock('50');
+    setFormUnit('kg');
+    setFormImages([]);
+    setFormVariants([]);
+    setFormCert('NPOP / FSSAI Certified Organic');
+    setFormManufacturer('Organic Bandi Farms, Hyderabad');
     setCrudModalOpen(true);
+  };
+
+  const handleMultiImageFiles = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    for (const file of files) {
+      await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = async () => {
+          if (typeof reader.result === 'string') {
+            const uploadedUrl = await uploadImageToS3(reader.result, file.name, 'products');
+            setFormImages((prev) => [...prev, uploadedUrl]);
+            setFormImage((prev) => prev || uploadedUrl);
+          }
+          resolve();
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    onShowToast(`${files.length} image(s) uploaded to AWS S3!`);
+    e.target.value = '';
+  };
+
+  const addPresetVariant = (label) => {
+    const key = label.toLowerCase().replace(/\s+/g, '');
+    if (formVariants.some((v) => v.key === key)) return;
+    const basePrice = Number(formPrice) || 100;
+    const mult =
+      key === '50g' ? 0.1 : key === '100g' ? 0.18 : key === '250g' ? 0.32 : key === '500g' ? 0.55 : key === '2kg' ? 1.9 : key === '5kg' ? 4.5 : 1;
+    const vPrice = Math.max(10, Math.round(basePrice * mult));
+    const vMrp = Math.round(vPrice * 1.15);
+    setFormVariants((prev) => [
+      ...prev,
+      {
+        key,
+        label,
+        price: vPrice,
+        mrp: vMrp,
+        sku: `${formSku || 'OB'}-${key.toUpperCase()}`,
+        stock: Number(formStock) || 50,
+      },
+    ]);
   };
 
   const handleImageFile = async (e, setter) => {
@@ -280,36 +371,65 @@ export default function AdminPanel({
 
     if (section === 'products' && onUpdateProducts) {
       const parsedPrice = Number(formPrice) || 0;
+      const parsedMrp = Number(formMrp) || (parsedPrice > 0 ? Math.round(parsedPrice * 1.15) : 0);
       const parsedWeight = formWeight.trim();
+      const parsedStock = formStock !== '' ? Number(formStock) : 50;
+      const imgs = formImages.length ? formImages : [formImage || '/images/prod-brown-rice.jpg'];
+      const discountLabel = parsedMrp > parsedPrice ? `${Math.round(((parsedMrp - parsedPrice) / parsedMrp) * 100)}% OFF` : '';
       if (editingId) {
         const nextProd = products.find((p) => p.id === editingId);
         const updatedObj = {
           ...(nextProd || {}),
           id: editingId,
           name: formTitle.trim(),
+          sku: formSku.trim() || nextProd?.sku || editingId.toUpperCase(),
           price: parsedPrice,
+          mrp: parsedMrp,
+          discount: discountLabel,
           weight: parsedWeight,
           category: formCategory,
-          image: formImage || nextProd?.image || '/images/prod-brown-rice.jpg',
+          subcategory: formSubcategory.trim(),
+          brand: formBrand.trim() || 'Organic Bandi',
+          description: formDesc.trim(),
+          stock: parsedStock,
+          unit: formUnit.trim() || 'kg',
+          variants: formVariants,
+          organicCertification: formCert.trim(),
+          manufacturerDetails: formManufacturer.trim(),
+          image: imgs[0],
+          images: imgs,
+          gallery: imgs,
         };
         onUpdateProducts(products.map((p) => (p.id === editingId ? updatedObj : p)));
         apiAdminSaveProduct(updatedObj, true).catch(() => {});
         onShowToast('Product updated & synced to storefront!');
       } else {
+        const pid = `prod-${Date.now()}`;
         const newProd = {
-          id: `prod-${Date.now()}`,
+          id: pid,
           name: formTitle.trim(),
+          sku: formSku.trim() || pid.toUpperCase(),
           weight: parsedWeight,
           price: parsedPrice,
-          mrp: parsedPrice > 0 ? Math.round(parsedPrice * 1.15) : 0,
-          discount: '15% OFF',
+          mrp: parsedMrp,
+          discount: discountLabel || '15% OFF',
           category: formCategory.toLowerCase(),
+          subcategory: formSubcategory.trim(),
+          brand: formBrand.trim() || 'Organic Bandi',
+          description: formDesc.trim(),
+          stock: parsedStock,
+          unit: formUnit.trim() || 'kg',
+          variants: formVariants,
+          organicCertification: formCert.trim(),
+          manufacturerDetails: formManufacturer.trim(),
           subFilter: 'All',
           popularRank: 0,
           featured: true,
           addedByAdmin: true,
           active: true,
-          image: formImage || '/images/prod-brown-rice.jpg',
+          image: imgs[0],
+          images: imgs,
+          gallery: imgs,
         };
         onUpdateProducts([newProd, ...products]);
         apiAdminSaveProduct(newProd, false).catch(() => {});
@@ -321,6 +441,7 @@ export default function AdminPanel({
     }
 
     if (section === 'categories' && onUpdateCategories) {
+      const slugVal = (formCatSlug || formTitle).trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
       if (editingId) {
         const existingCat = categories.find((c) => c.id === editingId);
         const updatedCat = {
@@ -328,6 +449,11 @@ export default function AdminPanel({
           id: editingId,
           title: formTitle.trim(),
           subtitle: formSubtitle.trim() || existingCat?.subtitle || '',
+          description: formCatDesc.trim(),
+          icon: formCatIcon || 'leaf',
+          parentId: formCatParent,
+          displayOrder: Number(formCatOrder || 0),
+          slug: slugVal,
           image: formImage || existingCat?.image || '/images/cat-groceries.jpg',
           active: existingCat?.active !== false,
         };
@@ -336,9 +462,14 @@ export default function AdminPanel({
         onShowToast('Category updated & synced to storefront!');
       } else {
         const newCat = {
-          id: formTitle.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+          id: slugVal || `cat-${Date.now()}`,
           title: formTitle.trim(),
           subtitle: formSubtitle.trim() || '0 Active Products',
+          description: formCatDesc.trim(),
+          icon: formCatIcon || 'leaf',
+          parentId: formCatParent,
+          displayOrder: Number(formCatOrder || 0),
+          slug: slugVal,
           image: formImage || '/images/cat-groceries.jpg',
           active: true,
         };
@@ -421,8 +552,26 @@ export default function AdminPanel({
       const prod = products.find((p) => p.id === item.id);
       setFormWeight(prod?.weight ?? '');
       setFormPrice(prod?.price !== undefined ? String(prod.price) : '');
+      setFormMrp(prod?.mrp !== undefined ? String(prod.mrp) : '');
+      setFormSku(prod?.sku || '');
+      setFormSubcategory(prod?.subcategory || '');
+      setFormBrand(prod?.brand || 'Organic Bandi');
+      setFormDesc(prod?.description || '');
+      setFormStock(prod?.stock !== undefined ? String(prod.stock) : '50');
+      setFormUnit(prod?.unit || 'kg');
+      setFormImages(Array.isArray(prod?.images) && prod.images.length ? prod.images : [prod?.image || item.image]);
+      setFormVariants(Array.isArray(prod?.variants) ? prod.variants : []);
+      setFormCert(prod?.organicCertification || 'NPOP / FSSAI Certified Organic');
+      setFormManufacturer(prod?.manufacturerDetails || 'Organic Bandi Farms, Hyderabad');
+    } else if (section === 'categories') {
+      const cat = categories.find((c) => c.id === item.id);
+      setFormCatDesc(cat?.description || '');
+      setFormCatIcon(cat?.icon || 'leaf');
+      setFormCatParent(cat?.parentId || '');
+      setFormCatOrder(String(cat?.displayOrder ?? 0));
+      setFormCatSlug(cat?.slug || cat?.id || '');
     }
-    setFormCategory((item.category || 'groceries').toLowerCase());
+    setFormCategory((item.category || categories[0]?.id || 'groceries').toLowerCase());
     setFormImage(item.image || '/images/prod-brown-rice.jpg');
     setCrudModalOpen(true);
   };
@@ -634,8 +783,9 @@ export default function AdminPanel({
   const liveProdItems = products.map((p) => ({
     id: p.id,
     title: p.name,
-    subtitle: `${p.weight || '500 g'} • ₹${p.price}`,
+    subtitle: `${p.weight || '500 g'} • ₹${p.price} • Stock: ${p.stock ?? 50}`,
     category: p.category || 'Groceries',
+    stock: p.stock ?? 50,
     image: p.image,
     active: p.active !== false,
   }));
@@ -1084,11 +1234,16 @@ export default function AdminPanel({
           {section === 'categories' && (
             <CategoriesAdmin
               items={liveCatItems}
+              totalProducts={products.length}
               onOpenModal={openUploadModal}
               onToggleActive={(id) => {
-                onUpdateCategories?.(
-                  categories.map((c) => (c.id === id ? { ...c, active: c.active === false ? true : false } : c))
-                );
+                const target = categories.find((c) => c.id === id);
+                const updated = categories.map((c) => (c.id === id ? { ...c, active: c.active === false ? true : false } : c));
+                onUpdateCategories?.(updated);
+                if (target) {
+                  apiAdminSaveCategory({ ...target, active: target.active === false }).catch(() => {});
+                }
+                onShowToast(`Category ${target?.active === false ? 'activated' : 'deactivated'}!`);
               }}
               onEdit={handleEditItem}
               onDelete={handleDeleteItem}
@@ -1099,18 +1254,25 @@ export default function AdminPanel({
           {section === 'products' && (
             <ProductsAdmin
               items={liveProdItems}
+              categories={categories}
               onOpenModal={openUploadModal}
               onToggleActive={(id) => {
-                onUpdateProducts?.(
-                  products.map((x) => (x.id === id ? { ...x, active: x.active === false ? true : false } : x))
-                );
+                const target = products.find((x) => x.id === id);
+                const updated = products.map((x) => (x.id === id ? { ...x, active: x.active === false ? true : false } : x));
+                onUpdateProducts?.(updated);
+                if (target) {
+                  apiAdminSaveProduct({ ...target, active: target.active === false }, true).catch(() => {});
+                }
+                onShowToast(`Product ${target?.active === false ? 'activated' : 'deactivated'}!`);
               }}
               onEdit={handleEditItem}
               onDelete={handleDeleteItem}
               onDuplicate={(item) => {
                 const orig = products.find((p) => p.id === item.id);
                 if (orig && onUpdateProducts) {
-                  onUpdateProducts([{ ...orig, id: `dup-${Date.now()}`, name: `${orig.name} (Copy)` }, ...products]);
+                  const dup = { ...orig, id: `dup-${Date.now()}`, name: `${orig.name} (Copy)` };
+                  onUpdateProducts([dup, ...products]);
+                  apiAdminSaveProduct(dup, false).catch(() => {});
                   onShowToast('Product duplicated & live on website!');
                 }
               }}
@@ -1122,11 +1284,24 @@ export default function AdminPanel({
             <OrdersAdmin
               orders={orders}
               onUpdateOrderStatus={(id, nextStatus) => {
+                const prevOrder = orders.find((o) => o.id === id);
+                const shouldRestore = (nextStatus === 'Cancelled' || nextStatus === 'Returned') && prevOrder && !prevOrder.stockRestored;
                 onUpdateOrders?.(
                   orders.map((o) =>
-                    o.id === id ? { ...o, status: nextStatus } : o
+                    o.id === id ? { ...o, status: nextStatus, ...(shouldRestore ? { stockRestored: true } : {}) } : o
                   )
                 );
+                if (shouldRestore && onUpdateProducts && Array.isArray(prevOrder.items)) {
+                  onUpdateProducts(
+                    products.map((prod) => {
+                      const retQty = prevOrder.items
+                        .filter((it) => it.id === prod.id)
+                        .reduce((s, it) => s + Number(it.qty || 1), 0);
+                      if (!retQty) return prod;
+                      return { ...prod, stock: Number(prod.stock ?? 0) + retQty };
+                    })
+                  );
+                }
                 apiAdminUpdateOrderStatus(id, nextStatus).catch(() => {});
                 onShowToast(`Order #${id} updated to ${nextStatus}!`);
               }}
@@ -1135,27 +1310,9 @@ export default function AdminPanel({
                 apiAdminDeleteOrder(id).catch(() => {});
                 onShowToast(`Order #${id} deleted`);
               }}
-              onShipOrder={async (o) => {
-                const res = await createShiprocketShipment({
-                  orderId: o.id,
-                  customerName: o.customer,
-                  phone: o.phone,
-                  address: o.location,
-                  subTotal: o.amount,
-                  items: Array.isArray(o.items) ? o.items : [],
-                });
-                if (res.ok) {
-                  onUpdateOrders?.(
-                    orders.map((x) =>
-                      x.id === o.id
-                        ? { ...x, shiprocketId: res.shipmentId, status: 'Out for Delivery' }
-                        : x
-                    )
-                  );
-                  onShowToast(`Shiprocket shipment ${res.shipmentId} created!`);
-                } else {
-                  onShowToast(`Shiprocket: ${res.error}`);
-                }
+              onShipOrder={(o) => {
+                setSrLog('');
+                setSrModalOrder(o);
               }}
             />
           )}
@@ -1428,7 +1585,7 @@ export default function AdminPanel({
       {/* Upload New / Edit Popup Modal */}
       {crudModalOpen && (
         <div className="adm-modal-backdrop" onClick={() => setCrudModalOpen(false)}>
-          <div className="adm-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="adm-modal-card" style={{ maxHeight: '90vh', overflowY: 'auto', maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
             <div className="adm-modal-head">
               <h2>{editingId ? `Edit ${activeNavMeta?.label}` : `Upload New ${activeNavMeta?.label}`}</h2>
               <button
@@ -1450,7 +1607,7 @@ export default function AdminPanel({
                 />
                 <label className="adm-upload-btn">
                   <Upload size={14} />
-                  <span>{editingId ? 'Change Image' : 'Upload Image'}</span>
+                  <span>{editingId ? 'Change Primary Image' : 'Upload Image to S3'}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1458,7 +1615,37 @@ export default function AdminPanel({
                     onChange={(e) => handleImageFile(e, setFormImage)}
                   />
                 </label>
+                {section === 'products' && (
+                  <label className="adm-upload-btn" style={{ marginLeft: 8 }}>
+                    <Upload size={14} />
+                    <span>+ Multiple Images</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      style={{ display: 'none' }}
+                      onChange={handleMultiImageFiles}
+                    />
+                  </label>
+                )}
               </div>
+
+              {section === 'products' && formImages.length > 0 && (
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                  {formImages.map((imgUrl, idx) => (
+                    <div key={idx} style={{ position: 'relative' }}>
+                      <img src={imgUrl} alt="" style={{ width: 48, height: 48, objectFit: 'cover', borderRadius: 6, border: '1px solid #d5dec8' }} />
+                      <button
+                        type="button"
+                        onClick={() => setFormImages((prev) => prev.filter((_, i) => i !== idx))}
+                        style={{ position: 'absolute', top: -4, right: -4, width: 16, height: 16, borderRadius: '50%', background: '#c62828', color: '#fff', border: 'none', fontSize: 10, cursor: 'pointer' }}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <label className="adm-modal-lbl">
                 <span>Title / Name</span>
@@ -1471,49 +1658,262 @@ export default function AdminPanel({
                 />
               </label>
 
-              {section === 'products' && (
-                <label className="adm-modal-lbl">
-                  <span>Category / Section Group</span>
-                  <select
-                    value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value)}
-                    className="addr-input"
-                  >
-                    {ALL_CATEGORIES.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.title.replace(/\n/g, ' ')}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              {section === 'categories' && (
+                <>
+                  <label className="adm-modal-lbl">
+                    <span>Category Description</span>
+                    <input
+                      value={formCatDesc}
+                      onChange={(e) => setFormCatDesc(e.target.value)}
+                      placeholder="Short category description..."
+                      className="addr-input"
+                    />
+                  </label>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <label className="adm-modal-lbl">
+                      <span>SEO Slug</span>
+                      <input
+                        value={formCatSlug}
+                        onChange={(e) => setFormCatSlug(e.target.value)}
+                        placeholder="e.g. organic-vegetables"
+                        className="addr-input"
+                      />
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Display Order</span>
+                      <input
+                        type="number"
+                        value={formCatOrder}
+                        onChange={(e) => setFormCatOrder(e.target.value)}
+                        className="addr-input"
+                      />
+                    </label>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <label className="adm-modal-lbl">
+                      <span>Icon</span>
+                      <select value={formCatIcon} onChange={(e) => setFormCatIcon(e.target.value)} className="addr-input">
+                        {['leaf', 'wheat', 'cookie', 'utensils', 'milk', 'jar', 'mortar', 'grains', 'droplet', 'cup'].map((ic) => (
+                          <option key={ic} value={ic}>{ic}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Parent Category (optional)</span>
+                      <select value={formCatParent} onChange={(e) => setFormCatParent(e.target.value)} className="addr-input">
+                        <option value="">None (Top-Level)</option>
+                        {categories.filter((c) => c.id !== editingId).map((c) => (
+                          <option key={c.id} value={c.id}>{String(c.title || c.id).replace(/\n/g, ' ')}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                </>
               )}
 
-              {section === 'products' ? (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              {section === 'products' && (
+                <>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <label className="adm-modal-lbl">
+                      <span>Category</span>
+                      <select
+                        value={formCategory}
+                        onChange={(e) => setFormCategory(e.target.value)}
+                        className="addr-input"
+                      >
+                        {(categories.length ? categories : ALL_CATEGORIES).map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {String(c.title || c.id).replace(/\n/g, ' ')}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Subcategory</span>
+                      <input
+                        value={formSubcategory}
+                        onChange={(e) => setFormSubcategory(e.target.value)}
+                        placeholder="e.g. Millets, Pulses"
+                        className="addr-input"
+                      />
+                    </label>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <label className="adm-modal-lbl">
+                      <span>Product SKU</span>
+                      <input
+                        value={formSku}
+                        onChange={(e) => setFormSku(e.target.value)}
+                        placeholder="e.g. OB-DAL-01"
+                        className="addr-input"
+                      />
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Brand</span>
+                      <input
+                        value={formBrand}
+                        onChange={(e) => setFormBrand(e.target.value)}
+                        placeholder="Organic Bandi"
+                        className="addr-input"
+                      />
+                    </label>
+                  </div>
                   <label className="adm-modal-lbl">
-                    <span>Weight / Pack</span>
+                    <span>Description</span>
                     <input
-                      required
-                      value={formWeight}
-                      onChange={(e) => setFormWeight(e.target.value)}
-                      placeholder="e.g. 500 g, 1 kg"
+                      value={formDesc}
+                      onChange={(e) => setFormDesc(e.target.value)}
+                      placeholder="Product description..."
                       className="addr-input"
                     />
                   </label>
-                  <label className="adm-modal-lbl">
-                    <span>Price (₹)</span>
-                    <input
-                      required
-                      type="number"
-                      min="1"
-                      value={formPrice}
-                      onChange={(e) => setFormPrice(e.target.value)}
-                      placeholder="e.g. 180"
-                      className="addr-input"
-                    />
-                  </label>
-                </div>
-              ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
+                    <label className="adm-modal-lbl">
+                      <span>Selling Price (₹)</span>
+                      <input
+                        required
+                        type="number"
+                        min="1"
+                        value={formPrice}
+                        onChange={(e) => setFormPrice(e.target.value)}
+                        placeholder="180"
+                        className="addr-input"
+                      />
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Regular MRP (₹)</span>
+                      <input
+                        type="number"
+                        min="1"
+                        value={formMrp}
+                        onChange={(e) => setFormMrp(e.target.value)}
+                        placeholder="220"
+                        className="addr-input"
+                      />
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Stock Qty</span>
+                      <input
+                        type="number"
+                        min="0"
+                        value={formStock}
+                        onChange={(e) => setFormStock(e.target.value)}
+                        placeholder="50"
+                        className="addr-input"
+                      />
+                    </label>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <label className="adm-modal-lbl">
+                      <span>Weight / Pack</span>
+                      <input
+                        required
+                        value={formWeight}
+                        onChange={(e) => setFormWeight(e.target.value)}
+                        placeholder="e.g. 500 g, 1 kg"
+                        className="addr-input"
+                      />
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Unit</span>
+                      <input
+                        value={formUnit}
+                        onChange={(e) => setFormUnit(e.target.value)}
+                        placeholder="kg / g / L / pcs"
+                        className="addr-input"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Variants Builder */}
+                  <div style={{ background: '#f7f9f4', padding: 10, borderRadius: 8, border: '1px solid #dfe6d5' }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: '#2f6915', marginBottom: 6 }}>
+                      Product Variants (Quick Add: 50g, 100g, 250g, 500g, 1kg, 2kg, 5kg)
+                    </div>
+                    <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 8 }}>
+                      {['50g', '100g', '250g', '500g', '1kg', '2kg', '5kg'].map((lbl) => (
+                        <button
+                          key={lbl}
+                          type="button"
+                          onClick={() => addPresetVariant(lbl)}
+                          style={{ padding: '3px 8px', fontSize: 11, borderRadius: 6, border: '1px solid #4d8a22', background: '#fff', color: '#2f6915', cursor: 'pointer', fontWeight: 600 }}
+                        >
+                          + {lbl}
+                        </button>
+                      ))}
+                    </div>
+                    {formVariants.map((v, idx) => (
+                      <div key={v.key || idx} style={{ display: 'grid', gridTemplateColumns: '70px 1fr 1fr 70px 26px', gap: 6, marginBottom: 4, alignItems: 'center' }}>
+                        <input
+                          value={v.label}
+                          onChange={(e) =>
+                            setFormVariants((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
+                          }
+                          className="addr-input"
+                          style={{ padding: '4px 6px', fontSize: 11 }}
+                        />
+                        <input
+                          type="number"
+                          value={v.price}
+                          placeholder="Price"
+                          onChange={(e) =>
+                            setFormVariants((prev) => prev.map((x, i) => (i === idx ? { ...x, price: Number(e.target.value) } : x)))
+                          }
+                          className="addr-input"
+                          style={{ padding: '4px 6px', fontSize: 11 }}
+                        />
+                        <input
+                          value={v.sku}
+                          placeholder="SKU"
+                          onChange={(e) =>
+                            setFormVariants((prev) => prev.map((x, i) => (i === idx ? { ...x, sku: e.target.value } : x)))
+                          }
+                          className="addr-input"
+                          style={{ padding: '4px 6px', fontSize: 11 }}
+                        />
+                        <input
+                          type="number"
+                          value={v.stock}
+                          placeholder="Stock"
+                          onChange={(e) =>
+                            setFormVariants((prev) => prev.map((x, i) => (i === idx ? { ...x, stock: Number(e.target.value) } : x)))
+                          }
+                          className="addr-input"
+                          style={{ padding: '4px 6px', fontSize: 11 }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setFormVariants((prev) => prev.filter((_, i) => i !== idx))}
+                          style={{ border: 'none', background: '#fde8e8', color: '#c62828', borderRadius: 4, cursor: 'pointer', height: 24 }}
+                        >
+                          ×
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                    <label className="adm-modal-lbl">
+                      <span>Organic Certification</span>
+                      <input
+                        value={formCert}
+                        onChange={(e) => setFormCert(e.target.value)}
+                        className="addr-input"
+                      />
+                    </label>
+                    <label className="adm-modal-lbl">
+                      <span>Manufacturer Details</span>
+                      <input
+                        value={formManufacturer}
+                        onChange={(e) => setFormManufacturer(e.target.value)}
+                        className="addr-input"
+                      />
+                    </label>
+                  </div>
+                </>
+              )}
+
+              {section !== 'products' && (
                 <label className="adm-modal-lbl">
                   <span>Details / Subtitle</span>
                   <input
@@ -1538,6 +1938,130 @@ export default function AdminPanel({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Shiprocket & Live Integrations Modal */}
+      {srModalOrder && (
+        <div className="adm-modal-backdrop" onClick={() => setSrModalOrder(null)}>
+          <div className="adm-modal-card" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
+            <div className="adm-modal-head">
+              <h2>Shiprocket Fulfillment — Order #{srModalOrder.id}</h2>
+              <button type="button" className="adm-modal-close" onClick={() => setSrModalOrder(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div style={{ fontSize: 12.5, color: '#3b4a33', marginBottom: 12, lineHeight: 1.5 }}>
+              <div><strong>Customer:</strong> {srModalOrder.customer} ({srModalOrder.phone})</div>
+              <div><strong>Address:</strong> {srModalOrder.location}</div>
+              <div><strong>Shipment ID:</strong> {srModalOrder.shiprocketId || 'Not created yet'}</div>
+              {srModalOrder.awbCode && <div><strong>AWB:</strong> {srModalOrder.awbCode} ({srModalOrder.courierName || 'Courier'})</div>}
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+              <button
+                type="button"
+                disabled={srBusy}
+                className="adm-grow-btn"
+                onClick={async () => {
+                  setSrBusy(true);
+                  const res = await createShiprocketShipment({
+                    orderId: srModalOrder.id,
+                    existingShipmentId: srModalOrder.shiprocketId,
+                    customerName: srModalOrder.customer,
+                    phone: srModalOrder.phone,
+                    address: srModalOrder.location,
+                    subTotal: srModalOrder.amount,
+                    paymentMethod: srModalOrder.payment === 'COD' ? 'COD' : 'Prepaid',
+                    items: Array.isArray(srModalOrder.items) ? srModalOrder.items : [],
+                  });
+                  setSrBusy(false);
+                  if (res.ok) {
+                    const updated = { ...srModalOrder, shiprocketId: res.shipmentId, status: 'Ready to Ship' };
+                    setSrModalOrder(updated);
+                    onUpdateOrders?.(orders.map((x) => (x.id === srModalOrder.id ? updated : x)));
+                    setSrLog(res.duplicatePrevented ? `Duplicate prevented: Shipment ${res.shipmentId} already exists.` : `Created Shiprocket Shipment ID: ${res.shipmentId}`);
+                  } else {
+                    setSrLog(`Error: ${res.error}`);
+                  }
+                }}
+              >
+                1. Create Shipment
+              </button>
+              <button
+                type="button"
+                disabled={srBusy || !srModalOrder.shiprocketId}
+                className="adm-edit-btn"
+                onClick={async () => {
+                  setSrBusy(true);
+                  const res = await apiShiprocketAction('assign-awb', { shipmentId: srModalOrder.shiprocketId, orderId: srModalOrder.id });
+                  setSrBusy(false);
+                  if (res.ok) {
+                    const awb = res.data?.response?.data?.awb_code || '';
+                    const courier = res.data?.response?.data?.courier_name || '';
+                    const updated = { ...srModalOrder, awbCode: awb, courierName: courier, status: 'Shipped' };
+                    setSrModalOrder(updated);
+                    onUpdateOrders?.(orders.map((x) => (x.id === srModalOrder.id ? updated : x)));
+                    setSrLog(`AWB Assigned: ${awb} (${courier})`);
+                  } else {
+                    setSrLog(`AWB Error: ${res.error || JSON.stringify(res.data)}`);
+                  }
+                }}
+              >
+                2. Assign AWB
+              </button>
+              <button
+                type="button"
+                disabled={srBusy || !srModalOrder.shiprocketId}
+                className="adm-edit-btn"
+                onClick={async () => {
+                  setSrBusy(true);
+                  const res = await apiShiprocketAction('schedule-pickup', { shipmentId: srModalOrder.shiprocketId });
+                  setSrBusy(false);
+                  setSrLog(res.ok ? `Pickup Scheduled: ${JSON.stringify(res.data)}` : `Pickup Error: ${res.error}`);
+                }}
+              >
+                3. Schedule Pickup
+              </button>
+              <button
+                type="button"
+                disabled={srBusy || !srModalOrder.shiprocketId}
+                className="adm-edit-btn"
+                onClick={async () => {
+                  setSrBusy(true);
+                  const res = await apiShiprocketAction('generate-label', { shipmentId: srModalOrder.shiprocketId });
+                  setSrBusy(false);
+                  setSrLog(res.ok ? `Label URL: ${res.data?.label_url || JSON.stringify(res.data)}` : `Label Error: ${res.error}`);
+                }}
+              >
+                4. Label
+              </button>
+              <button
+                type="button"
+                disabled={srBusy || !srModalOrder.shiprocketId}
+                className="adm-edit-btn"
+                onClick={async () => {
+                  setSrBusy(true);
+                  const res = await apiShiprocketAction('track', { shipmentId: srModalOrder.shiprocketId, awbCode: srModalOrder.awbCode });
+                  setSrBusy(false);
+                  setSrLog(res.ok ? `Tracking: ${JSON.stringify(res.data?.tracking_data?.shipment_track?.[0] || res.data)}` : `Track Error: ${res.error}`);
+                }}
+              >
+                5. Track
+              </button>
+            </div>
+            {srLog && (
+              <div style={{ background: '#f4f7f0', padding: 10, borderRadius: 8, fontSize: 12, color: '#1e3510', wordBreak: 'break-word', marginBottom: 10 }}>
+                {srLog}
+              </div>
+            )}
+            <div style={{ borderTop: '1px solid #e5ebd9', paddingTop: 10, fontSize: 11.5, color: '#5b6850' }}>
+              <strong>Live Integrations Health:</strong>{' '}
+              AWS S3: {healthStatus?.services?.awsS3?.connected ? 'Connected' : healthStatus?.services?.awsS3?.configured ? 'Configured' : 'Missing Keys'} &bull;{' '}
+              Shiprocket: {healthStatus?.services?.shiprocket?.configured ? 'Configured' : 'Missing'} &bull;{' '}
+              Razorpay: {healthStatus?.services?.razorpay?.configured ? 'Configured' : 'Missing'} &bull;{' '}
+              APSDM: {apsdmStatus?.configured ? 'Connected' : 'Not Configured (Missing API URL, Credentials & Docs)'}
+            </div>
           </div>
         </div>
       )}

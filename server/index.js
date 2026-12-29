@@ -162,6 +162,11 @@ function serializeOrder(orderRow) {
     razorpayPaymentId: orderRow.razorpay_payment_id,
     status: orderRow.order_status,
     shiprocketId: orderRow.shiprocket_id,
+    awbCode: orderRow.awb_code || '',
+    courierName: orderRow.courier_name || '',
+    shipmentStatus: orderRow.shipment_status || '',
+    trackingUrl: orderRow.tracking_url || '',
+    shippingCharges: Number(orderRow.shipping_charges || 0),
     invoiceS3Key: orderRow.invoice_s3_key,
     date: orderRow.created_at,
     createdAt: orderRow.created_at,
@@ -185,20 +190,51 @@ function serializeOrder(orderRow) {
   };
 }
 
+function safeJsonParse(raw, fallback) {
+  try {
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function logAudit(actor, action, entityType, entityId = '', details = {}) {
+  try {
+    db.prepare(
+      'INSERT INTO audit_logs (actor, action, entity_type, entity_id, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(actor, action, entityType, String(entityId || ''), JSON.stringify(details), new Date().toISOString());
+  } catch {
+    /* non-fatal */
+  }
+}
+
 function serializeProduct(row) {
+  const images = safeJsonParse(row.images_json, []);
+  const variants = safeJsonParse(row.variants_json, []);
   return {
     id: row.id,
     name: row.name,
+    sku: row.sku || row.id.toUpperCase(),
     weight: row.weight,
     price: Number(row.price),
     mrp: Number(row.mrp || row.price),
     discount: row.discount,
     category: row.category_id,
+    subcategory: row.subcategory || '',
+    brand: row.brand || 'Organic Bandi',
+    description: row.description || '',
     subFilter: row.sub_filter || 'All',
     popularRank: Number(row.popular_rank ?? 99),
     featured: Boolean(row.featured),
     active: Boolean(row.active),
+    stock: row.stock !== undefined && row.stock !== null ? Number(row.stock) : 50,
+    unit: row.unit || 'kg',
+    variants,
+    organicCertification: row.organic_certification || '',
+    manufacturerDetails: row.manufacturer_details || '',
     image: row.image_url,
+    images: images.length ? images : [row.image_url],
+    gallery: images.length ? images : [row.image_url],
   };
 }
 
@@ -207,6 +243,11 @@ function serializeCategory(row) {
     id: row.id,
     title: row.title,
     subtitle: row.subtitle,
+    description: row.description || '',
+    icon: row.icon || 'leaf',
+    parentId: row.parent_id || '',
+    displayOrder: Number(row.display_order || 0),
+    slug: row.slug || row.id,
     image: row.image_url,
     active: Boolean(row.active),
   };
@@ -567,9 +608,12 @@ app.post('/api/orders', requireCustomerAuth, (req, res) => {
         `INSERT INTO order_items (order_id, product_id, product_name, product_image, weight, unit_price, quantity, line_total)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
       );
+      const decStock = db.prepare('UPDATE products SET stock = MAX(0, COALESCE(stock, 50) - ?), updated_at = ? WHERE id = ?');
       for (const vi of validatedItems) {
         insItem.run(orderId, vi.productId, vi.productName, vi.productImage, vi.weight, vi.unitPrice, vi.qty, vi.lineTotal);
+        decStock.run(vi.qty, now, vi.productId);
       }
+      logAudit(customerRow.email, 'order:created', 'order', orderId, { total: computedTotal, itemsCount: validatedItems.length });
 
       const payId = `PAY-${Date.now()}`;
       db.prepare(
@@ -642,10 +686,21 @@ app.patch('/api/admin/orders/:id/status', requireAdminAuth, (req, res) => {
   if (!existing) return res.status(404).json({ ok: false, error: 'Order not found' });
   const now = new Date().toISOString();
   withTransaction(() => {
-    db.prepare('UPDATE orders SET order_status = ?, updated_at = ? WHERE id = ?').run(status, now, existing.id);
+    const shouldRestore = (status === 'Cancelled' || status === 'Returned') && !existing.stock_restored;
+    if (shouldRestore) {
+      const oItems = db.prepare('SELECT product_id, quantity FROM order_items WHERE order_id = ?').all(existing.id);
+      const incStock = db.prepare('UPDATE products SET stock = COALESCE(stock, 0) + ?, updated_at = ? WHERE id = ?');
+      for (const oi of oItems) {
+        incStock.run(Number(oi.quantity || 1), now, oi.product_id);
+      }
+      db.prepare('UPDATE orders SET order_status = ?, stock_restored = 1, updated_at = ? WHERE id = ?').run(status, now, existing.id);
+    } else {
+      db.prepare('UPDATE orders SET order_status = ?, updated_at = ? WHERE id = ?').run(status, now, existing.id);
+    }
     db.prepare(
       'INSERT INTO order_status_history (order_id, status, note, changed_by, created_at) VALUES (?, ?, ?, ?, ?)'
     ).run(existing.id, status, note || `Status changed to ${status}`, 'admin', now);
+    logAudit('admin', 'order:status_changed', 'order', existing.id, { status });
   });
   const updated = serializeOrder(db.prepare('SELECT * FROM orders WHERE id = ?').get(existing.id));
   io.to('admin').emit('order:status_changed', updated);
@@ -719,14 +774,60 @@ app.get('/api/admin/payments', requireAdminAuth, (_req, res) => {
 
 // Admin Products & Categories CRUD
 app.post('/api/admin/products', requireAdminAuth, (req, res) => {
-  const { id, name, weight = '', price, category = 'groceries', image = '/images/prod-brown-rice.jpg', active = true } = req.body || {};
+  const {
+    id,
+    name,
+    sku = '',
+    weight = '',
+    price,
+    mrp,
+    category = 'groceries',
+    subcategory = '',
+    brand = 'Organic Bandi',
+    description = '',
+    image = '/images/prod-brown-rice.jpg',
+    images = [],
+    stock = 50,
+    unit = 'kg',
+    variants = [],
+    organicCertification = 'NPOP / FSSAI Certified Organic',
+    manufacturerDetails = 'Organic Bandi Farms, Hyderabad',
+    active = true,
+  } = req.body || {};
   if (!name || price === undefined) return res.status(400).json({ ok: false, error: 'Name and price required' });
   const pid = id || `prod-${Date.now()}`;
   const now = new Date().toISOString();
+  const parsedPrice = Number(price);
+  const parsedMrp = mrp ? Number(mrp) : Math.round(parsedPrice * 1.15);
+  const discountPct = parsedMrp > parsedPrice ? `${Math.round(((parsedMrp - parsedPrice) / parsedMrp) * 100)}% OFF` : '';
+  const imgs = Array.isArray(images) && images.length ? images : [image];
   db.prepare(
-    `INSERT INTO products (id, name, weight, price, mrp, discount, category_id, sub_filter, popular_rank, featured, active, image_url, updated_at)
-     VALUES (?, ?, ?, ?, ?, '15% OFF', ?, 'All', 0, 1, ?, ?, ?)`
-  ).run(pid, name, weight, Number(price), Math.round(Number(price) * 1.15), category, active ? 1 : 0, image, now);
+    `INSERT INTO products
+     (id, name, sku, weight, price, mrp, discount, category_id, subcategory, brand, description, sub_filter, popular_rank, featured, active, stock, unit, variants_json, organic_certification, manufacturer_details, image_url, images_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'All', 0, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    pid,
+    name,
+    sku || pid.toUpperCase(),
+    weight,
+    parsedPrice,
+    parsedMrp,
+    discountPct,
+    category,
+    subcategory,
+    brand,
+    description,
+    active ? 1 : 0,
+    Number(stock),
+    unit,
+    JSON.stringify(Array.isArray(variants) ? variants : []),
+    organicCertification,
+    manufacturerDetails,
+    imgs[0],
+    JSON.stringify(imgs),
+    now
+  );
+  logAudit('admin', 'product:created', 'product', pid, { name, price: parsedPrice });
   const prod = serializeProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(pid));
   io.emit('product:updated', { action: 'created', product: prod });
   res.status(201).json({ ok: true, product: prod });
@@ -735,20 +836,55 @@ app.post('/api/admin/products', requireAdminAuth, (req, res) => {
 app.put('/api/admin/products/:id', requireAdminAuth, (req, res) => {
   const row = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ ok: false, error: 'Product not found' });
-  const { name, weight, price, category, image, active } = req.body || {};
+  const {
+    name,
+    sku,
+    weight,
+    price,
+    mrp,
+    category,
+    subcategory,
+    brand,
+    description,
+    image,
+    images,
+    stock,
+    unit,
+    variants,
+    organicCertification,
+    manufacturerDetails,
+    active,
+  } = req.body || {};
   const now = new Date().toISOString();
+  const nextPrice = price !== undefined ? Number(price) : Number(row.price);
+  const nextMrp = mrp !== undefined ? Number(mrp) : Number(row.mrp || nextPrice);
+  const nextDiscount = nextMrp > nextPrice ? `${Math.round(((nextMrp - nextPrice) / nextMrp) * 100)}% OFF` : row.discount;
+  const nextImages = Array.isArray(images) && images.length ? images : safeJsonParse(row.images_json, [row.image_url]);
   db.prepare(
-    'UPDATE products SET name = ?, weight = ?, price = ?, category_id = ?, image_url = ?, active = ?, updated_at = ? WHERE id = ?'
+    `UPDATE products SET name = ?, sku = ?, weight = ?, price = ?, mrp = ?, discount = ?, category_id = ?, subcategory = ?, brand = ?, description = ?, stock = ?, unit = ?, variants_json = ?, organic_certification = ?, manufacturer_details = ?, image_url = ?, images_json = ?, active = ?, updated_at = ? WHERE id = ?`
   ).run(
     name ?? row.name,
+    sku ?? row.sku,
     weight ?? row.weight,
-    price !== undefined ? Number(price) : row.price,
+    nextPrice,
+    nextMrp,
+    nextDiscount,
     category ?? row.category_id,
-    image ?? row.image_url,
+    subcategory ?? row.subcategory,
+    brand ?? row.brand,
+    description ?? row.description,
+    stock !== undefined ? Number(stock) : row.stock,
+    unit ?? row.unit,
+    variants !== undefined ? JSON.stringify(variants) : row.variants_json,
+    organicCertification ?? row.organic_certification,
+    manufacturerDetails ?? row.manufacturer_details,
+    image ?? nextImages[0] ?? row.image_url,
+    JSON.stringify(nextImages),
     active !== undefined ? (active ? 1 : 0) : row.active,
     now,
     row.id
   );
+  logAudit('admin', 'product:updated', 'product', row.id, { name: name ?? row.name });
   const prod = serializeProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(row.id));
   io.emit('product:updated', { action: 'updated', product: prod });
   res.json({ ok: true, product: prod });
@@ -756,23 +892,43 @@ app.put('/api/admin/products/:id', requireAdminAuth, (req, res) => {
 
 app.delete('/api/admin/products/:id', requireAdminAuth, (req, res) => {
   db.prepare('DELETE FROM products WHERE id = ?').run(req.params.id);
+  logAudit('admin', 'product:deleted', 'product', req.params.id, {});
   io.emit('product:updated', { action: 'deleted', id: req.params.id });
   res.json({ ok: true });
 });
 
 app.post('/api/admin/categories', requireAdminAuth, (req, res) => {
-  const { id, title, subtitle = '', image = '/images/cat-groceries.jpg', active = true } = req.body || {};
+  const {
+    id,
+    title,
+    subtitle = '',
+    description = '',
+    icon = 'leaf',
+    parentId = '',
+    displayOrder = 0,
+    slug = '',
+    image = '/images/cat-groceries.jpg',
+    active = true,
+  } = req.body || {};
   if (!title) return res.status(400).json({ ok: false, error: 'Category title required' });
   const cid = id || title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const now = new Date().toISOString();
-  db.prepare('INSERT OR REPLACE INTO categories (id, title, subtitle, image_url, active, updated_at) VALUES (?, ?, ?, ?, ?, ?)').run(
+  db.prepare(
+    'INSERT OR REPLACE INTO categories (id, title, subtitle, description, icon, parent_id, display_order, slug, image_url, active, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
     cid,
     title,
     subtitle,
+    description,
+    icon,
+    parentId,
+    Number(displayOrder || 0),
+    slug || cid,
     image,
     active ? 1 : 0,
     now
   );
+  logAudit('admin', 'category:saved', 'category', cid, { title });
   const cat = serializeCategory(db.prepare('SELECT * FROM categories WHERE id = ?').get(cid));
   io.emit('product:updated', { action: 'category_updated', category: cat });
   res.status(201).json({ ok: true, category: cat });
@@ -780,8 +936,24 @@ app.post('/api/admin/categories', requireAdminAuth, (req, res) => {
 
 app.delete('/api/admin/categories/:id', requireAdminAuth, (req, res) => {
   db.prepare('DELETE FROM categories WHERE id = ?').run(req.params.id);
+  logAudit('admin', 'category:deleted', 'category', req.params.id, {});
   io.emit('product:updated', { action: 'category_deleted', id: req.params.id });
   res.json({ ok: true });
+});
+
+app.get('/api/apsdm/status', (_req, res) => {
+  const configured = Boolean(process.env.APSDM_API_URL && process.env.APSDM_API_KEY);
+  res.json({
+    ok: configured,
+    configured,
+    status: configured ? 'configured' : 'not_configured',
+    missing: configured ? [] : ['APSDM_API_URL', 'APSDM_API_KEY', 'APSDM_API_DOCUMENTATION'],
+  });
+});
+
+app.get('/api/admin/audit-logs', requireAdminAuth, (_req, res) => {
+  const logs = db.prepare('SELECT * FROM audit_logs ORDER BY id DESC LIMIT 100').all();
+  res.json({ ok: true, logs });
 });
 
 app.post('/api/admin/backup', requireAdminAuth, async (_req, res) => {
@@ -895,6 +1067,134 @@ app.post('/api/shiprocket/create-order', requireAdminAuth, async (req, res) => {
       );
     }
     return res.status(srRes.ok ? 200 : 400).json({ ok: srRes.ok, data: srData });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.post('/api/shiprocket/actions', requireAdminAuth, async (req, res) => {
+  try {
+    const { action, ...payload } = req.body || {};
+    if (!action) return res.status(400).json({ ok: false, error: 'action is required' });
+    const token = await getShiprocketToken();
+    const srFetch = async (srPath, opts = {}) => {
+      const r = await fetch(`https://apiv2.shiprocket.in/v1/external${srPath}`, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(opts.headers || {}) },
+      });
+      const data = await r.json().catch(() => ({}));
+      return { ok: r.ok, data };
+    };
+
+    if (action === 'pickup-locations') {
+      const out = await srFetch('/settings/company/pickup');
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    if (action === 'serviceability') {
+      const qs = new URLSearchParams({
+        pickup_postcode: String(payload.pickup_postcode || '502032'),
+        delivery_postcode: String(payload.delivery_postcode || '500001'),
+        weight: String(payload.weight || 0.5),
+        cod: String(payload.cod || 0),
+      });
+      const out = await srFetch(`/courier/serviceability/?${qs.toString()}`);
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    if (action === 'create-order') {
+      if (payload.orderId) {
+        const existing = db.prepare('SELECT shiprocket_id FROM orders WHERE id = ?').get(payload.orderId);
+        if (existing?.shiprocket_id) {
+          return res.json({ ok: true, duplicatePrevented: true, data: { shipment_id: existing.shiprocket_id } });
+        }
+      }
+      const cleanPhone = String(payload.phone || '9876543210').replace(/\D/g, '').slice(-10) || '9876543210';
+      const items = Array.isArray(payload.items) && payload.items.length
+        ? payload.items
+        : [{ name: 'Organic Produce', id: 'OB-1', qty: 1, price: payload.subTotal || 100 }];
+      const out = await srFetch('/orders/create/adhoc', {
+        method: 'POST',
+        body: JSON.stringify({
+          order_id: payload.orderId || `OB-${Date.now()}`,
+          order_date: new Date().toISOString().slice(0, 16).replace('T', ' '),
+          pickup_location: payload.pickupLocation || 'Primary',
+          billing_customer_name: payload.customerName || 'Customer',
+          billing_last_name: '',
+          billing_address: payload.address || 'Hyderabad',
+          billing_city: payload.city || 'Hyderabad',
+          billing_pincode: payload.pincode || '502032',
+          billing_state: payload.state || 'Telangana',
+          billing_country: 'India',
+          billing_email: payload.email || 'customer@organicbandi.in',
+          billing_phone: cleanPhone,
+          shipping_is_billing: true,
+          order_items: items.map((it, i) => ({
+            name: it.name || 'Organic Item',
+            sku: it.sku || it.id || `OB-${i + 1}`,
+            units: Number(it.qty || 1),
+            selling_price: Number(it.price || 100),
+          })),
+          payment_method: payload.paymentMethod === 'COD' ? 'COD' : 'Prepaid',
+          sub_total: Number(payload.subTotal || 100),
+          length: 20,
+          breadth: 15,
+          height: 10,
+          weight: Number(payload.weight || 0.5),
+        }),
+      });
+      if (out.ok && payload.orderId && out.data?.shipment_id) {
+        db.prepare('UPDATE orders SET shiprocket_id = ?, order_status = ?, shipment_status = ?, updated_at = ? WHERE id = ?').run(
+          String(out.data.shipment_id),
+          'Ready to Ship',
+          'Created',
+          new Date().toISOString(),
+          payload.orderId
+        );
+      }
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    if (action === 'assign-awb') {
+      const out = await srFetch('/courier/assign/awb', {
+        method: 'POST',
+        body: JSON.stringify({ shipment_id: payload.shipmentId, ...(payload.courierId ? { courier_id: payload.courierId } : {}) }),
+      });
+      if (out.ok && payload.orderId) {
+        const awb = out.data?.response?.data?.awb_code || '';
+        const courier = out.data?.response?.data?.courier_name || '';
+        db.prepare('UPDATE orders SET awb_code = ?, courier_name = ?, shipment_status = ?, order_status = ?, updated_at = ? WHERE id = ?').run(
+          awb, courier, 'AWB Assigned', 'Shipped', new Date().toISOString(), payload.orderId
+        );
+      }
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    if (action === 'schedule-pickup') {
+      const out = await srFetch('/courier/generate/pickup', {
+        method: 'POST',
+        body: JSON.stringify({ shipment_id: [payload.shipmentId] }),
+      });
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    if (action === 'generate-label') {
+      const out = await srFetch('/courier/generate/label', {
+        method: 'POST',
+        body: JSON.stringify({ shipment_id: [payload.shipmentId] }),
+      });
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    if (action === 'generate-manifest') {
+      const out = await srFetch('/manifests/generate', {
+        method: 'POST',
+        body: JSON.stringify({ shipment_id: [payload.shipmentId] }),
+      });
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    if (action === 'track') {
+      const srPath = payload.awbCode
+        ? `/courier/track/awb/${encodeURIComponent(payload.awbCode)}`
+        : `/courier/track/shipment/${encodeURIComponent(payload.shipmentId)}`;
+      const out = await srFetch(srPath);
+      return res.status(out.ok ? 200 : 400).json(out);
+    }
+    return res.status(400).json({ ok: false, error: `Unknown action: ${action}` });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message });
   }
