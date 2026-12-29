@@ -4676,44 +4676,68 @@ img {
     max-height: 85vh;
   }
 
-  /* Hero & Banners */
+  /* Hero & Banners (compact, balanced proportions on desktop) */
   .hero-section,
   .shop-hero,
   .categories-banner,
   .orders-banner {
-    border-radius: 20px;
-    margin-top: 16px;
-    min-height: 240px;
+    border-radius: 18px;
+    margin-top: 14px;
+    min-height: 170px;
   }
 
   .shop-hero {
-    padding: 28px 36px;
+    padding: 20px 28px;
   }
 
   .shop-hero-text h2 {
-    font-size: 32px;
+    font-size: 26px;
   }
 
   .shop-hero-img {
-    width: 220px;
-    height: 170px;
+    width: 170px;
+    height: 130px;
   }
 
   /* Grids on Tablet (768px - 1023px) */
   .products-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
+    gap: 14px;
   }
 
   .product-img-wrap {
-    height: 170px;
+    height: 155px;
   }
 
   .home-categories-grid,
   .categories-grid,
   .shop-cat-strip {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(115px, 136px));
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .shop-cat-pill {
+    padding: 6px 6px 8px;
+  }
+
+  .shop-cat-thumb {
+    width: 100%;
+    height: 58px;
+    object-fit: cover;
+  }
+
+  .shop-cat-badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+
+  .category-card-img {
+    height: 92px;
+  }
+
+  .category-card-title {
+    font-size: 11.5px;
   }
 
   /* Login centered card */
@@ -4738,22 +4762,24 @@ img {
 @media (min-width: 1024px) {
   .products-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
+    gap: 16px;
   }
 
   .product-img-wrap {
-    height: 190px;
+    height: 168px;
   }
 
   .home-categories-grid,
   .categories-grid,
   .shop-cat-strip {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 142px));
+    justify-content: center;
+    gap: 12px;
   }
 
   .hero-section {
-    min-height: 320px;
+    min-height: 260px;
+    max-height: 300px;
   }
 
   /* Two-column Desktop Product Detail Page */
@@ -4832,7 +4858,8 @@ img {
   .home-categories-grid,
   .categories-grid,
   .shop-cat-strip {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 148px));
+    justify-content: center;
+    gap: 14px;
   }
 }

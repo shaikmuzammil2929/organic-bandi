@@ -1136,6 +1136,11 @@ export default function App() {
             onAddToCart={handleAddToCart}
             onSelectProduct={handleOpenProduct}
             onBack={() => setActiveCategoryPageId(null)}
+            onOpenCategories={() => {
+              setActiveCategoryPageId(null);
+              setActiveTab('categories');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onBrowseAll={() => {
               setActiveCategoryPageId(null);
               setSelectedCategory('all');

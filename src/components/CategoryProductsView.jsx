@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Leaf, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, LayoutGrid, Leaf, ShoppingBag } from 'lucide-react';
 import ProductCard from './ProductCard';
 
 export default function CategoryProductsView({
@@ -11,6 +11,7 @@ export default function CategoryProductsView({
   onAddToCart,
   onSelectProduct,
   onBack,
+  onOpenCategories,
   onBrowseAll,
 }) {
   const [sortBy, setSortBy] = useState('popular');
@@ -26,9 +27,9 @@ export default function CategoryProductsView({
   const filtered = products
     .filter((p) => {
       if (p.active === false) return false;
-      const pCat = String(p.category || '').toLowerCase();
-      const target = String(categoryId || '').toLowerCase();
-      return pCat === target || pCat.includes(target);
+      const pCat = String(p.category || '').trim().toLowerCase();
+      const target = String(categoryId || '').trim().toLowerCase();
+      return pCat === target;
     })
     .sort((a, b) => {
       if (sortBy === 'price-asc') return Number(a.price) - Number(b.price);
@@ -38,11 +39,26 @@ export default function CategoryProductsView({
 
   return (
     <div className="cat-detail-page" style={{ paddingBottom: 24 }}>
-      <div className="subpage-top-bar">
-        <button type="button" className="subpage-back-btn" onClick={onBack} aria-label="Back">
-          <ArrowLeft size={20} />
+      <div className="subpage-top-bar" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            className="view-all-btn"
+            onClick={onBack}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: 12 }}
+          >
+            <ArrowLeft size={14} /> Go Back
+          </button>
+          <h1 style={{ margin: 0 }}>{catTitle}</h1>
+        </div>
+        <button
+          type="button"
+          className="view-all-btn"
+          onClick={onOpenCategories}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', fontSize: 12 }}
+        >
+          <LayoutGrid size={14} /> Different Category
         </button>
-        <h1>{catTitle}</h1>
       </div>
 
       {/* Category Hero Banner */}
