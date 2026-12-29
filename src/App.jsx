@@ -156,6 +156,25 @@ export default function App() {
       return [{ id: 'TKT-1042', subject: 'Delivery timing enquiry', status: 'Resolved', answer: 'Morning slot confirmed between 9 AM – 12 PM.' }];
     }
   });
+  const [coupons, setCoupons] = useState(() => {
+    try {
+      const saved = localStorage.getItem('organic_bandi_coupons');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch { /* ignore */ }
+    return AVAILABLE_COUPONS.map((c, idx) => ({
+      id: `cpn-${idx}`,
+      code: c.code,
+      discountType: 'Flat ₹',
+      discountValue: c.discount,
+      minOrder: idx === 1 ? 499 : 199,
+      expiry: '2026-12-31',
+      desc: c.desc,
+      active: true,
+    }));
+  });
   const [siteSettings, setSiteSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('organic_bandi_settings');
@@ -262,13 +281,15 @@ export default function App() {
 
   const handleRaiseTicket = (subject) => {
     const newId = `TKT-${Math.floor(1043 + Math.random() * 900)}`;
-    const next = [{ id: newId, subject, status: 'Open', answer: '' }, ...tickets];
+    const next = [{ id: newId, subject, status: 'Open', answer: '', createdAt: new Date().toISOString() }, ...tickets];
+    lastLocalMutationAtRef.current = Date.now();
     setTickets(next);
     try {
       localStorage.setItem('organic_bandi_tickets', JSON.stringify(next));
     } catch {
       // ignore
     }
+    saveServerStore({ supportTickets: next }).catch(() => {});
     return newId;
   };
 
@@ -276,12 +297,14 @@ export default function App() {
     const next = tickets.map((t) =>
       t.id === id ? { ...t, status: 'Resolved', answer } : t
     );
+    lastLocalMutationAtRef.current = Date.now();
     setTickets(next);
     try {
       localStorage.setItem('organic_bandi_tickets', JSON.stringify(next));
     } catch {
       // ignore
     }
+    saveServerStore({ supportTickets: next }).catch(() => {});
   };
 
   const handleUpdateSettings = (nextSettings) => {
@@ -754,6 +777,8 @@ export default function App() {
     const nextOrds = Array.isArray(remote.orders) ? remote.orders : null;
     const nextCusts = Array.isArray(remote.customers) ? remote.customers : null;
     const nextPays = Array.isArray(remote.payments) ? remote.payments : null;
+    const nextCoupons = Array.isArray(remote.coupons) ? remote.coupons : null;
+    const nextTickets = Array.isArray(remote.supportTickets) ? remote.supportTickets : null;
 
     if (nextProds && JSON.stringify(prevStoreRef.current.products) !== JSON.stringify(nextProds)) {
       changed = true;
@@ -775,12 +800,20 @@ export default function App() {
       changed = true;
       setPayments(nextPays);
     }
+    if (nextCoupons && JSON.stringify(prevStoreRef.current.coupons) !== JSON.stringify(nextCoupons)) {
+      changed = true;
+      setCoupons(nextCoupons);
+    }
+    if (nextTickets && JSON.stringify(prevStoreRef.current.tickets) !== JSON.stringify(nextTickets)) {
+      changed = true;
+      setTickets(nextTickets);
+    }
     if (changed) {
       skipRemoteSaveRef.current = true;
     }
   };
 
-  const prevStoreRef = useRef({ products, categories, orders, customers, payments });
+  const prevStoreRef = useRef({ products, categories, orders, customers, payments, coupons, tickets });
 
   useEffect(() => {
     try {
@@ -789,9 +822,11 @@ export default function App() {
       localStorage.setItem('organic_bandi_orders', JSON.stringify(orders));
       localStorage.setItem('organic_bandi_customers', JSON.stringify(customers));
       localStorage.setItem('organic_bandi_payments', JSON.stringify(payments));
+      localStorage.setItem('organic_bandi_coupons', JSON.stringify(coupons));
+      localStorage.setItem('organic_bandi_tickets', JSON.stringify(tickets));
       if (skipRemoteSaveRef.current) {
         skipRemoteSaveRef.current = false;
-        prevStoreRef.current = { products, categories, orders, customers, payments };
+        prevStoreRef.current = { products, categories, orders, customers, payments, coupons, tickets };
         return;
       }
       if (storeHydratedRef.current) {
@@ -801,6 +836,8 @@ export default function App() {
         if (prevStoreRef.current.orders !== orders) patch.orders = orders;
         if (prevStoreRef.current.customers !== customers) patch.customers = customers;
         if (prevStoreRef.current.payments !== payments) patch.payments = payments;
+        if (prevStoreRef.current.coupons !== coupons) patch.coupons = coupons;
+        if (prevStoreRef.current.tickets !== tickets) patch.supportTickets = tickets;
         if (Object.keys(patch).length > 0) {
           lastLocalMutationAtRef.current = Date.now();
           saveServerStore(patch).then((res) => {
@@ -810,9 +847,9 @@ export default function App() {
           });
         }
       }
-      prevStoreRef.current = { products, categories, orders, customers, payments };
+      prevStoreRef.current = { products, categories, orders, customers, payments, coupons, tickets };
     } catch { /* ignore */ }
-  }, [products, categories, orders, customers, payments]);
+  }, [products, categories, orders, customers, payments, coupons, tickets]);
 
   const syncFromEc2Backend = async () => {
     try {
@@ -980,6 +1017,8 @@ export default function App() {
           reviews={reviews}
           tickets={tickets}
           onResolveTicket={handleResolveTicket}
+          coupons={coupons}
+          onUpdateCoupons={setCoupons}
           cateringMenu={cateringMenu}
           onUpdateCateringMenu={setCateringMenu}
           cateringBookings={cateringBookings}
@@ -1033,6 +1072,7 @@ export default function App() {
             items={checkoutItems}
             addresses={addresses}
             selectedAddressId={defaultAddressId}
+            coupons={coupons}
             onSelectAddress={(id) => {
               setDefaultAddressId(id);
               const found = addresses.find((a) => a.id === id);
@@ -1659,7 +1699,7 @@ export default function App() {
 
             {modal === 'coupons' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {AVAILABLE_COUPONS.map((c) => (
+                {coupons.filter((c) => c.active !== false).map((c) => (
                   <div
                     key={c.code}
                     style={{

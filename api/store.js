@@ -76,6 +76,7 @@ export default async function handler(req, res) {
         ...(Array.isArray(body.customers) ? { customers: body.customers } : {}),
         ...(Array.isArray(body.payments) ? { payments: body.payments } : {}),
         ...(Array.isArray(body.users) ? { users: body.users } : {}),
+        ...(Array.isArray(body.coupons) ? { coupons: body.coupons } : {}),
         ...(Array.isArray(body.reviews) ? { reviews: body.reviews } : {}),
         ...(Array.isArray(body.supportTickets) ? { supportTickets: body.supportTickets } : {}),
         ...(Array.isArray(body.cateringMenu) ? { cateringMenu: body.cateringMenu } : {}),

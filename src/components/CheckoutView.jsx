@@ -32,6 +32,7 @@ export default function CheckoutView({
   items,
   addresses,
   selectedAddressId,
+  coupons = [],
   onSelectAddress,
   onUpdateQty,
   onRemoveItem,
@@ -43,26 +44,62 @@ export default function CheckoutView({
   onShowToast,
 }) {
   const [couponCodeInput, setCouponCodeInput] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(AVAILABLE_COUPONS[0]);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [selectedUpi, setSelectedUpi] = useState('cod');
   const [upiId, setUpiId] = useState('');
   const [confirmedOrder, setConfirmedOrder] = useState(null);
   const [placing, setPlacing] = useState(false);
 
+  const activeCoupons = (coupons.length ? coupons : AVAILABLE_COUPONS)
+    .filter((c) => c.active !== false)
+    .map((c) => ({
+      ...c,
+      code: String(c.code || '').trim().toUpperCase(),
+      discountType: c.discountType || 'Flat ₹',
+      discountValue: Number(c.discountValue ?? c.discount ?? 0),
+      minOrder: Number(c.minOrder ?? 0),
+    }));
+
+  const computeCouponDiscount = (coupon, orderSubtotal) => {
+    if (!coupon || orderSubtotal <= 0) return 0;
+    const minReq = Number(coupon.minOrder || 0);
+    if (orderSubtotal < minReq) return 0;
+    const val = Number(coupon.discountValue ?? coupon.discount ?? 0);
+    const raw = coupon.discountType === 'Percentage %' ? Math.round((orderSubtotal * val) / 100) : val;
+    return Math.max(0, Math.min(raw, orderSubtotal));
+  };
+
   const itemCount = items.reduce((sum, item) => sum + item.qty, 0);
   const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
   const deliveryFee = subtotal > 0 ? 40 : 0;
-  const couponDiscount = appliedCoupon ? Math.min(appliedCoupon.discount, subtotal) : 0;
+  const couponDiscount = appliedCoupon ? computeCouponDiscount(appliedCoupon, subtotal) : 0;
   const totalPayable = Math.max(0, subtotal + deliveryFee - couponDiscount);
+
+  const tryApplyCoupon = (couponObj) => {
+    if (!couponObj) return;
+    const minReq = Number(couponObj.minOrder || 0);
+    if (subtotal < minReq) {
+      onShowToast(`Minimum order ₹${minReq} required for ${couponObj.code}`);
+      return;
+    }
+    const saved = computeCouponDiscount(couponObj, subtotal);
+    setAppliedCoupon(couponObj);
+    setCouponCodeInput('');
+    onShowToast(`Coupon ${couponObj.code} applied! Saved ₹${saved}`);
+  };
 
   const handleManualCoupon = () => {
     const code = couponCodeInput.trim().toUpperCase();
-    if (!code) return;
-    const found = AVAILABLE_COUPONS.find((c) => c.code === code);
-    const chosen = found || { code, discount: 20, desc: 'Promo discount applied' };
-    setAppliedCoupon(chosen);
-    setCouponCodeInput('');
-    onShowToast(`Coupon ${chosen.code} applied! Saved ₹${chosen.discount}`);
+    if (!code) {
+      onShowToast('Please enter a coupon code');
+      return;
+    }
+    const found = activeCoupons.find((c) => c.code === code);
+    if (!found) {
+      onShowToast(`Coupon "${code}" is invalid or expired`);
+      return;
+    }
+    tryApplyCoupon(found);
   };
 
   const activeAddress =
@@ -218,9 +255,20 @@ export default function CheckoutView({
             <span className="co-cg-title">
               <BadgePercent size={17} color="#3b7a1e" /> Apply Coupon &amp; Save
             </span>
-            {appliedCoupon && (
-              <span className="co-cg-saved">
+            {appliedCoupon && couponDiscount > 0 && (
+              <span className="co-cg-saved" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 {appliedCoupon.code} &bull; -₹{couponDiscount}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppliedCoupon(null);
+                    onShowToast('Coupon removed');
+                  }}
+                  aria-label="Remove coupon"
+                  style={{ background: 'none', border: 'none', color: '#673b11', fontWeight: 900, cursor: 'pointer', padding: 0, lineHeight: 1 }}
+                >
+                  ×
+                </button>
               </span>
             )}
           </div>
@@ -240,19 +288,19 @@ export default function CheckoutView({
           </div>
 
           <div className="co-coupon-list" style={{ paddingBottom: 0 }}>
-            {AVAILABLE_COUPONS.map((c) => (
-              <button
-                key={c.code}
-                type="button"
-                className={`co-coupon-chip ${appliedCoupon?.code === c.code ? 'active' : ''}`}
-                onClick={() => {
-                  setAppliedCoupon(c);
-                  onShowToast(`Applied ${c.code} (-₹${c.discount})`);
-                }}
-              >
-                <strong>{c.code}</strong> &bull; Save ₹{c.discount}
-              </button>
-            ))}
+            {activeCoupons.map((c) => {
+              const labelSave = c.discountType === 'Percentage %' ? `${c.discountValue}% OFF` : `Save ₹${c.discountValue}`;
+              return (
+                <button
+                  key={c.code}
+                  type="button"
+                  className={`co-coupon-chip ${appliedCoupon?.code === c.code ? 'active' : ''}`}
+                  onClick={() => tryApplyCoupon(c)}
+                >
+                  <strong>{c.code}</strong> &bull; {labelSave}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

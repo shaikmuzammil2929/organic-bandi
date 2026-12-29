@@ -142,6 +142,8 @@ export default function AdminPanel({
   reviews,
   tickets,
   onResolveTicket,
+  coupons: propCoupons,
+  onUpdateCoupons,
   cateringMenu,
   onUpdateCateringMenu,
   cateringBookings,
@@ -244,8 +246,8 @@ export default function AdminPanel({
     }
   });
 
-  // Offers & Coupons dedicated state
-  const [coupons, setCoupons] = useState(() =>
+  // Offers & Coupons dedicated state (synced with App/S3 when props provided)
+  const [localCoupons, setLocalCoupons] = useState(() =>
     AVAILABLE_COUPONS.map((c, idx) => ({
       id: `cpn-${idx}`,
       code: c.code,
@@ -257,6 +259,12 @@ export default function AdminPanel({
       active: true,
     }))
   );
+  const coupons = propCoupons || localCoupons;
+  const setCoupons = (updater) => {
+    const next = typeof updater === 'function' ? updater(coupons) : updater;
+    if (onUpdateCoupons) onUpdateCoupons(next);
+    else setLocalCoupons(next);
+  };
   const [editingCouponId, setEditingCouponId] = useState(null);
   const [cpnCode, setCpnCode] = useState('');
   const [cpnType, setCpnType] = useState('Flat ₹');
