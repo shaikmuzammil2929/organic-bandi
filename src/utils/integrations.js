@@ -204,6 +204,24 @@ export const apiAdminDeleteCategory = (id) =>
     token: getAdminToken(),
   });
 
+async function shrinkDataUrlIfNeeded(dataUrl, maxDim = 960) {
+  if (!dataUrl || dataUrl.length < 450000 || typeof document === 'undefined') return dataUrl;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 // S3 Upload
 export async function uploadImageToS3(
   dataUrl,
@@ -211,11 +229,12 @@ export async function uploadImageToS3(
   folder = 'products',
   isPrivate = false
 ) {
+  const safeDataUrl = await shrinkDataUrlIfNeeded(dataUrl);
   try {
     const res = await fetch(`${API_BASE}/api/s3/upload`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dataUrl, filename, folder, isPrivate }),
+      body: JSON.stringify({ dataUrl: safeDataUrl, filename, folder, isPrivate }),
     });
     if (res.ok) {
       const json = await res.json();
@@ -224,7 +243,7 @@ export async function uploadImageToS3(
   } catch {
     /* fallback to dataUrl if offline */
   }
-  return dataUrl;
+  return safeDataUrl;
 }
 
 // Razorpay Test Checkout

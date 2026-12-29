@@ -719,21 +719,42 @@ export default function App() {
   const applyRemoteStore = (remote, { includeCatalog = true } = {}) => {
     if (!remote) return;
     if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
-    skipRemoteSaveRef.current = true;
-    if (includeCatalog && Array.isArray(remote.products) && remote.products.length) {
-      setProducts((prev) => (JSON.stringify(prev) === JSON.stringify(remote.products) ? prev : remote.products));
+
+    let changed = false;
+    const nextProds =
+      includeCatalog && Array.isArray(remote.products) && remote.products.length
+        ? remote.products
+        : null;
+    const nextCats =
+      includeCatalog && Array.isArray(remote.categories) && remote.categories.length
+        ? remote.categories
+        : null;
+    const nextOrds = Array.isArray(remote.orders) ? remote.orders : null;
+    const nextCusts = Array.isArray(remote.customers) ? remote.customers : null;
+    const nextPays = Array.isArray(remote.payments) ? remote.payments : null;
+
+    if (nextProds && JSON.stringify(prevStoreRef.current.products) !== JSON.stringify(nextProds)) {
+      changed = true;
+      setProducts(nextProds);
     }
-    if (includeCatalog && Array.isArray(remote.categories) && remote.categories.length) {
-      setCategories((prev) => (JSON.stringify(prev) === JSON.stringify(remote.categories) ? prev : remote.categories));
+    if (nextCats && JSON.stringify(prevStoreRef.current.categories) !== JSON.stringify(nextCats)) {
+      changed = true;
+      setCategories(nextCats);
     }
-    if (Array.isArray(remote.orders)) {
-      setOrders((prev) => (JSON.stringify(prev) === JSON.stringify(remote.orders) ? prev : remote.orders));
+    if (nextOrds && JSON.stringify(prevStoreRef.current.orders) !== JSON.stringify(nextOrds)) {
+      changed = true;
+      setOrders(nextOrds);
     }
-    if (Array.isArray(remote.customers)) {
-      setCustomers((prev) => (JSON.stringify(prev) === JSON.stringify(remote.customers) ? prev : remote.customers));
+    if (nextCusts && JSON.stringify(prevStoreRef.current.customers) !== JSON.stringify(nextCusts)) {
+      changed = true;
+      setCustomers(nextCusts);
     }
-    if (Array.isArray(remote.payments)) {
-      setPayments((prev) => (JSON.stringify(prev) === JSON.stringify(remote.payments) ? prev : remote.payments));
+    if (nextPays && JSON.stringify(prevStoreRef.current.payments) !== JSON.stringify(nextPays)) {
+      changed = true;
+      setPayments(nextPays);
+    }
+    if (changed) {
+      skipRemoteSaveRef.current = true;
     }
   };
 
@@ -893,18 +914,26 @@ export default function App() {
         };
       }
     } catch { /* ignore */ }
-    const pollTimer = isAdminMode
-      ? setInterval(() => {
-          if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
-          fetchServerStore().then((remote) => {
-            if (mounted && remote) applyRemoteStore(remote, { includeCatalog: false });
-          });
-        }, 10000)
-      : null;
+    const onFocusSync = () => {
+      if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
+      fetchServerStore().then((remote) => {
+        if (mounted && remote) applyRemoteStore(remote, { includeCatalog: !isAdminMode });
+      });
+    };
+    window.addEventListener('focus', onFocusSync);
+
+    const pollTimer = setInterval(() => {
+      if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
+      fetchServerStore().then((remote) => {
+        if (mounted && remote) applyRemoteStore(remote, { includeCatalog: !isAdminMode });
+      });
+    }, 10000);
+
     return () => {
       mounted = false;
       disconnectSocket();
-      if (pollTimer) clearInterval(pollTimer);
+      clearInterval(pollTimer);
+      window.removeEventListener('focus', onFocusSync);
       window.removeEventListener('storage', onStorage);
       ch?.close();
     };
