@@ -90,10 +90,7 @@ export default function App() {
   });
   const [location, setLocation] = useState(DELIVERY_LOCATIONS[0]);
   const [wishlist, setWishlist] = useState(['brown-rice', 'mixed-nuts', 'toor-dal', 'desi-ghee']);
-  const [cart, setCart] = useState([
-    { ...PRODUCTS[0], qty: 2 },
-    { ...PRODUCTS[1], qty: 1 },
-  ]);
+  const [cart, setCart] = useState([]);
   const [products, setProducts] = useState(() => {
     try {
       const saved = localStorage.getItem('organic_bandi_products');
@@ -348,6 +345,12 @@ export default function App() {
   };
 
   const handleAddToCart = (product, qty = 1) => {
+    if (!isLoggedIn) {
+      setSelectedProduct(null);
+      setActiveTab('account');
+      showToast('Please login first to use Cart');
+      return;
+    }
     setCart((prev) => {
       const existing = prev.find(
         (item) => item.id === product.id && item.weight === product.weight
@@ -367,6 +370,12 @@ export default function App() {
 
   const handleAddMultipleToCart = (entries) => {
     if (!entries.length) return;
+    if (!isLoggedIn) {
+      setSelectedProduct(null);
+      setActiveTab('account');
+      showToast('Please login first to use Cart');
+      return;
+    }
     setCart((prev) => {
       const next = [...prev];
       entries.forEach(({ product, qty }) => {
@@ -598,6 +607,12 @@ export default function App() {
   };
 
   const handleBuyNow = (product, qty = 1) => {
+    if (!isLoggedIn) {
+      setSelectedProduct(null);
+      setActiveTab('account');
+      showToast('Please login first to place an order');
+      return;
+    }
     setSelectedProduct(null);
     setCheckoutItems([{ ...product, qty }]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -939,11 +954,19 @@ export default function App() {
       <GlobalHeader
         cartCount={cartCount}
         hideActions={isShowingLogin}
+        hideCart={!isLoggedIn}
         logoSrc={siteSettings.logo}
         announcementText={siteSettings.announcementText}
         onOpenMenu={() => setModal('menu')}
         onOpenSearch={() => setModal('search')}
-        onOpenCart={() => setModal('cart')}
+        onOpenCart={() => {
+          if (!isLoggedIn) {
+            handleNavigate('account');
+            showToast('Please login first to view My Cart');
+            return;
+          }
+          setModal('cart');
+        }}
         onLogoClick={() => handleNavigate('home')}
       />
 
@@ -1149,7 +1172,7 @@ export default function App() {
       <BottomNav activeTab={activeTab} onChangeTab={handleNavigate} />
 
       {/* Hanging Floating Cart Icon */}
-      {cartCount > 0 && !checkoutItems && !isShowingLogin && (
+      {isLoggedIn && cartCount > 0 && !checkoutItems && !isShowingLogin && (
         <button
           type="button"
           className={`floating-cart-btn ${cartBump ? 'bump' : ''}`}
