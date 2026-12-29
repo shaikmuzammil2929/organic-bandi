@@ -1571,6 +1571,12 @@ img {
   }
 }
 
+.cat-detail-page {
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
 /* Modals / Drawers / Toasts */
 .modal-backdrop {
   position: fixed;
