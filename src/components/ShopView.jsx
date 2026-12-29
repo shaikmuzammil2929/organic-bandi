@@ -28,6 +28,7 @@ const SUBFILTER_THUMBS = {
 
 export default function ShopView({
   products = PRODUCTS,
+  categories = [],
   selectedCategory,
   onSelectCategory,
   wishlist,
@@ -40,7 +41,12 @@ export default function ShopView({
   const [scrollTick, setScrollTick] = useState(0);
   const productsSectionRef = useRef(null);
 
-  const activeCategoryObj = SHOP_TOP_CATEGORIES.find((c) => c.id === selectedCategory);
+  const extraCategories = categories
+    .filter((c) => c.active !== false && !SHOP_TOP_CATEGORIES.some((t) => t.id === c.id))
+    .map((c) => ({ id: c.id, label: String(c.title || c.id), image: c.image }));
+  const allShopCategories = [...SHOP_TOP_CATEGORIES, ...extraCategories];
+
+  const activeCategoryObj = allShopCategories.find((c) => c.id === selectedCategory);
   const activeCategoryName =
     !activeCategoryObj || activeCategoryObj.id === 'all'
       ? 'All'
@@ -102,7 +108,7 @@ export default function ShopView({
       </div>
 
       <div className="shop-cat-strip">
-        {SHOP_TOP_CATEGORIES.map((item) => (
+        {allShopCategories.map((item) => (
           <button
             key={item.id}
             className={`shop-cat-pill ${selectedCategory === item.id ? 'active' : ''}`}
@@ -113,7 +119,7 @@ export default function ShopView({
             }}
           >
             <img
-              src={CATEGORY_THUMBS[item.id] || '/images/cat-groceries.jpg'}
+              src={item.image || CATEGORY_THUMBS[item.id] || '/images/cat-groceries.jpg'}
               alt={item.label.replace(/\n/g, ' ')}
               className="shop-cat-thumb"
             />

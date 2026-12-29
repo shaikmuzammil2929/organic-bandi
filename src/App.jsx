@@ -713,11 +713,12 @@ export default function App() {
   const wishlistedProducts = products.filter((p) => wishlist.includes(p.id));
 
   const storeHydratedRef = useRef(false);
-
   const skipRemoteSaveRef = useRef(false);
+  const lastLocalMutationAtRef = useRef(0);
 
   const applyRemoteStore = (remote) => {
     if (!remote) return;
+    if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
     skipRemoteSaveRef.current = true;
     if (Array.isArray(remote.products) && remote.products.length) {
       setProducts((prev) => (JSON.stringify(prev) === JSON.stringify(remote.products) ? prev : remote.products));
@@ -758,6 +759,7 @@ export default function App() {
         if (prevStoreRef.current.customers !== customers) patch.customers = customers;
         if (prevStoreRef.current.payments !== payments) patch.payments = payments;
         if (Object.keys(patch).length > 0) {
+          lastLocalMutationAtRef.current = Date.now();
           saveServerStore(patch);
         }
       }
@@ -889,6 +891,7 @@ export default function App() {
     } catch { /* ignore */ }
     const pollTimer = isAdminMode
       ? setInterval(() => {
+          if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
           syncFromEc2Backend();
           fetchServerStore().then((remote) => {
             if (mounted && remote) applyRemoteStore(remote);
@@ -1069,6 +1072,7 @@ export default function App() {
             {activeTab === 'shop' && (
               <ShopView
                 products={products}
+                categories={categories}
                 selectedCategory={selectedCategory}
                 onSelectCategory={setSelectedCategory}
                 wishlist={wishlist}
