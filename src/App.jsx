@@ -716,14 +716,14 @@ export default function App() {
   const skipRemoteSaveRef = useRef(false);
   const lastLocalMutationAtRef = useRef(0);
 
-  const applyRemoteStore = (remote) => {
+  const applyRemoteStore = (remote, { includeCatalog = true } = {}) => {
     if (!remote) return;
     if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
     skipRemoteSaveRef.current = true;
-    if (Array.isArray(remote.products) && remote.products.length) {
+    if (includeCatalog && Array.isArray(remote.products) && remote.products.length) {
       setProducts((prev) => (JSON.stringify(prev) === JSON.stringify(remote.products) ? prev : remote.products));
     }
-    if (Array.isArray(remote.categories) && remote.categories.length) {
+    if (includeCatalog && Array.isArray(remote.categories) && remote.categories.length) {
       setCategories((prev) => (JSON.stringify(prev) === JSON.stringify(remote.categories) ? prev : remote.categories));
     }
     if (Array.isArray(remote.orders)) {
@@ -760,7 +760,11 @@ export default function App() {
         if (prevStoreRef.current.payments !== payments) patch.payments = payments;
         if (Object.keys(patch).length > 0) {
           lastLocalMutationAtRef.current = Date.now();
-          saveServerStore(patch);
+          saveServerStore(patch).then((res) => {
+            if (isAdminMode && res?.needsEnvVars) {
+              showToast('Set AWS S3 keys in Vercel Env Vars for cross-device sync');
+            }
+          });
         }
       }
       prevStoreRef.current = { products, categories, orders, customers, payments };
@@ -892,11 +896,10 @@ export default function App() {
     const pollTimer = isAdminMode
       ? setInterval(() => {
           if (Date.now() - lastLocalMutationAtRef.current < 15000) return;
-          syncFromEc2Backend();
           fetchServerStore().then((remote) => {
-            if (mounted && remote) applyRemoteStore(remote);
+            if (mounted && remote) applyRemoteStore(remote, { includeCatalog: false });
           });
-        }, 8000)
+        }, 10000)
       : null;
     return () => {
       mounted = false;
