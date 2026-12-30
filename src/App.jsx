@@ -64,6 +64,8 @@ import {
   DELIVERY_LOCATIONS,
   PRODUCTS,
   SAVED_ADDRESSES,
+  normalizeCategoryList,
+  normalizeProductList,
 } from './data/mockData';
 
 export default function App() {
@@ -97,7 +99,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem('organic_bandi_products');
       const parsed = saved ? JSON.parse(saved) : null;
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : PRODUCTS;
+      return Array.isArray(parsed) && parsed.length > 0 ? normalizeProductList(parsed) : PRODUCTS;
     } catch {
       return PRODUCTS;
     }
@@ -106,7 +108,7 @@ export default function App() {
     try {
       const saved = localStorage.getItem('organic_bandi_categories');
       const parsed = saved ? JSON.parse(saved) : null;
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : ALL_CATEGORIES;
+      return Array.isArray(parsed) && parsed.length > 0 ? normalizeCategoryList(parsed) : ALL_CATEGORIES;
     } catch {
       return ALL_CATEGORIES;
     }
@@ -784,11 +786,11 @@ export default function App() {
     let changed = false;
     const nextProds =
       includeCatalog && Array.isArray(remote.products) && remote.products.length
-        ? remote.products
+        ? normalizeProductList(remote.products)
         : null;
     const nextCats =
       includeCatalog && Array.isArray(remote.categories) && remote.categories.length
-        ? remote.categories
+        ? normalizeCategoryList(remote.categories)
         : null;
     const nextOrds = Array.isArray(remote.orders) ? remote.orders : null;
     const nextCusts = Array.isArray(remote.customers) ? remote.customers : null;

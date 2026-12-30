@@ -65,25 +65,13 @@ export const ALL_CATEGORIES = [
   { id: 'groceries', title: 'Organic\nGroceries', image: '/images/cat-groceries.jpg', icon: 'wheat' },
   { id: 'snacks', title: 'Organic\nSnacks', image: '/images/cat-snacks.jpg', icon: 'cookie' },
   { id: 'catering', title: 'Organic\nCatering', image: '/images/cat-catering.jpg', icon: 'utensils' },
-  { id: 'dairy', title: 'Organic\nDairy &\nPaneer', image: '/images/cat-dairy.png', icon: 'milk' },
-  { id: 'pickles', title: 'Pickles &\nChutneys', image: '/images/cat-pickles.jpg', icon: 'jar' },
-  { id: 'spices', title: 'Organic\nSpices', image: '/images/cat-spices.png', icon: 'mortar' },
-  { id: 'flours', title: 'Organic\nFlours &\nMillets', image: '/images/cat-flours.jpg', icon: 'grains' },
-  { id: 'oils', title: 'Organic\nOils &\nGhee', image: '/images/cat-oils.jpg', icon: 'droplet' },
-  { id: 'drinks', title: 'Health\nDrinks &\nMixes', image: '/images/cat-drinks.jpg', icon: 'cup' },
 ];
 
 export const SHOP_TOP_CATEGORIES = [
   { id: 'all', label: 'All', icon: 'grid' },
+  { id: 'fresh-food', label: 'Fresh Food', icon: 'bowl' },
   { id: 'groceries', label: 'Groceries', icon: 'wheat' },
   { id: 'snacks', label: 'Snacks', icon: 'cookie' },
-  { id: 'fresh-food', label: 'Fresh Food', icon: 'bowl' },
-  { id: 'dairy', label: 'Dairy &\nPaneer', icon: 'milk' },
-  { id: 'spices', label: 'Spices', icon: 'mortar' },
-  { id: 'pickles', label: 'Pickles', icon: 'jar' },
-  { id: 'flours', label: 'Flours', icon: 'grains' },
-  { id: 'oils', label: 'Oils', icon: 'droplet' },
-  { id: 'drinks', label: 'Drinks', icon: 'cup' },
   { id: 'catering', label: 'Catering', icon: 'utensils' },
 ];
 
@@ -574,6 +562,22 @@ const EXTRA_CATEGORY_PRODUCTS = [
   ['badam-saffron-mix', 'Organic Badam & Kashmiri Kesar Mix', '200 g', 280, 330, '15% OFF', 'drinks', 'All', '/images/prod-mixed-nuts.jpg'],
 ];
 
+const LEGACY_CAT_REMAP = {
+  dairy: { category: 'groceries', subcategory: 'Dairy & Paneer' },
+  spices: { category: 'groceries', subcategory: 'Spices' },
+  flours: { category: 'groceries', subcategory: 'Flours & Millets' },
+  oils: { category: 'groceries', subcategory: 'Oils & Ghee' },
+  pickles: { category: 'snacks', subcategory: 'Pickles & Chutneys' },
+  drinks: { category: 'fresh-food', subcategory: 'Health Drinks & Mixes' },
+};
+
+const SUBCAT_DEFAULT = {
+  groceries: 'Rice & Pulses',
+  snacks: 'Healthy Snacks',
+  'fresh-food': 'Fresh Meals',
+  catering: 'Catering Packages',
+};
+
 EXTRA_CATEGORY_PRODUCTS.forEach(([id, name, weight, price, mrp, discount, category, subFilter, image], idx) => {
   PRODUCTS.push({
     id,
@@ -597,6 +601,32 @@ EXTRA_CATEGORY_PRODUCTS.forEach(([id, name, weight, price, mrp, discount, catego
     popularRank: 21 + idx,
   });
 });
+
+PRODUCTS.forEach((p) => {
+  const mapped = LEGACY_CAT_REMAP[p.category];
+  if (mapped) {
+    p.subcategory = p.subcategory || mapped.subcategory;
+    p.category = mapped.category;
+  } else {
+    p.subcategory = p.subcategory || SUBCAT_DEFAULT[p.category] || 'All';
+  }
+});
+
+export function normalizeCategoryList(list = []) {
+  const legacyIds = new Set(Object.keys(LEGACY_CAT_REMAP));
+  const filtered = (Array.isArray(list) ? list : []).filter((c) => !legacyIds.has(c.id));
+  return filtered.length ? filtered : ALL_CATEGORIES;
+}
+
+export function normalizeProductList(list = []) {
+  return (Array.isArray(list) ? list : []).map((p) => {
+    const mapped = LEGACY_CAT_REMAP[p.category];
+    if (mapped) {
+      return { ...p, category: mapped.category, subcategory: p.subcategory || mapped.subcategory };
+    }
+    return { ...p, subcategory: p.subcategory || SUBCAT_DEFAULT[p.category] || 'All' };
+  });
+}
 
 export const ORDERS = [
   {

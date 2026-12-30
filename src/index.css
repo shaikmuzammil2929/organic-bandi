@@ -4712,32 +4712,35 @@ img {
   .home-categories-grid,
   .categories-grid,
   .shop-cat-strip {
-    grid-template-columns: repeat(auto-fill, minmax(115px, 136px));
+    grid-template-columns: repeat(auto-fit, minmax(105px, 132px));
     justify-content: center;
+    max-width: 720px;
+    margin-left: auto;
+    margin-right: auto;
     gap: 10px;
   }
 
   .shop-cat-pill {
-    padding: 6px 6px 8px;
+    padding: 5px 5px 7px;
   }
 
   .shop-cat-thumb {
     width: 100%;
-    height: 58px;
+    height: 52px;
     object-fit: cover;
   }
 
   .shop-cat-badge {
-    font-size: 10.5px;
-    padding: 3px 8px;
+    font-size: 10px;
+    padding: 3px 7px;
   }
 
   .category-card-img {
-    height: 92px;
+    height: 78px;
   }
 
   .category-card-title {
-    font-size: 11.5px;
+    font-size: 11px;
   }
 
   /* Login centered card */
@@ -4772,8 +4775,11 @@ img {
   .home-categories-grid,
   .categories-grid,
   .shop-cat-strip {
-    grid-template-columns: repeat(auto-fill, minmax(120px, 142px));
+    grid-template-columns: repeat(auto-fit, minmax(110px, 138px));
     justify-content: center;
+    max-width: 760px;
+    margin-left: auto;
+    margin-right: auto;
     gap: 12px;
   }
 
@@ -4858,8 +4864,11 @@ img {
   .home-categories-grid,
   .categories-grid,
   .shop-cat-strip {
-    grid-template-columns: repeat(auto-fill, minmax(124px, 148px));
+    grid-template-columns: repeat(auto-fit, minmax(115px, 144px));
     justify-content: center;
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
     gap: 14px;
   }
 }

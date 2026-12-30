@@ -15,8 +15,10 @@ export default function CategoryProductsView({
   onBrowseAll,
 }) {
   const [sortBy, setSortBy] = useState('popular');
+  const [activeSubcat, setActiveSubcat] = useState('All');
 
   useEffect(() => {
+    setActiveSubcat('All');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [categoryId]);
 
@@ -24,13 +26,26 @@ export default function CategoryProductsView({
   const catDesc = category?.description || category?.subtitle || '100% Pure, Natural & Chemical-Free Organic Range';
   const catImg = category?.image || '/images/cat-groceries.jpg';
 
-  const filtered = products
-    .filter((p) => {
-      if (p.active === false) return false;
-      const pCat = String(p.category || '').trim().toLowerCase();
-      const target = String(categoryId || '').trim().toLowerCase();
-      return pCat === target;
-    })
+  const categoryProducts = products.filter((p) => {
+    if (p.active === false) return false;
+    const pCat = String(p.category || '').trim().toLowerCase();
+    const target = String(categoryId || '').trim().toLowerCase();
+    return pCat === target;
+  });
+
+  const subCategories = [
+    'All',
+    ...Array.from(
+      new Set(
+        categoryProducts
+          .map((p) => String(p.subcategory || '').trim())
+          .filter((s) => s && s !== 'All')
+      )
+    ),
+  ];
+
+  const filtered = categoryProducts
+    .filter((p) => activeSubcat === 'All' || String(p.subcategory || '').trim() === activeSubcat)
     .sort((a, b) => {
       if (sortBy === 'price-asc') return Number(a.price) - Number(b.price);
       if (sortBy === 'price-desc') return Number(b.price) - Number(a.price);
@@ -90,6 +105,23 @@ export default function CategoryProductsView({
           <option value="price-desc">Price: High to Low</option>
         </select>
       </div>
+
+      {/* Sub-categories Filter Pills */}
+      {subCategories.length > 1 && (
+        <div className="subfilter-strip" style={{ marginBottom: 12 }}>
+          {subCategories.map((sub) => (
+            <button
+              key={sub}
+              type="button"
+              className={`subfilter-pill ${activeSubcat === sub ? 'active' : ''}`}
+              onClick={() => setActiveSubcat(sub)}
+              style={{ padding: '7px 14px' }}
+            >
+              <span>{sub}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Filtered Products Grid */}
       <div className="section-block shop-products-fade">
