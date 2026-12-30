@@ -65,12 +65,12 @@ export default function CategoriesView({ categories = ALL_CATEGORIES, onSelectCa
         </svg>
       </div>
 
-      {/* 2-Column Categories Grid */}
-      <div className="categories-grid">
+      {/* Horizontal Row Category Cards (matches image 71) */}
+      <div className="categories-row-list">
         {categories.filter((c) => c.active !== false).map((cat) => (
           <button
             key={cat.id}
-            className="category-card"
+            className="category-row-card"
             onClick={() => {
               if (cat.id === 'catering') {
                 onOpenCatering();
@@ -79,16 +79,22 @@ export default function CategoriesView({ categories = ALL_CATEGORIES, onSelectCa
               }
             }}
           >
-            <img src={cat.image} alt={cat.title.replace(/\n/g, ' ')} className="category-card-img" />
-            <div className="category-card-info">
-              <div className="category-icon-circle">
+            <img
+              src={cat.image}
+              alt={cat.title.replace(/\n/g, ' ')}
+              className="category-row-img"
+              loading="lazy"
+              decoding="async"
+            />
+            <div className="category-row-mid">
+              <span className="category-row-icon">
                 <CategoryIcon type={cat.icon} />
-              </div>
-              <div className="category-card-title">{cat.title}</div>
-              <div className="category-arrow-circle">
-                <ArrowRight size={13} strokeWidth={2.5} />
-              </div>
+              </span>
+              <span className="category-row-title">{cat.title.replace(/\n/g, ' ')}</span>
             </div>
+            <span className="category-row-arrow">
+              <ArrowRight size={15} strokeWidth={2.4} />
+            </span>
           </button>
         ))}
       </div>

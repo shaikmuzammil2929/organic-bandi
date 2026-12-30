@@ -32,6 +32,7 @@ import OrdersView from './components/OrdersView';
 import AccountView from './components/AccountView';
 import ProductDetailView from './components/ProductDetailView';
 import CategoryProductsView from './components/CategoryProductsView';
+import TrackOrderView from './components/TrackOrderView';
 import CheckoutView from './components/CheckoutView';
 import LoginView from './components/LoginView';
 import AboutView from './components/AboutView';
@@ -82,6 +83,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState(() => (resetParams.token ? 'account' : 'home'));
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [activeCategoryPageId, setActiveCategoryPageId] = useState(null);
+  const [trackingOrder, setTrackingOrder] = useState(null);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [checkoutItems, setCheckoutItems] = useState(null);
   const [isLoggedIn, setIsLoggedIn] = useState(() => {
@@ -242,8 +244,22 @@ export default function App() {
       : 'dashboard';
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => setSplashState('fading'), 1550);
-    const hideTimer = setTimeout(() => setSplashState('hidden'), 1950);
+    // Preload essential hero & category images during splash (max 1.6s)
+    const preloadUrls = [
+      '/images/hero-bg.png',
+      '/images/hero-slide-2.png',
+      '/images/hero-slide-3.png',
+      '/images/cat-fresh-food.jpg',
+      '/images/cat-groceries.jpg',
+      '/images/cat-snacks.jpg',
+      '/images/cat-catering.jpg',
+    ];
+    preloadUrls.forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+    const fadeTimer = setTimeout(() => setSplashState('fading'), 1250);
+    const hideTimer = setTimeout(() => setSplashState('hidden'), 1600);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
@@ -756,6 +772,7 @@ export default function App() {
     setSelectedProduct(null);
     setCheckoutItems(null);
     setActiveCategoryPageId(null);
+    setTrackingOrder(null);
     setActiveTab(tab);
   };
 
@@ -1131,6 +1148,11 @@ export default function App() {
             onSelectProduct={handleOpenProduct}
             onViewAll={() => handleNavigate('shop')}
           />
+        ) : trackingOrder ? (
+          <TrackOrderView
+            order={orders.find((o) => o.id === trackingOrder.id) || trackingOrder}
+            onBack={() => setTrackingOrder(null)}
+          />
         ) : activeCategoryPageId ? (
           <CategoryProductsView
             category={categories.find((c) => c.id === activeCategoryPageId)}
@@ -1223,7 +1245,14 @@ export default function App() {
 
             {activeTab === 'orders' && (
               isLoggedIn ? (
-                <OrdersView orders={orders} onOrderAction={handleOrderAction} />
+                <OrdersView
+                  orders={orders}
+                  onOrderAction={handleOrderAction}
+                  onTrackOrder={(ord) => {
+                    setTrackingOrder(ord);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                />
               ) : (
                 <LoginView
                   onLogin={handleLogin}

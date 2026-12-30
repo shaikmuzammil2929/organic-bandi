@@ -681,10 +681,9 @@ export const ORDERS = [
 ];
 
 export const ACCOUNT_STATS = [
-  { id: 'orders', value: '12', label: 'Total Orders', bg: '#FFF3E4', iconColor: '#8A3B12', icon: 'box' },
-  { id: 'wishlist', value: '4', label: 'Wishlist', bg: '#ECF6E2', iconColor: '#2E6B1E', icon: 'heart' },
-  { id: 'coupons', value: '3', label: 'My Coupons', bg: '#ECF6E2', iconColor: '#2E6B1E', icon: 'percent' },
-  { id: 'rewards', value: '250', label: 'Reward Points', bg: '#FFF3DC', iconColor: '#D98218', icon: 'coin' },
+  { id: 'orders', value: '12', label: 'Total Orders', bg: '#FFF8E1', iconColor: '#795548', icon: 'box' },
+  { id: 'wishlist', value: '4', label: 'Wishlist', bg: '#FFF3CD', iconColor: '#795548', icon: 'heart' },
+  { id: 'coupons', value: '3', label: 'My Coupons', bg: '#FFF8E1', iconColor: '#795548', icon: 'percent' },
 ];
 
 export const ACCOUNT_MENU = [
@@ -692,10 +691,7 @@ export const ACCOUNT_MENU = [
   { id: 'addresses', title: 'Saved Addresses', subtitle: 'Manage your delivery addresses', icon: 'pin', danger: false },
   { id: 'wishlist', title: 'Wishlist', subtitle: 'Your saved favourite products', icon: 'heart', danger: false },
   { id: 'coupons', title: 'My Coupons', subtitle: 'View and apply available offers', icon: 'coupon', danger: false },
-  { id: 'rewards', title: 'Reward Points', subtitle: 'Your earned points and rewards', icon: 'coins', danger: false },
   { id: 'support', title: 'Help & Support', subtitle: 'Get assistance for your orders', icon: 'headphones', danger: false },
-  { id: 'terms', title: 'Terms & Conditions', subtitle: '', icon: 'file', danger: false },
-  { id: 'privacy', title: 'Privacy Policy', subtitle: '', icon: 'shield', danger: false },
   { id: 'logout', title: 'Logout', subtitle: '', icon: 'logout', danger: true },
 ];
 

@@ -13,7 +13,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <path
             d="M0,14 C48,2 96,22 150,14 C196,7 220,19 240,19 C260,19 284,7 330,14 C384,22 432,2 480,14"
             fill="none"
-            stroke="#3B7A1E"
+            stroke="#795548"
             strokeWidth="2.2"
           />
         </svg>
@@ -28,8 +28,8 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <Home
             size={21}
             strokeWidth={activeTab === 'home' ? 2.2 : 1.9}
-            fill={activeTab === 'home' ? '#3B7A1E' : 'none'}
-            color={activeTab === 'home' ? '#3B7A1E' : '#1C2418'}
+            fill={activeTab === 'home' ? '#795548' : 'none'}
+            color={activeTab === 'home' ? '#795548' : '#4e2609'}
           />
           <span>Home</span>
         </button>
@@ -42,7 +42,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <LayoutGrid
             size={21}
             strokeWidth={activeTab === 'categories' ? 2.2 : 1.9}
-            color={activeTab === 'categories' ? '#3B7A1E' : '#1C2418'}
+            color={activeTab === 'categories' ? '#795548' : '#4e2609'}
           />
           <span>Categories</span>
         </button>
@@ -69,7 +69,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <Box
             size={21}
             strokeWidth={activeTab === 'orders' ? 2.2 : 1.9}
-            color={activeTab === 'orders' ? '#3B7A1E' : '#1C2418'}
+            color={activeTab === 'orders' ? '#795548' : '#4e2609'}
           />
           <span>My Orders</span>
         </button>
@@ -82,7 +82,7 @@ export default function BottomNav({ activeTab, onChangeTab }) {
           <User
             size={21}
             strokeWidth={activeTab === 'account' ? 2.2 : 1.9}
-            color={activeTab === 'account' ? '#3B7A1E' : '#1C2418'}
+            color={activeTab === 'account' ? '#795548' : '#4e2609'}
           />
           <span>Account</span>
         </button>

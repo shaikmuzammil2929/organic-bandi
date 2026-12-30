@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, LayoutGrid, Leaf, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, LayoutGrid, Search, ShoppingBag, X } from 'lucide-react';
 import ProductCard from './ProductCard';
 
 export default function CategoryProductsView({
@@ -14,11 +14,12 @@ export default function CategoryProductsView({
   onOpenCategories,
   onBrowseAll,
 }) {
-  const [sortBy, setSortBy] = useState('popular');
   const [activeSubcat, setActiveSubcat] = useState('All');
+  const [catQuery, setCatQuery] = useState('');
 
   useEffect(() => {
     setActiveSubcat('All');
+    setCatQuery('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [categoryId]);
 
@@ -44,13 +45,17 @@ export default function CategoryProductsView({
     ),
   ];
 
-  const filtered = categoryProducts
-    .filter((p) => activeSubcat === 'All' || String(p.subcategory || '').trim() === activeSubcat)
-    .sort((a, b) => {
-      if (sortBy === 'price-asc') return Number(a.price) - Number(b.price);
-      if (sortBy === 'price-desc') return Number(b.price) - Number(a.price);
-      return Number(a.popularRank ?? 99) - Number(b.popularRank ?? 99);
-    });
+  const qLower = catQuery.trim().toLowerCase();
+  const filtered = categoryProducts.filter((p) => {
+    const subOk = activeSubcat === 'All' || String(p.subcategory || '').trim() === activeSubcat;
+    if (!subOk) return false;
+    if (!qLower) return true;
+    return (
+      String(p.name || '').toLowerCase().includes(qLower) ||
+      String(p.subcategory || '').toLowerCase().includes(qLower) ||
+      String(p.description || '').toLowerCase().includes(qLower)
+    );
+  });
 
   return (
     <div className="cat-detail-page" style={{ paddingBottom: 24 }}>
@@ -76,6 +81,23 @@ export default function CategoryProductsView({
         </button>
       </div>
 
+      {/* Category Search Box (searches ONLY within this category) */}
+      <div className="cat-search-bar">
+        <Search size={16} color="#795548" />
+        <input
+          type="text"
+          value={catQuery}
+          onChange={(e) => setCatQuery(e.target.value)}
+          placeholder={`Search in ${catTitle}...`}
+          aria-label={`Search in ${catTitle}`}
+        />
+        {catQuery && (
+          <button type="button" onClick={() => setCatQuery('')} aria-label="Clear search">
+            <X size={15} color="#795548" />
+          </button>
+        )}
+      </div>
+
       {/* Category Hero Banner */}
       <div className="shop-hero" style={{ marginBottom: 14 }}>
         <div className="shop-hero-text">
@@ -86,24 +108,6 @@ export default function CategoryProductsView({
           <p>{catDesc}</p>
         </div>
         <img src={catImg} alt={catTitle} className="shop-hero-img" />
-      </div>
-
-      {/* Heading + Sort */}
-      <div className="shop-products-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Leaf size={16} color="#3b7a1e" fill="#74c328" />
-          <h2>{catTitle} Products</h2>
-        </div>
-        <select
-          className="shop-sort-select"
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          aria-label="Sort category products"
-        >
-          <option value="popular">Sort By: Popular</option>
-          <option value="price-asc">Price: Low to High</option>
-          <option value="price-desc">Price: High to Low</option>
-        </select>
       </div>
 
       {/* Sub-categories Filter Pills */}
@@ -126,20 +130,22 @@ export default function CategoryProductsView({
       {/* Filtered Products Grid */}
       <div className="section-block shop-products-fade">
         {filtered.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '32px 16px', background: '#fff', borderRadius: 16, border: '1px solid #e4ebd8' }}>
-            <ShoppingBag size={36} color="#74c328" style={{ marginBottom: 8 }} />
-            <div style={{ fontSize: 15, fontWeight: 700, color: '#2b4719', marginBottom: 4 }}>
-              No products in {catTitle} yet
+          <div style={{ textAlign: 'center', padding: '32px 16px', background: '#fff', borderRadius: 16, border: '1px solid #eadfb8' }}>
+            <ShoppingBag size={36} color="#795548" style={{ marginBottom: 8 }} />
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#5d4037', marginBottom: 4 }}>
+              No products found
             </div>
-            <p style={{ fontSize: 12.5, color: '#5c6653', marginBottom: 14 }}>
-              Products added to this category in Admin Panel will appear here immediately.
+            <p style={{ fontSize: 12.5, color: '#795548', marginBottom: 14 }}>
+              {catQuery
+                ? `No products matching "${catQuery}" in ${catTitle}.`
+                : `No products in ${catTitle} yet.`}
             </p>
-            <button type="button" className="view-all-btn" onClick={onBrowseAll}>
-              Browse All Products
+            <button type="button" className="view-all-btn" onClick={() => (catQuery ? setCatQuery('') : onBrowseAll())}>
+              {catQuery ? 'Clear Search' : 'Browse All Products'}
             </button>
           </div>
         ) : (
-          <div className="products-grid">
+          <div className="product-grid">
             {filtered.map((product) => (
               <ProductCard
                 key={product.id}

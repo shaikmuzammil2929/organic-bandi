@@ -16,7 +16,7 @@ export default function ProductCard({
     >
       <div className="product-card-top">
         <span className="organic-badge">
-          <Leaf size={10} fill="#3b7a1e" color="#3b7a1e" />
+          <Leaf size={10} fill="#795548" color="#795548" />
           Organic
         </span>
         <button
@@ -37,7 +37,7 @@ export default function ProductCard({
       </div>
 
       <div className="product-img-box">
-        <img src={product.image} alt={product.name} className="product-img" loading="lazy" />
+        <img src={product.image} alt={product.name} className="product-img" loading="lazy" decoding="async" />
       </div>
 
       <div className="product-name">{product.name}</div>

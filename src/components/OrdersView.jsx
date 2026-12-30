@@ -20,7 +20,7 @@ const ORDER_TABS = [
   { id: 'Cancelled', label: 'Cancelled', icon: XCircle },
 ];
 
-export default function OrdersView({ orders, onOrderAction }) {
+export default function OrdersView({ orders, onOrderAction, onTrackOrder }) {
   const [activeStatus, setActiveStatus] = useState('All');
 
   const visibleOrders = orders.filter((order) => {
@@ -155,14 +155,24 @@ export default function OrdersView({ orders, onOrderAction }) {
 
             <div className="order-right">
               {renderStatusPill(order.status)}
-              <ChevronRight size={16} color="#7d776d" />
-              <button
-                className="order-action-btn"
-                onClick={() => onOrderAction(order)}
-              >
-                {renderActionIcon(order.actionIcon)}
-                {order.actionLabel}
-              </button>
+              <ChevronRight size={16} color="#795548" />
+              {!['Delivered', 'Cancelled', 'Returned', 'Refunded'].includes(order.status) ? (
+                <button
+                  className="order-action-btn"
+                  onClick={() => (onTrackOrder ? onTrackOrder(order) : onOrderAction(order))}
+                >
+                  <Truck size={12} />
+                  Track Order
+                </button>
+              ) : (
+                <button
+                  className="order-action-btn"
+                  onClick={() => onOrderAction(order)}
+                >
+                  {renderActionIcon(order.actionIcon)}
+                  {order.actionLabel}
+                </button>
+              )}
             </div>
           </div>
         ))}

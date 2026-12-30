@@ -315,7 +315,7 @@ export default function HomeView({
       {/* 7. Purity First – Quality Promise */}
       <section className="purity-section">
         <div className="purity-badge">
-          <Leaf size={12} fill="#3b7a1e" color="#3b7a1e" /> Purity First &bull; Quality Always
+          <Leaf size={12} fill="#795548" color="#795548" /> Purity First &bull; Quality Always
         </div>
         <h2 className="purity-title">Traditional Indian Purity in Every Kitchen</h2>
         <p className="purity-desc">

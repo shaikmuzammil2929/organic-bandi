@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Leaf } from 'lucide-react';
+import { Leaf, Search, X } from 'lucide-react';
 import { PRODUCTS, SHOP_SUB_FILTERS, SHOP_TOP_CATEGORIES } from '../data/mockData';
 import ProductCard from './ProductCard';
 
@@ -37,7 +37,7 @@ export default function ShopView({
   onSelectProduct,
 }) {
   const [subFilter, setSubFilter] = useState('All');
-  const [sortBy, setSortBy] = useState('popular');
+  const [shopQuery, setShopQuery] = useState('');
   const [scrollTick, setScrollTick] = useState(0);
   const productsSectionRef = useRef(null);
 
@@ -69,6 +69,7 @@ export default function ShopView({
     }
   }, [selectedCategory, scrollTick]);
 
+  const qLower = shopQuery.trim().toLowerCase();
   const filtered = products.filter((p) => {
     if (p.active === false) return false;
     const pCat = (p.category || '').toLowerCase();
@@ -77,11 +78,8 @@ export default function ShopView({
       pCat === selectedCategory ||
       pCat.includes(selectedCategory);
     const subMatch = subFilter === 'All' || !p.subFilter || p.subFilter === subFilter;
-    return catMatch && subMatch;
-  }).sort((a, b) => {
-    if (sortBy === 'price-asc') return a.price - b.price;
-    if (sortBy === 'price-desc') return b.price - a.price;
-    return (a.popularRank ?? 0) - (b.popularRank ?? 0);
+    const qMatch = !qLower || String(p.name || '').toLowerCase().includes(qLower) || String(p.subcategory || '').toLowerCase().includes(qLower);
+    return catMatch && subMatch && qMatch;
   });
 
   return (
@@ -101,9 +99,9 @@ export default function ShopView({
       {/* Shop by Categories (4-col centered brown-pill cards) */}
       <div className="shop-by-cat-heading">
         <span className="shop-by-cat-line" />
-        <Leaf size={14} color="#3b7a1e" fill="#67b32e" />
+        <Leaf size={14} color="#795548" fill="#ffd54f" />
         <h2>Shop by Categories</h2>
-        <Leaf size={14} color="#3b7a1e" fill="#67b32e" />
+        <Leaf size={14} color="#795548" fill="#ffd54f" />
         <span className="shop-by-cat-line" />
       </div>
 
@@ -125,31 +123,33 @@ export default function ShopView({
             />
             <span className="shop-cat-badge">{item.label.replace(/\n/g, ' ')}</span>
             <span className="shop-cat-leaf" aria-hidden="true">
-              <Leaf size={10} color="#3b7a1e" fill="#74c328" />
+              <Leaf size={10} color="#795548" fill="#ffd54f" />
             </span>
           </button>
         ))}
       </div>
 
-      {/* Shop Products Header + Sort */}
+      {/* Shop Products Header + Category Search */}
       <div
         ref={productsSectionRef}
         className="shop-controls-row"
         style={{ scrollMarginTop: 94 }}
       >
         <h2 className="section-title">{sectionHeading}</h2>
-        <div className="sort-select-wrap">
-          <span>Sort By:</span>
-          <select
-            className="sort-select"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            aria-label="Sort products"
-          >
-            <option value="popular">Popular</option>
-            <option value="price-asc">Price: Low to High</option>
-            <option value="price-desc">Price: High to Low</option>
-          </select>
+        <div className="cat-search-bar" style={{ margin: 0, maxWidth: 280 }}>
+          <Search size={15} color="#795548" />
+          <input
+            type="text"
+            value={shopQuery}
+            onChange={(e) => setShopQuery(e.target.value)}
+            placeholder={`Search in ${activeCategoryName}...`}
+            aria-label={`Search in ${activeCategoryName}`}
+          />
+          {shopQuery && (
+            <button type="button" onClick={() => setShopQuery('')} aria-label="Clear search">
+              <X size={14} color="#795548" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -181,7 +181,7 @@ export default function ShopView({
           <div style={{ textAlign: 'center', padding: '28px 12px', color: '#66635c', fontSize: 13 }}>
             No products found in this filter.{' '}
             <button
-              style={{ color: '#3b7a1e', fontWeight: 700, textDecoration: 'underline' }}
+              style={{ color: '#795548', fontWeight: 700, textDecoration: 'underline' }}
               onClick={() => {
                 onSelectCategory('all');
                 setSubFilter('All');

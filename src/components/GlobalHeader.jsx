@@ -64,7 +64,7 @@ export default function GlobalHeader({
             onClick={onOpenLocation}
             title="Change delivery location"
           >
-            <MapPin size={17} color="#2f6915" />
+            <MapPin size={17} color="#795548" />
             <span className="gh-loc-text">
               <small>Deliver to</small>
               <strong>{location} <ChevronDown size={13} style={{ verticalAlign: 'middle' }} /></strong>
@@ -166,7 +166,7 @@ export default function GlobalHeader({
           <path
             d="M0,12 C30,20 75,5 130,14 C195,24 250,10 320,15 C385,20 435,2 480,11"
             fill="none"
-            stroke="#3B7A1E"
+            stroke="#795548"
             strokeWidth="2"
           />
         </svg>
