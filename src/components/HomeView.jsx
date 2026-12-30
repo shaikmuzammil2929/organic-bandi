@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   Leaf,
   ShieldCheck,
   Truck,
@@ -42,6 +44,45 @@ export default function HomeView({
   const [reviewerName, setReviewerName] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewText, setReviewText] = useState('');
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+
+  const heroSlides = [
+    {
+      titleGreen: siteSettings?.heroTitleGreen || '100% Organic',
+      titleBrown: siteSettings?.heroTitleBrown || 'Food & Groceries',
+      subtitle: siteSettings?.heroSubtitle || 'Fresh • Natural • Healthy',
+      image: siteSettings?.heroImage || '/images/hero-bg.png',
+      cta: 'Shop Now',
+      onClick: () => onNavigate('shop'),
+    },
+    {
+      titleGreen: 'Pure A2 Ghee &',
+      titleBrown: 'Wood-Pressed Oils',
+      subtitle: 'Traditional Bilona • Chemical Free • Farm Direct',
+      image: '/images/cat-oils.jpg',
+      cta: 'Explore Groceries',
+      onClick: () => onSelectCategory('groceries'),
+    },
+    {
+      titleGreen: 'Fresh Homestyle',
+      titleBrown: 'Organic Meals & Snacks',
+      subtitle: 'Veg Thali • Millet Dal Khichdi • Homemade Pickles',
+      image: '/images/cat-fresh-food.jpg',
+      cta: 'Order Fresh Food',
+      onClick: () => onSelectCategory('fresh-food'),
+    },
+  ];
+
+  useEffect(() => {
+    if (heroPaused) return undefined;
+    const t = setInterval(() => {
+      setHeroIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [heroPaused, heroSlides.length]);
+
+  const activeHero = heroSlides[heroIdx] || heroSlides[0];
 
   useEffect(() => {
     const el = revListRef.current;
@@ -81,24 +122,49 @@ export default function HomeView({
 
   return (
     <div className="home-page">
-      {/* 2. Hero Banner */}
+      {/* 2. Hero Banner (Dynamic Slider) */}
       <section
         className="hero-banner"
-        style={{ backgroundImage: `url('${siteSettings?.heroImage || '/images/hero-bg.png'}')` }}
+        style={{ backgroundImage: `url('${activeHero.image}')` }}
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
       >
-        <div className="hero-content">
-          <div className="hero-title-green">{siteSettings?.heroTitleGreen || '100% Organic'}</div>
-          <div className="hero-title-brown">{siteSettings?.heroTitleBrown || 'Food & Groceries'}</div>
-          <p className="hero-subtitle">{siteSettings?.heroSubtitle || 'Fresh • Natural • Healthy'}</p>
-          <button className="hero-cta" onClick={() => onNavigate('shop')}>
-            Shop Now <ArrowRight size={14} />
+        <div className="hero-content" key={heroIdx}>
+          <div className="hero-title-green">{activeHero.titleGreen}</div>
+          <div className="hero-title-brown">{activeHero.titleBrown}</div>
+          <p className="hero-subtitle">{activeHero.subtitle}</p>
+          <button className="hero-cta" onClick={activeHero.onClick}>
+            {activeHero.cta} <ArrowRight size={14} />
           </button>
         </div>
 
-        <div className="hero-dots" aria-hidden="true">
-          <span className="hero-dot active" />
-          <span className="hero-dot" />
-          <span className="hero-dot" />
+        <button
+          type="button"
+          className="hero-arrow prev"
+          onClick={() => setHeroIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)}
+          aria-label="Previous slide"
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <button
+          type="button"
+          className="hero-arrow next"
+          onClick={() => setHeroIdx((prev) => (prev + 1) % heroSlides.length)}
+          aria-label="Next slide"
+        >
+          <ChevronRight size={18} />
+        </button>
+
+        <div className="hero-dots">
+          {heroSlides.map((s, idx) => (
+            <button
+              key={idx}
+              type="button"
+              className={`hero-dot ${heroIdx === idx ? 'active' : ''}`}
+              onClick={() => setHeroIdx(idx)}
+              aria-label={`Go to slide ${idx + 1}: ${s.titleGreen}`}
+            />
+          ))}
         </div>
       </section>
 
