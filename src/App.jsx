@@ -1068,11 +1068,14 @@ export default function App() {
       <GlobalHeader
         cartCount={cartCount}
         activeTab={activeTab}
+        location={location}
+        isLoggedIn={isLoggedIn}
         hideActions={isShowingLogin}
         hideCart={!isLoggedIn}
         logoSrc={siteSettings.logo}
         announcementText={siteSettings.announcementText}
         onNavigate={handleNavigate}
+        onOpenLocation={() => setModal('location')}
         onOpenMenu={() => setModal('menu')}
         onOpenSearch={() => setModal('search')}
         onOpenCart={() => {

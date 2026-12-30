@@ -1,13 +1,16 @@
-import { Menu, Search, ShoppingCart } from 'lucide-react';
+import { Menu, Search, ShoppingCart, MapPin, ChevronDown, Bell, User } from 'lucide-react';
 
 export default function GlobalHeader({
   cartCount = 0,
   activeTab = 'home',
+  location = 'Tellapur, Hyderabad – 502032',
+  isLoggedIn = false,
   hideActions = false,
   hideCart = false,
   logoSrc,
   announcementText,
   onNavigate,
+  onOpenLocation,
   onOpenMenu,
   onOpenSearch,
   onOpenCart,
@@ -54,38 +57,61 @@ export default function GlobalHeader({
           </button>
         </div>
 
-        {!hideActions && onNavigate && (
-          <nav className="gh-desktop-nav" aria-label="Desktop Navigation">
-            {[
-              { id: 'home', label: 'Home' },
-              { id: 'categories', label: 'Categories' },
-              { id: 'shop', label: 'Shop' },
-              { id: 'catering', label: 'Catering' },
-              { id: 'orders', label: 'My Orders' },
-              { id: 'support', label: 'Support' },
-              { id: 'account', label: 'Account' },
-            ].map((nav) => (
-              <button
-                key={nav.id}
-                type="button"
-                className={`gh-nav-link ${activeTab === nav.id ? 'active' : ''}`}
-                onClick={() => onNavigate(nav.id)}
-              >
-                {nav.label}
-              </button>
-            ))}
-          </nav>
+        {!hideActions && (
+          <button
+            type="button"
+            className="gh-desktop-loc"
+            onClick={onOpenLocation}
+            title="Change delivery location"
+          >
+            <MapPin size={17} color="#2f6915" />
+            <span className="gh-loc-text">
+              <small>Deliver to</small>
+              <strong>{location} <ChevronDown size={13} style={{ verticalAlign: 'middle' }} /></strong>
+            </span>
+          </button>
+        )}
+
+        {!hideActions && (
+          <button
+            type="button"
+            className="gh-desktop-search"
+            onClick={onOpenSearch}
+            aria-label="Search for organic products"
+          >
+            <Search size={17} color="#6b7462" />
+            <span>Search for organic products</span>
+          </button>
         )}
 
         {!hideActions && (
           <div className="global-header-right">
             <button
               type="button"
-              className="gh-icon-btn"
+              className="gh-icon-btn gh-mobile-search-btn"
               onClick={onOpenSearch}
               aria-label="Search products"
             >
               <Search size={23} strokeWidth={2.2} color="#321900" />
+            </button>
+
+            <button
+              type="button"
+              className="gh-icon-btn gh-desktop-bell"
+              onClick={() => onNavigate?.('orders')}
+              aria-label="Order notifications"
+            >
+              <Bell size={20} strokeWidth={2} color="#321900" />
+              <span className="gh-bell-dot" />
+            </button>
+
+            <button
+              type="button"
+              className={`gh-desktop-account ${activeTab === 'account' ? 'active' : ''}`}
+              onClick={() => onNavigate?.('account')}
+            >
+              <User size={17} />
+              <span>{isLoggedIn ? 'Account' : 'Login'}</span>
             </button>
 
             {!hideCart && (
@@ -102,6 +128,29 @@ export default function GlobalHeader({
           </div>
         )}
       </div>
+
+      {/* Desktop Secondary Horizontal Menu Bar (matches reference desktop screenshots) */}
+      {!hideActions && onNavigate && (
+        <nav className="gh-desktop-subnav" aria-label="Desktop Navigation">
+          {[
+            { id: 'home', label: 'Home' },
+            { id: 'categories', label: 'Categories', hasChevron: true },
+            { id: 'shop', label: 'Shop' },
+            { id: 'catering', label: 'Catering' },
+            { id: 'orders', label: 'My Orders' },
+          ].map((nav) => (
+            <button
+              key={nav.id}
+              type="button"
+              className={`gh-subnav-link ${activeTab === nav.id ? 'active' : ''}`}
+              onClick={() => onNavigate(nav.id)}
+            >
+              <span>{nav.label}</span>
+              {nav.hasChevron && <ChevronDown size={14} />}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {/* Smooth #FFFA9C organic wave */}
       <div className="gh-wave-wrap" aria-hidden="true">

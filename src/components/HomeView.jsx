@@ -158,7 +158,7 @@ export default function HomeView({
       <section className="section-block">
         <div className="section-header">
           <h2 className="section-title">Pure Oils, Ghee &amp; Bottles</h2>
-          <button className="view-all-btn" onClick={() => onSelectCategory('oils')}>
+          <button className="view-all-btn" onClick={() => onSelectCategory('groceries')}>
             View All <ArrowRight size={14} />
           </button>
         </div>
