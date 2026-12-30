@@ -1575,6 +1575,10 @@ img {
   }
 }
 
+.splash-desktop-img {
+  display: none;
+}
+
 .gh-desktop-nav,
 .gh-desktop-loc,
 .gh-desktop-search,
@@ -4790,13 +4794,27 @@ img {
     transition: background-image 0.45s ease;
   }
 
+  .splash-screen {
+    padding: 0;
+  }
+
+  .splash-inner {
+    display: none;
+  }
+
+  .splash-desktop-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
   .hero-banner::before {
     background: linear-gradient(
       90deg,
-      rgba(252, 250, 224, 0.88) 0%,
-      rgba(244, 250, 222, 0.58) 42%,
-      rgba(255, 255, 255, 0.08) 72%,
-      rgba(255, 255, 255, 0) 100%
+      rgba(255, 253, 236, 0.52) 0%,
+      rgba(255, 253, 236, 0.22) 45%,
+      rgba(255, 255, 255, 0) 75%
     );
   }
 
