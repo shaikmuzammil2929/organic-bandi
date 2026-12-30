@@ -4795,6 +4795,13 @@ img {
   }
 
   .splash-screen {
+    left: 0;
+    right: 0;
+    transform: none;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh;
     padding: 0;
   }
 
@@ -4807,6 +4814,7 @@ img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
   }
 
   .hero-banner::before {
