@@ -669,6 +669,7 @@ export default function App() {
   const handleOpenProduct = (product) => {
     setCheckoutItems(null);
     setSelectedProduct(product);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBuyNow = (product, qty = 1) => {

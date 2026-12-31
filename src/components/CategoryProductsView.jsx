@@ -153,7 +153,7 @@ export default function CategoryProductsView({
                 isWishlisted={wishlist.includes(product.id)}
                 onToggleWishlist={onToggleWishlist}
                 onAddToCart={onAddToCart}
-                onSelect={onSelectProduct}
+                onSelectProduct={onSelectProduct}
               />
             ))}
           </div>

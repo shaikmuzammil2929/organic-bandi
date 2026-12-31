@@ -6,11 +6,22 @@ export default function ProductCard({
   onToggleWishlist,
   onAddToCart,
   onSelectProduct,
+  onSelect,
 }) {
+  const handleOpen = () => {
+    const fn = onSelectProduct || onSelect;
+    if (fn) fn(product);
+  };
   return (
     <div
       className="product-card"
-      onClick={() => onSelectProduct && onSelectProduct(product)}
+      onClick={handleOpen}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleOpen();
+        }
+      }}
       role="button"
       tabIndex={0}
     >
