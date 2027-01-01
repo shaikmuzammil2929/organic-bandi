@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   X,
   Check,
+  Search,
   Trash2,
   MapPin,
   ChevronDown,
