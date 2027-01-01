@@ -1090,6 +1090,7 @@ export default function App() {
         isLoggedIn={isLoggedIn}
         hideActions={isShowingLogin}
         hideCart={!isLoggedIn}
+        hideSearch={activeTab === 'categories' && !activeCategoryPageId && !selectedProduct && !trackingOrder}
         logoSrc={siteSettings.logo}
         announcementText={siteSettings.announcementText}
         onNavigate={handleNavigate}
@@ -1181,7 +1182,19 @@ export default function App() {
               <button className="location-bar" onClick={() => setModal('location')}>
                 <MapPin size={15} color="#795548" fill="#795548" stroke="#ffffff" strokeWidth={1.6} />
                 <span>Deliver to {location}</span>
-                <ChevronDown size={14} color="#3d3830" />
+                <ChevronDown size={14} color="#5d4037" />
+              </button>
+            )}
+
+            {activeTab === 'home' && (
+              <button
+                type="button"
+                className="mobile-home-search-bar"
+                onClick={() => setModal('search')}
+                aria-label="Search for organic products"
+              >
+                <Search size={16} color="#795548" />
+                <span>Search for organic products...</span>
               </button>
             )}
 

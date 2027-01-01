@@ -7,6 +7,7 @@ export default function GlobalHeader({
   isLoggedIn = false,
   hideActions = false,
   hideCart = false,
+  hideSearch = false,
   logoSrc,
   announcementText,
   onNavigate,
@@ -37,7 +38,7 @@ export default function GlobalHeader({
             onClick={onOpenMenu}
             aria-label="Open navigation menu"
           >
-            <Menu size={25} strokeWidth={2.3} color="#321900" />
+            <Menu size={25} strokeWidth={2.3} color="#5d4037" />
           </button>
 
           <button
@@ -72,28 +73,30 @@ export default function GlobalHeader({
           </button>
         )}
 
-        {!hideActions && (
+        {!hideActions && !hideSearch && (
           <button
             type="button"
             className="gh-desktop-search"
             onClick={onOpenSearch}
             aria-label="Search for organic products"
           >
-            <Search size={17} color="#6b7462" />
+            <Search size={17} color="#795548" />
             <span>Search for organic products</span>
           </button>
         )}
 
         {!hideActions && (
           <div className="global-header-right">
-            <button
-              type="button"
-              className="gh-icon-btn gh-mobile-search-btn"
-              onClick={onOpenSearch}
-              aria-label="Search products"
-            >
-              <Search size={23} strokeWidth={2.2} color="#321900" />
-            </button>
+            {!hideSearch && (
+              <button
+                type="button"
+                className="gh-icon-btn gh-mobile-search-btn"
+                onClick={onOpenSearch}
+                aria-label="Search products"
+              >
+                <Search size={23} strokeWidth={2.2} color="#5d4037" />
+              </button>
+            )}
 
             <button
               type="button"
@@ -101,7 +104,7 @@ export default function GlobalHeader({
               onClick={() => onNavigate?.('orders')}
               aria-label="Order notifications"
             >
-              <Bell size={20} strokeWidth={2} color="#321900" />
+              <Bell size={20} strokeWidth={2} color="#5d4037" />
               <span className="gh-bell-dot" />
             </button>
 
@@ -110,7 +113,7 @@ export default function GlobalHeader({
               className={`gh-desktop-account ${activeTab === 'account' ? 'active' : ''}`}
               onClick={() => onNavigate?.('account')}
             >
-              <User size={17} />
+              <User size={17} color="#5d4037" />
               <span>{isLoggedIn ? 'Account' : 'Login'}</span>
             </button>
 
@@ -121,7 +124,7 @@ export default function GlobalHeader({
                 onClick={onOpenCart}
                 aria-label="Shopping cart"
               >
-                <ShoppingCart size={23} strokeWidth={2.2} color="#321900" />
+                <ShoppingCart size={23} strokeWidth={2.2} color="#5d4037" />
                 {cartCount > 0 && <span className="gh-cart-badge">{cartCount}</span>}
               </button>
             )}

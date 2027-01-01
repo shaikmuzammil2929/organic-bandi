@@ -41,7 +41,7 @@ export default function ProductCard({
         >
           <Heart
             size={16}
-            color={isWishlisted ? '#e52521' : '#3d3830'}
+            color={isWishlisted ? '#e52521' : '#795548'}
             fill={isWishlisted ? '#e52521' : 'none'}
           />
         </button>

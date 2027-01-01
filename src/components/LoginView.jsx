@@ -498,7 +498,7 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
           </div>
         )}
         {infoMsg && (
-          <div style={{ background: '#e2f3d8', color: '#255810', padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 600, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
+          <div style={{ background: '#fff8e1', color: '#5d4037', border: '1px solid #eadfb8', padding: '8px 12px', borderRadius: 10, fontSize: 12, fontWeight: 600, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
             <CheckCircle2 size={15} /> <span>{infoMsg}</span>
           </div>
         )}
@@ -605,7 +605,7 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
                   setOtpSent(false);
                   setMode('otp');
                 }}
-                style={{ background: 'transparent', border: 'none', color: '#3b7a1e', fontWeight: 700, cursor: 'pointer' }}
+                style={{ background: 'transparent', border: 'none', color: '#795548', fontWeight: 700, cursor: 'pointer' }}
               >
                 Login with Email OTP
               </button>
@@ -666,7 +666,7 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
                 setOtpSent(false);
                 setMode('login');
               }}
-              style={{ background: 'transparent', border: 'none', color: '#3b7a1e', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', textDecoration: 'underline' }}
+              style={{ background: 'transparent', border: 'none', color: '#795548', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', textDecoration: 'underline' }}
             >
               Back to Email Login
             </button>
@@ -680,7 +680,7 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
                 setOtpSent(false);
                 setMode('register');
               }}
-              style={{ background: 'transparent', border: 'none', color: '#3b7a1e', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', textDecoration: 'underline' }}
+              style={{ background: 'transparent', border: 'none', color: '#795548', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', textDecoration: 'underline' }}
             >
               New to Organic Bandi? Register New Account
             </button>
@@ -695,7 +695,7 @@ export default function LoginView({ onLogin, initialResetToken = '', initialRese
             gap: 6,
             marginTop: 12,
             fontSize: 11.5,
-            color: '#3b7a1e',
+            color: '#795548',
             fontWeight: 600,
           }}
         >
