@@ -1179,7 +1179,7 @@ export default function App() {
           <>
             {activeTab !== 'account' && (
               <button className="location-bar" onClick={() => setModal('location')}>
-                <MapPin size={15} color="#3b7a1e" fill="#3b7a1e" stroke="#ffffff" strokeWidth={1.6} />
+                <MapPin size={15} color="#795548" fill="#795548" stroke="#ffffff" strokeWidth={1.6} />
                 <span>Deliver to {location}</span>
                 <ChevronDown size={14} color="#3d3830" />
               </button>
