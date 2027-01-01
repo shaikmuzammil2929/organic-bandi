@@ -1086,6 +1086,7 @@ export default function App() {
 
       <GlobalHeader
         cartCount={cartCount}
+        wishlistCount={wishlist.length}
         activeTab={activeTab}
         location={location}
         isLoggedIn={isLoggedIn}
@@ -1098,6 +1099,7 @@ export default function App() {
         onOpenLocation={() => setModal('location')}
         onOpenMenu={() => setModal('menu')}
         onOpenSearch={() => setModal('search')}
+        onOpenWishlist={() => setModal('wishlist')}
         onOpenCart={() => {
           if (!isLoggedIn) {
             handleNavigate('account');

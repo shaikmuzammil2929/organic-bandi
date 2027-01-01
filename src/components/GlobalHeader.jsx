@@ -1,7 +1,8 @@
-import { Menu, Search, ShoppingCart, MapPin, ChevronDown, Bell, User } from 'lucide-react';
+import { Menu, Search, ShoppingCart, MapPin, ChevronDown, Bell, User, Heart } from 'lucide-react';
 
 export default function GlobalHeader({
   cartCount = 0,
+  wishlistCount = 0,
   activeTab = 'home',
   location = 'Tellapur, Hyderabad – 502032',
   isLoggedIn = false,
@@ -14,6 +15,7 @@ export default function GlobalHeader({
   onOpenLocation,
   onOpenMenu,
   onOpenSearch,
+  onOpenWishlist,
   onOpenCart,
   onLogoClick,
 }) {
@@ -87,24 +89,13 @@ export default function GlobalHeader({
 
         {!hideActions && (
           <div className="global-header-right">
-            {!hideSearch && (
-              <button
-                type="button"
-                className="gh-icon-btn gh-mobile-search-btn"
-                onClick={onOpenSearch}
-                aria-label="Search products"
-              >
-                <Search size={23} strokeWidth={2.2} color="#5d4037" />
-              </button>
-            )}
-
             <button
               type="button"
               className="gh-icon-btn gh-desktop-bell"
               onClick={() => onNavigate?.('orders')}
               aria-label="Order notifications"
             >
-              <Bell size={20} strokeWidth={2} color="#5d4037" />
+              <Bell size={20} strokeWidth={2} color="#4e2609" />
               <span className="gh-bell-dot" />
             </button>
 
@@ -113,8 +104,18 @@ export default function GlobalHeader({
               className={`gh-desktop-account ${activeTab === 'account' ? 'active' : ''}`}
               onClick={() => onNavigate?.('account')}
             >
-              <User size={17} color="#5d4037" />
+              <User size={17} color="#4e2609" />
               <span>{isLoggedIn ? 'Account' : 'Login'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="gh-icon-btn"
+              onClick={onOpenWishlist}
+              aria-label="Wishlist"
+            >
+              <Heart size={22} strokeWidth={2.2} color="#4e2609" />
+              {wishlistCount > 0 && <span className="gh-cart-badge">{wishlistCount}</span>}
             </button>
 
             {!hideCart && (
@@ -124,7 +125,7 @@ export default function GlobalHeader({
                 onClick={onOpenCart}
                 aria-label="Shopping cart"
               >
-                <ShoppingCart size={23} strokeWidth={2.2} color="#5d4037" />
+                <ShoppingCart size={23} strokeWidth={2.2} color="#4e2609" />
                 {cartCount > 0 && <span className="gh-cart-badge">{cartCount}</span>}
               </button>
             )}
