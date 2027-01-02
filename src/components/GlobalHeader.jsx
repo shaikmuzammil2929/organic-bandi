@@ -110,15 +110,17 @@ export default function GlobalHeader({
               <span>{isLoggedIn ? 'Account' : 'Login'}</span>
             </button>
 
-            <button
-              type="button"
-              className="gh-icon-btn"
-              onClick={onOpenWishlist}
-              aria-label="Wishlist"
-            >
-              <Heart size={22} strokeWidth={2.2} color="#4e2609" />
-              {wishlistCount > 0 && <span className="gh-cart-badge">{wishlistCount}</span>}
-            </button>
+            {isLoggedIn && (
+              <button
+                type="button"
+                className="gh-icon-btn"
+                onClick={onOpenWishlist}
+                aria-label="Wishlist"
+              >
+                <Heart size={22} strokeWidth={2.2} color="#4e2609" />
+                {wishlistCount > 0 && <span className="gh-cart-badge">{wishlistCount}</span>}
+              </button>
+            )}
 
             {!hideCart && (
               <button
