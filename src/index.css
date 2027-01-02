@@ -4,17 +4,17 @@
   --bg-cream: #fff9e6;
   --bg-header-top: #ffd54f;
   --bg-header-bottom: #fff8e1;
-  --green-primary: #4e2609;
-  --green-dark: #3e1e06;
+  --green-primary: #5c310a;
+  --green-dark: #4e2609;
   --green-light: #fff8e1;
   --brown-heading: #4e2609;
   --text-main: #4e2609;
-  --text-muted: #6d4c41;
+  --text-muted: #5c310a;
   --border-soft: #eadfb8;
   --red-discount: #e52521;
   --yellow-cta: #ffd54f;
-  --shadow-sm: 0 2px 8px rgba(78, 38, 9, 0.08);
-  --shadow-md: 0 4px 14px rgba(78, 38, 9, 0.12);
+  --shadow-sm: 0 2px 8px rgba(93, 64, 55, 0.08);
+  --shadow-md: 0 4px 14px rgba(93, 64, 55, 0.12);
 }
 
 * {
@@ -164,14 +164,14 @@ img {
   height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #4e2609;
+  background: #3b7a1e;
   color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #ffd54f;
+  border: 1.5px solid #fffa9c;
 }
 
 .gh-wave-wrap {
@@ -708,7 +708,7 @@ img {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #4e9a22;
+  background: #5c310a;
   border: 2px solid #ffffff;
   display: flex;
   align-items: center;
@@ -1495,15 +1495,15 @@ img {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  color: #5d4037;
+  color: #4e2609;
   font-size: 11px;
   font-weight: 600;
   padding: 2px 0;
 }
 
 .nav-item.active {
-  color: #795548;
-  font-weight: 700;
+  color: #4e2609;
+  font-weight: 800;
 }
 
 .nav-shop-btn {
@@ -1518,20 +1518,20 @@ img {
   width: 58px;
   height: 58px;
   border-radius: 50%;
-  background: #795548;
+  background: #5c310a;
   border: 2px solid #fff8e1;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 4px;
-  box-shadow: 0 5px 14px rgba(93, 64, 55, 0.28);
+  box-shadow: 0 5px 14px rgba(78, 38, 9, 0.32);
 }
 
 .nav-shop-circle {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #8d6e63 0%, #5d4037 100%);
+  background: radial-gradient(circle at 35% 30%, #6b3b12 0%, #4e2609 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -1646,8 +1646,8 @@ img {
   bottom: 84px;
   left: 50%;
   transform: translateX(-50%);
-  background: #234d11;
-  color: #ffffff;
+  background: #4e2609;
+  color: #fff8e1;
   padding: 9px 16px;
   border-radius: 999px;
   font-size: 12.5px;
@@ -2420,7 +2420,7 @@ img {
 }
 
 .co-apply-btn {
-  background: linear-gradient(180deg, #6d4c41 0%, #4e2609 100%);
+  background: linear-gradient(180deg, #4b8f24 0%, #2f6915 100%);
   color: #ffffff;
   font-size: 12.5px;
   font-weight: 700;
@@ -2820,10 +2820,10 @@ img {
 .home-footer {
   margin-top: 18px;
   margin-bottom: -34px;
-  background: linear-gradient(180deg, #5d4037 0%, #4e2609 100%);
+  background: linear-gradient(180deg, #5c310a 0%, #3d1e05 100%);
   color: #fff8e1;
   border-top: 2px solid #ffd54f;
-  padding: 22px 18px 28px;
+  padding: 22px 14px 28px;
 }
 
 .hf-grid {
@@ -3088,7 +3088,7 @@ img {
 .hf-powered {
   font-size: 11px;
   font-weight: 700;
-  color: #fff8e1;
+  color: #1c2418;
   margin-top: 4px;
   letter-spacing: 0.3px;
 }
@@ -4498,14 +4498,14 @@ img {
   height: 18px;
   padding: 0 4px;
   border-radius: 999px;
-  background: #4e2609;
+  background: #3b7a1e;
   color: #ffffff;
   font-size: 10px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid #ffd54f;
+  border: 1.5px solid #fffa9c;
 }
 
 .fc-meta {
@@ -4539,8 +4539,8 @@ img {
   margin-top: 10px;
   padding: 11px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #fffdf0 0%, #fff8e1 100%);
-  border: 1.5px dashed #795548;
+  background: linear-gradient(135deg, #fffdf0 0%, #f4faeb 100%);
+  border: 1.5px dashed #3b7a1e;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -4586,7 +4586,7 @@ img {
 }
 
 .co-cg-apply {
-  background: linear-gradient(180deg, #6d4c41 0%, #4e2609 100%);
+  background: linear-gradient(180deg, #4b8f24 0%, #2f6915 100%);
   color: #ffffff;
   font-size: 11.5px;
   font-weight: 700;
@@ -5215,8 +5215,8 @@ img {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #ffd54f;
-  color: #4e2609;
+  background: #fff3cd;
+  color: #5c310a;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5233,7 +5233,7 @@ img {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #4e2609;
+  background: #5c310a;
   color: #ffffff;
   display: inline-flex;
   align-items: center;

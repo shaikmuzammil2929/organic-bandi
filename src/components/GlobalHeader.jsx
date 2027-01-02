@@ -40,7 +40,7 @@ export default function GlobalHeader({
             onClick={onOpenMenu}
             aria-label="Open navigation menu"
           >
-            <Menu size={25} strokeWidth={2.3} color="#5d4037" />
+            <Menu size={25} strokeWidth={2.3} color="#4e2609" />
           </button>
 
           <button
@@ -170,7 +170,7 @@ export default function GlobalHeader({
           <path
             d="M0,12 C30,20 75,5 130,14 C195,24 250,10 320,15 C385,20 435,2 480,11"
             fill="none"
-            stroke="#795548"
+            stroke="#4e2609"
             strokeWidth="2"
           />
         </svg>
