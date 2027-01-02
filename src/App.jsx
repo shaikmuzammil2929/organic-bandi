@@ -1409,6 +1409,24 @@ export default function App() {
             </div>
 
             {modal === 'notifications' && (
+              !isLoggedIn ? (
+                <div style={{ textAlign: 'center', padding: '18px 10px' }}>
+                  <p style={{ fontSize: 13, color: '#5c310a', marginBottom: 12, fontWeight: 600 }}>
+                    Please login to view your order notifications.
+                  </p>
+                  <button
+                    type="button"
+                    className="add-cart-btn"
+                    style={{ maxWidth: 200, margin: '0 auto', padding: '10px 16px' }}
+                    onClick={() => {
+                      setModal(null);
+                      handleNavigate('account');
+                    }}
+                  >
+                    Login to Organic Bandi
+                  </button>
+                </div>
+              ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                   <button
@@ -1416,7 +1434,7 @@ export default function App() {
                     onClick={() =>
                       setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })))
                     }
-                    style={{ fontSize: 12, fontWeight: 600, color: '#3b7a1e' }}
+                    style={{ fontSize: 12, fontWeight: 600, color: '#5c310a' }}
                   >
                     Mark all as read
                   </button>
@@ -1451,7 +1469,7 @@ export default function App() {
                         flexShrink: 0,
                       }}
                     >
-                      <Bell size={16} color="#3b7a1e" />
+                      <Bell size={16} color="#5c310a" />
                     </div>
                     <div style={{ flex: 1 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
@@ -1463,6 +1481,7 @@ export default function App() {
                   </div>
                 ))}
               </div>
+              )
             )}
 
             {modal === 'location' && (

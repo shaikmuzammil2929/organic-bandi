@@ -89,15 +89,17 @@ export default function GlobalHeader({
 
         {!hideActions && (
           <div className="global-header-right">
-            <button
-              type="button"
-              className="gh-icon-btn gh-desktop-bell"
-              onClick={() => onNavigate?.('orders')}
-              aria-label="Order notifications"
-            >
-              <Bell size={20} strokeWidth={2} color="#4e2609" />
-              <span className="gh-bell-dot" />
-            </button>
+            {isLoggedIn && (
+              <button
+                type="button"
+                className="gh-icon-btn gh-desktop-bell"
+                onClick={() => onNavigate?.('orders')}
+                aria-label="Order notifications"
+              >
+                <Bell size={20} strokeWidth={2} color="#4e2609" />
+                <span className="gh-bell-dot" />
+              </button>
+            )}
 
             <button
               type="button"
